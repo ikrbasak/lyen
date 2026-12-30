@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "codebase-design": {
+      "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+      "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8",
+      "skillPath": "skills/engineering/codebase-design/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "domain-modeling": {
+      "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+      "computedHash": "e528181cc3ef908ba6267c47ec9877d4ac904fa5e74e7fdd106d4b067a687116",
+      "skillPath": "skills/engineering/domain-modeling/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "pnpm": {
+      "commit": "ede3e3c9619ba541bad4dd722d5d00cb492e8dff",
+      "computedHash": "fb4c2b0f98b1e651fb217f2070e3782f2fa58fd7d9fb2745e9fefaf945b8c60e",
+      "skillPath": "skills/pnpm/SKILL.md",
+      "source": "antfu/skills",
+      "sourceType": "github"
+    },
+    "turborepo": {
+      "commit": "680c0fc5bbe12a81c9f26c869d6fd7001f68d711",
+      "computedHash": "49bb6427015253ce5d93f15dfa6c9ade3f8528f0fbe54769b6da1e1458f058d4",
+      "skillPath": "skills/turborepo/SKILL.md",
+      "source": "vercel/turborepo",
+      "sourceType": "github"
+    },
+    "vitest": {
+      "commit": "ede3e3c9619ba541bad4dd722d5d00cb492e8dff",
+      "computedHash": "bd95e41d66d76da9008893c9bc48c30f0a68f352cd2b00017767f5e4c129501d",
+      "skillPath": "skills/vitest/SKILL.md",
+      "source": "antfu/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

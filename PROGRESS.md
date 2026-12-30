@@ -12,4 +12,13 @@ How this file works: each target gets a goal, a proof, a result and the decision
   - mise writes its lockfile to `.config/mise/mise.lock`.
   - `lockfile_platforms` lists the four platforms, so a plain `mise lock` always covers them.
 
-Next: target 2, skills.
+## Target 2: skills
+
+- **Goal:** five third-party skills installed and read, `lyen-style` created, all linked for Claude Code.
+- **Proof:** six folders in `.agents/skills/`, and every link in `.claude/skills/` resolves to a `SKILL.md`.
+- **Result:** done. Every installed file was read. None asks for secrets, hides instructions or strays from its purpose, so none was removed.
+- **Decisions:**
+  - Known mistakes in the installed skills, left unedited so `skills-lock.json` hashes stay valid: the `vitest` skill uses `tsc` and a `vitest typecheck` command (use `tsrs` and `--typecheck.only`), and the `pnpm` skill's CI examples pin old versions.
+  - `turborepo` only points to the docs bundled in `node_modules/turbo/docs`. Read those for the installed version.
+
+Next: target 3, workspace.

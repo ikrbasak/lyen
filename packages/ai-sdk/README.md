@@ -38,6 +38,15 @@ import { adapt } from '@lyen/ai-sdk';
 const model = adapt(openai('gpt-5'));
 ```
 
+## Embeddings
+
+```ts
+import { embedder } from '@lyen/ai-sdk';
+
+const recall = { embedder: embedder(openai.embedding('text-embedding-3-small')), vectors };
+const memory = createMemory({ store, recall });
+```
+
 ## Settings for one provider
 
 ```ts

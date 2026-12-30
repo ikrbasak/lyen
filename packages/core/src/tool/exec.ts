@@ -1,4 +1,10 @@
-import { DeclinedError, NotFoundError, SuspendedError, ValidationError } from '#src/run/error';
+import {
+  DeclinedError,
+  LimitError,
+  NotFoundError,
+  SuspendedError,
+  ValidationError,
+} from '#src/run/error';
 import { parse } from '#src/tool/schema';
 import type { Schema } from '#src/tool/schema';
 import { nest } from '#src/run/nest';
@@ -68,15 +74,25 @@ async function once({ tool, deps, scope }: Job, input: unknown): Promise<unknown
 
 function final(error: unknown, scope: Scope): boolean {
   return (
-    error instanceof SuspendedError || error instanceof ValidationError || scope.signal.aborted
+    error instanceof SuspendedError ||
+    error instanceof ValidationError ||
+    error instanceof LimitError ||
+    scope.signal.aborted
   );
 }
 
 async function attempt(job: Job, input: unknown): Promise<unknown> {
   const { max, delay = 0 } = job.tool.retry ?? { max: 0 };
+  let { state, answer } = job.scope;
+  // A retry goes on from the last saved progress, so it repeats only what failed.
+  async function save(next: unknown): Promise<void> {
+    state = next;
+    answer = undefined;
+    await job.scope.save?.(next);
+  }
   for (let tries = 0; ; tries += 1) {
     try {
-      return await once(job, input);
+      return await once({ ...job, scope: { ...job.scope, state, answer, save } }, input);
     } catch (error) {
       if (tries >= max || final(error, job.scope)) {
         throw error;

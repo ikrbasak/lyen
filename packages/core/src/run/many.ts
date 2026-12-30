@@ -17,7 +17,7 @@ function isstate(value: unknown): value is State {
 
 /**
  * Runs several parts at the same time. Finished parts survive a pause. If one
- * fails, the others are aborted; if one pauses, the others finish first.
+ * fails, the others are aborted, and it waits for them to end; if one pauses, the others finish first.
  *
  * @param scope - The scope of the whole.
  * @param size - How many parts there are, and how many may run at once.
@@ -63,7 +63,11 @@ export async function many(
     }
   }
   const workers = Math.min(size.limit ?? todo.length, todo.length);
-  await Promise.all(Array.from({ length: workers }, async () => worker()));
+  const ends = await Promise.allSettled(Array.from({ length: workers }, async () => worker()));
+  // Only once all have ended, so that nothing saves progress after a failure.
+  if (ends.some(({ status }) => status === 'rejected')) {
+    throw signal.reason;
+  }
 
   // A part that waits for a person comes before one that only sleeps.
   const first = paused.find(({ error }) => error.until === undefined) ?? paused[0];

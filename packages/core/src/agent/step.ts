@@ -38,6 +38,8 @@ async function call(model: Model, req: ModelRequest, scope: Scope): Promise<Step
   let reason: Reason = 'other';
   let usage = nothing;
   for await (const part of model.stream(req)) {
+    // For models that ignore the signal.
+    req.signal.throwIfAborted();
     if (part.type === 'finish') {
       ({ reason, usage } = part);
     } else {

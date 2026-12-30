@@ -22,14 +22,17 @@ export type {
   Usage,
 } from '#src/agent/model';
 export type { Prompt, Turns } from '#src/agent/prompt';
-export type { App, More, RunOptions, Services, StartOptions } from '#src/app';
+export type { App, More, NewRunOptions, RunOptions, Services, StartOptions } from '#src/app';
 export {
+  BusyError,
   DeclinedError,
   LimitError,
   NotFoundError,
+  StoppedError,
   SuspendedError,
   ValidationError,
 } from '#src/run/error';
+export type { RunInfo, Status } from '#src/run/record';
 export { createKit } from '#src/kit';
 export type { Kit } from '#src/kit';
 export type { Logger } from '#src/service/log';

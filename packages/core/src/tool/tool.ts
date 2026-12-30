@@ -7,7 +7,10 @@ export interface Options {
   readonly id: string;
   /** Tells a model what the tool does and when to use it. */
   readonly description?: string;
-  /** Runs again after an error, up to `max` more times, waiting `delay` milliseconds before each. */
+  /**
+   * Runs again after an error, up to `max` more times, waiting `delay` milliseconds before each.
+   * Finished steps of the tool, agent or workflow are kept, so only the rest is repeated.
+   */
   readonly retry?: { readonly max: number; readonly delay?: number };
   /** Milliseconds after which a run is aborted and rejects. */
   readonly timeout?: number;

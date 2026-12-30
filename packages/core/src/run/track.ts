@@ -1,0 +1,220 @@
+import type { Message } from '#src/agent/message';
+import {
+  BusyError,
+  DeclinedError,
+  NotFoundError,
+  StoppedError,
+  SuspendedError,
+} from '#src/run/error';
+import { records, series } from '#src/run/record';
+import type { Records, RunInfo, Saved, Status } from '#src/run/record';
+import type { Scope } from '#src/run/scope';
+import type { Store } from '#src/service/store';
+import type { Bag } from '#src/tool/exec';
+
+/**
+ * What an app can do with runs of any tool.
+ *
+ * @example
+ * ```ts
+ * const waiting = (await app.runs()).filter(({ status }) => status === "paused");
+ * ```
+ */
+export interface Control {
+  /**
+   * Stops a run that is active in this process, and resolves once it has ended
+   * and its progress is saved. The run rejects with a {@link StoppedError}.
+   * Rejects with a {@link NotFoundError} if the run is not active.
+   *
+   * @example
+   * ```ts
+   * await app.stop(stream.id);
+   * ```
+   */
+  stop: (id: string) => Promise<void>;
+  /**
+   * Sends a message to an agent while it works. The agent reads it before its
+   * next step, without losing what it has done. A run that is not active reads
+   * it when it goes on. Rejects with a {@link NotFoundError} if there is no such
+   * run.
+   *
+   * @example
+   * ```ts
+   * await app.nudge(stream.id, "Only look at orders from this year.");
+   * ```
+   */
+  nudge: (id: string, message: string | Message) => Promise<void>;
+  /**
+   * Lists the saved runs: paused, stopped, failed, or still running. Finished
+   * runs are not kept.
+   *
+   * @example
+   * ```ts
+   * const waiting = (await app.runs()).filter(({ status }) => status === "paused");
+   * ```
+   */
+  runs: () => Promise<readonly RunInfo[]>;
+  /**
+   * Forgets a saved run that will not go on. Rejects with a {@link BusyError}
+   * if it is active.
+   *
+   * @example
+   * ```ts
+   * await app.drop(id);
+   * ```
+   */
+  drop: (id: string) => Promise<void>;
+}
+
+/** One call of a tool by an app. */
+export interface Call {
+  readonly name: string;
+  readonly input: unknown;
+  readonly context: Bag | undefined;
+  /** The saved run this one goes on from. */
+  readonly old?: Saved;
+}
+
+type Work = (call: Call, scope: Scope) => Promise<unknown>;
+
+// A run that is active in this process.
+interface Live {
+  readonly stop: AbortController;
+  readonly inbox: Message[];
+  readonly ended: Promise<boolean>;
+}
+
+/** The runs of one app, active and saved. */
+export interface Tracker extends Control {
+  readonly go: Work;
+  /** Reads a run to go on with. */
+  readonly load: (name: string, id: string) => Promise<Saved>;
+}
+
+// The record of one run while it is active.
+interface Entry {
+  readonly save: (state: unknown) => Promise<void>;
+  readonly finish: () => Promise<void>;
+  readonly fail: (error: unknown, stopped: boolean) => Promise<void>;
+}
+
+function entry(
+  saved: Records,
+  { name, input, old }: Call,
+  run: Pick<Scope, 'id' | 'state'> & Pick<Live, 'inbox'>,
+): Entry {
+  const { id, inbox } = run;
+  const now = { state: run.state, dirty: false, open: true };
+  async function write(status: Status, question?: unknown): Promise<void> {
+    const { state } = now;
+    await saved.write({ id, name, input, status, time: Date.now(), question, state, inbox });
+  }
+  const flush = series(async () => write('running'));
+  const res: Entry = {
+    save: async (state) => {
+      // Work that outlives its timeout must not touch a run that has ended.
+      if (now.open) {
+        Object.assign(now, { state, dirty: true });
+        await flush();
+      }
+    },
+    finish: async () => {
+      now.open = false;
+      if (now.dirty || old) {
+        await saved.drop(id);
+      }
+    },
+    fail: async (error, stopped) => {
+      now.open = false;
+      if (error instanceof SuspendedError) {
+        now.state = error.state;
+        await write('paused', error.question);
+      } else if (error instanceof DeclinedError) {
+        await saved.drop(id);
+      } else if (stopped) {
+        await write('stopped');
+      } else if (now.dirty || (old && old.status !== 'paused')) {
+        await write('failed');
+      }
+    },
+  };
+  return res;
+}
+
+export function tracker(store: Store, work: Work): Tracker {
+  const saved = records(store);
+  const live = new Map<string, Live>();
+
+  function free(id: string): void {
+    if (live.has(id)) {
+      throw new BusyError(id);
+    }
+  }
+
+  async function track(call: Call, scope: Scope, { inbox, stop }: Live): Promise<unknown> {
+    const signal = AbortSignal.any([scope.signal, stop.signal]);
+    const { id, state } = scope;
+    const record = entry(saved, call, { id, state, inbox });
+    try {
+      const { save } = record;
+      const data = await work(call, { ...scope, signal, save, inbox: () => inbox.splice(0) });
+      await record.finish();
+      return data;
+    } catch (error) {
+      await record.fail(error, signal.aborted);
+      throw stop.signal.aborted && !(error instanceof SuspendedError) ? stop.signal.reason : error;
+    }
+  }
+
+  const res: Tracker = {
+    go: async (call, scope) => {
+      const { id } = scope;
+      free(id);
+      const { promise: ended, resolve } = Promise.withResolvers<boolean>();
+      const inbox = [...(call.old?.inbox ?? [])];
+      const self: Live = { stop: new AbortController(), inbox, ended };
+      live.set(id, self);
+      try {
+        return await track(call, scope, self);
+      } finally {
+        live.delete(id);
+        resolve(true);
+      }
+    },
+    load: async (name, id) => {
+      free(id);
+      const old = await saved.read(id);
+      if (old?.name !== name) {
+        throw new NotFoundError('run', id);
+      }
+      return old;
+    },
+    stop: async (id) => {
+      const self = live.get(id);
+      if (!self) {
+        throw new NotFoundError('run', id);
+      }
+      self.stop.abort(new StoppedError(id));
+      await self.ended;
+    },
+    nudge: async (id, text) => {
+      const message: Message = typeof text === 'string' ? { role: 'user', content: text } : text;
+      const self = live.get(id);
+      if (self) {
+        self.inbox.push(message);
+        return;
+      }
+      const old = await saved.read(id);
+      if (!old) {
+        throw new NotFoundError('run', id);
+      }
+      await saved.write({ ...old, inbox: [...old.inbox, message] });
+    },
+    runs: async () => saved.list(),
+    drop: async (id) => {
+      free(id);
+      await saved.drop(id);
+    },
+  };
+  return res;
+}

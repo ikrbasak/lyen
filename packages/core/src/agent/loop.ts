@@ -66,8 +66,12 @@ export interface Progress {
 }
 
 interface State extends Progress {
+  /** Why the model stopped last. */
+  readonly reason: Reason;
   /** Progress of the tool calls of the current step. */
   readonly calls?: unknown;
+  /** What was used before a limit was reached. Continuing the run gives it a new allowance. */
+  readonly spent?: { readonly steps: number; readonly tokens: number };
 }
 
 function isstate(value: unknown): value is State {
@@ -109,7 +113,7 @@ async function runcalls(job: Job, state: State, calls: readonly CallBlock[]): Pr
     saved,
     (inner): State => ({ ...state, calls: inner }),
     async (scope) =>
-      many(scope, { count: calls.length }, async (at, own) => {
+      many({ ...scope, inbox: undefined }, { count: calls.length }, async (at, own) => {
         const call = calls[at];
         return call && runcall(job, call, own);
       }),
@@ -153,36 +157,44 @@ async function read(job: Job, text: string): Promise<unknown> {
   return parse(job.output, decode(job.id, text), job.id);
 }
 
-function check({ id, limit }: Job, { steps, usage }: State): void {
-  if (steps >= limit.steps) {
-    throw new LimitError(id, 'steps', limit.steps);
+function over({ id, limit }: Job, state: State): LimitError | undefined {
+  const { steps, usage, spent = { steps: 0, tokens: 0 } } = state;
+  if (steps - spent.steps >= limit.steps) {
+    return new LimitError(id, 'steps', limit.steps);
   }
-  if (usage.input + usage.output >= limit.tokens) {
-    throw new LimitError(id, 'tokens', limit.tokens);
+  if (usage.input + usage.output - spent.tokens >= limit.tokens) {
+    return new LimitError(id, 'tokens', limit.tokens);
   }
+  return undefined;
+}
+
+function append({ calls: _calls, ...state }: State, messages: readonly Message[]): State {
+  return { ...state, messages: [...state.messages, ...messages] };
 }
 
 // One question to the model, and its answer added to the messages.
-async function think(job: Job, state: State): Promise<{ state: State; reason: Reason }> {
-  check(job, state);
+async function think(job: Job, state: State): Promise<State> {
+  const { scope } = job;
+  scope.signal.throwIfAborted();
+  const error = over(job, state);
+  if (error) {
+    const { steps, usage } = state;
+    await scope.save?.({ ...state, spent: { steps, tokens: usage.input + usage.output } });
+    throw error;
+  }
   const plan = (await job.plan?.(state)) ?? {};
   const models = plan.model ? [plan.model] : job.models;
-  const step = await ask(models, request(job, state, plan), job.scope);
-  const next: State = {
-    messages: [...state.messages, { role: 'assistant', content: step.blocks }],
+  const step = await ask(models, request(job, state, plan), scope);
+  return {
+    ...append(state, [{ role: 'assistant', content: step.blocks }]),
     usage: add(state.usage, step.usage),
     steps: state.steps + 1,
+    reason: step.reason,
   };
-  return { state: next, reason: step.reason };
 }
 
-function done(state: State, message: Message): State {
-  const { messages, usage, steps } = state;
-  return { messages: [...messages, message], usage, steps };
-}
-
-async function answer(job: Job, state: State, why: Reason): Promise<Reply<unknown> | State> {
-  const { messages, usage, steps } = state;
+async function answer(job: Job, state: State): Promise<Reply<unknown> | State> {
+  const { messages, usage, steps, reason: why } = state;
   const text = messages
     .slice(-1)
     .map((message) => textof(message))
@@ -195,38 +207,41 @@ async function answer(job: Job, state: State, why: Reason): Promise<Reply<unknow
     }
     // Telling the model what is wrong usually fixes it in one more step.
     const content = `${error.message}. Answer again with only valid JSON.`;
-    return done(state, { role: 'user', content });
+    return append(state, [{ role: 'user', content }]);
   }
 }
 
 /**
- * Asks the model and runs the tools it calls, until it gives its answer.
+ * Asks the model and runs the tools it calls, until it gives its answer. What
+ * comes next depends only on the last message, so a run can continue from any
+ * saved state.
  *
  * @param first - The agent's settings and the run it is part of.
  * @returns The answer.
  */
 export async function loop(first: Job): Promise<Reply<unknown>> {
   const { scope } = first;
-  const empty: State = { messages: [], usage: nothing, steps: 0 };
+  const empty: State = { messages: [], usage: nothing, steps: 0, reason: 'other' };
   let state = isstate(scope.state) ? scope.state : empty;
   let job = first;
   for (;;) {
     const calls = callsof(state.messages);
+    const notes = calls.length > 0 ? [] : (scope.inbox?.() ?? []);
     if (calls.length > 0) {
-      state = done(state, await runcalls(job, state, calls));
-      await scope.save?.(state);
+      state = append(state, [await runcalls(job, state, calls)]);
       // The answer belongs to the call that was paused, and to no later one.
       job = { ...first, scope: { ...scope, answer: undefined } };
-    }
-    const next = await think(job, state);
-    ({ state } = next);
-    await scope.save?.(state);
-    if (callsof(state.messages).length === 0) {
-      const res = await answer(job, state, next.reason);
+    } else if (notes.length > 0) {
+      state = append(state, notes);
+    } else if (state.messages.at(-1)?.role === 'assistant') {
+      const res = await answer(job, state);
       if ('data' in res) {
         return res;
       }
       state = res;
+    } else {
+      state = await think(job, state);
     }
+    await scope.save?.(state);
   }
 }

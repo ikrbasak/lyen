@@ -1,4 +1,5 @@
-import { NotFoundError, SuspendedError } from '#src/run/error';
+import { tracker } from '#src/run/track';
+import type { Control } from '#src/run/track';
 import { exec, find } from '#src/tool/exec';
 import type { Bag } from '#src/tool/exec';
 import type { Logger } from '#src/service/log';
@@ -28,14 +29,20 @@ type Own<TContext, TTool extends Tools<never>[string]> = Pick<
 >;
 
 /** The last argument of a run: required only if the tool needs context. */
-export type More<TContext> = [keyof TContext] extends [never]
-  ? [opts?: RunOptions]
-  : [opts: RunOptions & { readonly context: TContext }];
+export type More<TContext, TOptions = RunOptions> = [keyof TContext] extends [never]
+  ? [opts?: TOptions]
+  : [opts: TOptions & { readonly context: TContext }];
 
 /** Settings for one run. */
 export interface RunOptions {
   /** Cancels the run when it aborts. */
   readonly signal?: AbortSignal;
+}
+
+/** Settings for a new run. */
+export interface NewRunOptions extends RunOptions {
+  /** A unique id for the run. A random one by default. */
+  readonly id?: string;
 }
 
 /**
@@ -48,7 +55,7 @@ export interface RunOptions {
  * const data = await app.run("user", { id: "1" });
  * ```
  */
-export interface App<TTools extends Tools<never>, TContext = Record<never, never>> {
+export interface App<TTools extends Tools<never>, TContext = Record<never, never>> extends Control {
   /** The registered tools. */
   readonly tools: TTools;
   /**
@@ -65,7 +72,7 @@ export interface App<TTools extends Tools<never>, TContext = Record<never, never
   run: <TName extends keyof TTools>(
     name: TName,
     input: In<TTools[TName]['input']>,
-    ...more: More<Own<TContext, TTools[TName]>>
+    ...more: More<Own<TContext, TTools[TName]>, NewRunOptions>
   ) => Promise<Data<TTools[TName]>>;
   /**
    * Runs a tool and reports what happens on the way. Fails like `run`, through
@@ -79,7 +86,7 @@ export interface App<TTools extends Tools<never>, TContext = Record<never, never
   stream: <TName extends keyof TTools>(
     name: TName,
     input: In<TTools[TName]['input']>,
-    ...more: More<Own<TContext, TTools[TName]>>
+    ...more: More<Own<TContext, TTools[TName]>, NewRunOptions>
   ) => Stream<Data<TTools[TName]>>;
   /**
    * Continues a paused run with an answer. Rejects with a {@link NotFoundError}
@@ -97,6 +104,24 @@ export interface App<TTools extends Tools<never>, TContext = Record<never, never
     answer: unknown,
     ...more: More<Own<TContext, TTools[TName]>>
   ) => Promise<Data<TTools[TName]>>;
+  /**
+   * Goes on with a run that was stopped, failed, reached a limit or was cut off
+   * by a crash, from its last saved progress. Finished model calls, tool calls
+   * and steps are not repeated; a tool call that was cut off is. Rejects with a
+   * {@link NotFoundError} if nothing was saved.
+   *
+   * @example
+   * ```ts
+   * for (const { id, name, status } of await app.runs()) {
+   *   if (name === "chat" && status === "running") await app.continue(name, id);
+   * }
+   * ```
+   */
+  continue: <TName extends keyof TTools>(
+    name: TName,
+    id: string,
+    ...more: More<Own<TContext, TTools[TName]>>
+  ) => Promise<Data<TTools[TName]>>;
 }
 
 /** What `start` takes besides `tools` and `deps`. */
@@ -109,21 +134,11 @@ export interface Services {
   readonly trace?: Tracer;
 }
 
-interface Paused {
-  readonly name: string;
-  readonly input: unknown;
-  readonly state: unknown;
-}
-
-function ispaused(value: unknown): value is Paused {
-  return typeof value === 'object' && value !== null && 'name' in value && 'state' in value;
-}
-
-interface LooseOptions extends RunOptions {
+interface LooseOptions extends NewRunOptions {
   readonly context?: Bag;
 }
 
-interface Runner {
+interface Runner extends Control {
   readonly tools: Tools<Bag>;
   readonly run: (name: string, input: unknown, opts?: LooseOptions) => Promise<unknown>;
   readonly stream: (name: string, input: unknown, opts?: LooseOptions) => Stream<unknown>;
@@ -133,6 +148,7 @@ interface Runner {
     answer: unknown,
     opts?: LooseOptions,
   ) => Promise<unknown>;
+  readonly continue: (name: string, id: string, opts?: LooseOptions) => Promise<unknown>;
 }
 
 async function pipe(work: Promise<unknown>, close: () => void): Promise<unknown> {
@@ -164,41 +180,32 @@ export function launch<TDeps, TTools extends Tools<TDeps>, TLate extends keyof T
 export function launch(opts: { tools: Tools<Bag>; deps: Bag } & Services): Pick<Runner, 'tools'> {
   const { tools, deps, store = createStore(), log, trace } = opts;
   const base = { store, trace, ...(log && { log }) };
+  const active = tracker(store, async ({ name, input, context }, scope) =>
+    exec({
+      name,
+      tool: find(tools, name),
+      deps: context ? { ...deps, ...context } : deps,
+      input,
+      scope,
+    }),
+  );
+  const { go } = active;
 
-  async function go(
-    { name, input, context }: { name: string; input: unknown; context: Bag | undefined },
-    scope: Scope,
+  async function again(
+    { name, id, answer }: { name: string; id: string; answer?: Scope['answer'] },
+    { context, ...rest }: LooseOptions = {},
   ): Promise<unknown> {
-    const key = `run/${scope.id}`;
-    try {
-      const data = await exec({
-        name,
-        tool: find(tools, name),
-        deps: context ? { ...deps, ...context } : deps,
-        input,
-        scope,
-      });
-      if (scope.answer) {
-        await store.delete(key);
-      }
-      return data;
-    } catch (error) {
-      if (error instanceof SuspendedError) {
-        await store.set(key, { name, input, state: error.state });
-      }
-      throw error;
-    }
+    const old = await active.load(name, id);
+    const { input, state } = old;
+    return go({ name, input, context, old }, root({ ...base, ...rest, id, state, answer }));
   }
 
   const app: Runner = {
     tools,
-    run: async (name, input, more) => {
-      const { context, ...rest } = more ?? {};
-      return go({ name, input, context }, root({ ...base, ...rest }));
-    },
-    stream: (name, input, more) => {
+    run: async (name, input, { context, ...rest } = {}) =>
+      go({ name, input, context }, root({ ...base, ...rest })),
+    stream: (name, input, { context, ...rest } = {}) => {
       const { events, push, close } = feed();
-      const { context, ...rest } = more ?? {};
       const scope = root({ ...base, ...rest, emit: push });
       const result = pipe(go({ name, input, context }, scope), close);
       // A caller may only read the events, so an unread failure is not a crash.
@@ -210,16 +217,12 @@ export function launch(opts: { tools: Tools<Bag>; deps: Bag } & Services): Pick<
         [Symbol.asyncIterator]: () => events[Symbol.asyncIterator](),
       };
     },
-    resume: async (name, id, answer, more) => {
-      const old = await store.get(`run/${id}`);
-      if (!ispaused(old) || old.name !== name) {
-        throw new NotFoundError('run', id);
-      }
-      const { input, state } = old;
-      const { context, ...rest } = more ?? {};
-      const scope = root({ ...base, ...rest, id, state, answer: { value: answer } });
-      return go({ name, input, context }, scope);
-    },
+    resume: async (name, id, answer, more) => again({ name, id, answer: { value: answer } }, more),
+    continue: async (name, id, more) => again({ name, id }, more),
+    stop: active.stop,
+    nudge: active.nudge,
+    runs: active.runs,
+    drop: active.drop,
   };
   return app;
 }

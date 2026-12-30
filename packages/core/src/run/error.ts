@@ -89,6 +89,46 @@ export class LimitError extends Error {
 }
 
 /**
+ * Thrown when `app.stop` ended a run. Its progress is saved: pass `id` to
+ * `app.continue` to go on.
+ *
+ * @example
+ * ```ts
+ * if (error instanceof StoppedError) await app.continue("chat", error.id);
+ * ```
+ */
+export class StoppedError extends Error {
+  override readonly name = 'StoppedError';
+  /** The id of the run. */
+  readonly id: string;
+
+  constructor(id: string) {
+    super(`Run ${id} was stopped`);
+    this.id = id;
+  }
+}
+
+/**
+ * Thrown when a run is started, continued or dropped while it is still running
+ * in this process.
+ *
+ * @example
+ * ```ts
+ * if (error instanceof BusyError) await app.stop(error.id);
+ * ```
+ */
+export class BusyError extends Error {
+  override readonly name = 'BusyError';
+  /** The id of the run. */
+  readonly id: string;
+
+  constructor(id: string) {
+    super(`Run ${id} is still running`);
+    this.id = id;
+  }
+}
+
+/**
  * Thrown when a run pauses to wait for an answer. The run is saved: pass `id`
  * and the answer to `app.resume` to continue it.
  *

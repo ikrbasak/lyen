@@ -1,3 +1,4 @@
+import type { Message } from '#src/agent/message';
 import { SuspendedError } from '#src/run/error';
 import { silent } from '#src/service/log';
 import type { Logger } from '#src/service/log';
@@ -53,6 +54,8 @@ export interface Scope {
   readonly durable: boolean;
   /** The answer a paused run continues with. */
   readonly answer: { readonly value: unknown } | undefined;
+  /** Takes the messages sent with `app.nudge` since the last call. Only the outermost agent reads them. */
+  readonly inbox: (() => readonly Message[]) | undefined;
 }
 
 /** Which run a function is called in. */
@@ -123,6 +126,7 @@ export function root(opts: Partial<Scope> = {}): Scope {
     save: undefined,
     durable: false,
     answer: undefined,
+    inbox: undefined,
     ...opts,
   };
 }

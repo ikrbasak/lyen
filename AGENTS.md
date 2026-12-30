@@ -22,7 +22,7 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 - `examples/*`: private programs that use the packages as a consumer would.
 - `scripts/pack.ts`: installs the packed core outside the workspace and tests it.
 - `.claude/skills/`: agent skills. `.agents/skills` is a symlink to it.
-- `.claude/execution/PROGRESS.md` and `docs/`: local notes, ignored by Git. They hold what was done, how it was proven, and the decisions made. They may be missing in a fresh clone.
+- `.claude/execution/PROGRESS.md` and `docs/`: local notes, ignored by a `.gitignore` inside each folder. They hold what was done, how it was proven, and the decisions made. They may be missing in a fresh clone.
 
 ## Skills
 

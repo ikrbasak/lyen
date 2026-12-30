@@ -1,4 +1,4 @@
-import type { Mark, Scorer } from '#src/scorer';
+import type { About, Mark, Scorer } from '#src/scorer';
 
 const cfg = { limit: 5, digits: 2 } as const;
 
@@ -8,8 +8,6 @@ export type EvaluateOptions<
   TData,
   TId extends string,
 > = {
-  /** Names it in the report. */
-  readonly id: string;
   /** What to try. Each case has an `input`, and any other fields that the scorers need. */
   readonly cases: readonly TCase[];
   /** Does the work that is measured. */
@@ -22,7 +20,7 @@ export type EvaluateOptions<
   /** How many cases run at once. 5 by default. */
   readonly limit?: number;
   readonly signal?: AbortSignal;
-};
+} & About;
 
 /** One run of a case. */
 export type Row<TCase, TData, TId extends string> = {
@@ -40,7 +38,8 @@ export type Row<TCase, TData, TId extends string> = {
 
 /** The outcome of {@link evaluate}, as plain data that can be saved and compared. */
 export type Report<TCase = unknown, TData = unknown, TId extends string = string> = {
-  readonly id: string;
+  /** The scorers that were used. */
+  readonly scorers: readonly About<TId>[];
   readonly rows: readonly Row<TCase, TData, TId>[];
   /** The average of each scorer, by its id. */
   readonly scores: Readonly<Record<TId, number>>;
@@ -48,7 +47,7 @@ export type Report<TCase = unknown, TData = unknown, TId extends string = string
   readonly passed: boolean;
   /** What went wrong, in words. */
   readonly problems: readonly string[];
-};
+} & About;
 
 function explain(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -60,6 +59,10 @@ function normal(mark: Mark): { readonly score: number; readonly reason?: string 
     throw new Error(`A score must be from 0 to 1, not ${res.score}`);
   }
   return res;
+}
+
+function about<TId extends string>({ id, name, description }: About<TId>): About<TId> {
+  return { id, name, description };
 }
 
 function average(list: readonly number[]): number {
@@ -102,9 +105,11 @@ async function pool(
  * ```ts
  * const report = await evaluate({
  *   id: "capitals",
+ *   name: "Capitals",
+ *   description: "Knows the capitals of Europe",
  *   cases: [{ input: "France", expected: "Paris" }],
  *   run: async ({ input }) => app.run("chat", `The capital of ${input}?`),
- *   scorers: [includes(), judge({ id: "polite", rule: "The answer is polite", model })],
+ *   scorers: [includes(), judge({ id: "polite", name: "Polite", rule: "The answer is polite", model })],
  *   min: { includes: 0.9 },
  * });
  * console.log(table(report));
@@ -115,7 +120,7 @@ export async function evaluate<
   TData,
   const TId extends string,
 >(opts: EvaluateOptions<TCase, TData, TId>): Promise<Report<TCase, TData, TId>> {
-  const { id, cases, run, scorers, repeat = 1, limit = cfg.limit } = opts;
+  const { id, name, description, cases, run, scorers, repeat = 1, limit = cfg.limit } = opts;
   const { signal = new AbortController().signal } = opts;
   const ids = scorers.map((scorer) => scorer.id);
   if (new Set(ids).size < ids.length) {
@@ -176,5 +181,6 @@ export async function evaluate<
       problems.push(`"${key}" is ${scores[key].toFixed(cfg.digits)}, below ${least}`);
     }
   }
-  return { id, rows, scores, passed: problems.length === 0, problems };
+  const info = { id, name, description, scorers: scorers.map((scorer) => about(scorer)) };
+  return { ...info, rows, scores, passed: problems.length === 0, problems };
 }

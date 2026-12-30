@@ -24,6 +24,8 @@ export type JudgeSample = {
 /** What {@link judge} takes. */
 export type JudgeOptions<TId extends string> = {
   readonly id: TId;
+  /** What people see. */
+  readonly name: string;
   /** What a perfect answer does, in plain words. */
   readonly rule: string;
   /** Use a stronger model than the one that is measured. */
@@ -86,14 +88,16 @@ function prompt(rule: string): string {
  *
  * @example
  * ```ts
- * const polite = judge({ id: "polite", rule: "The answer is friendly and calm", model });
+ * const polite = judge({ id: "polite", name: "Polite", rule: "The answer is friendly and calm", model });
  * ```
  */
 export function judge<const TId extends string>(opts: JudgeOptions<TId>): Scorer<JudgeSample, TId> {
-  const { id, rule, model } = opts;
+  const { id, name, rule, model } = opts;
   const system = prompt(rule);
   return {
     id,
+    name,
+    description: rule,
     score: async ({ input, data, expected, signal }) =>
       read(await ask(model, system, { input, answer: textof(data), expected }, signal)),
   };
@@ -113,6 +117,7 @@ export function judge<const TId extends string>(opts: JudgeOptions<TId>): Scorer
 export function relevant(model: Model): Scorer<JudgeSample, 'relevant'> {
   return judge({
     id: 'relevant',
+    name: 'Relevant',
     rule: 'The answer responds to all of the input, and leaves out what was not asked. Whether it is correct does not matter.',
     model,
   });
@@ -138,6 +143,8 @@ export function faithful(
   );
   return {
     id: 'faithful',
+    name: 'Faithful',
+    description: 'Says only what the sources support',
     score: async ({ input, data, sources, signal }) =>
       read(await ask(model, system, { input, answer: textof(data), sources }, signal)),
   };

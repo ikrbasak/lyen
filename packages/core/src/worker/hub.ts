@@ -27,6 +27,7 @@ export type WorkSettings = {
 /** One schedule, once its types no longer matter. */
 export type LooseCron = {
   readonly id: string;
+  readonly name: string;
   readonly run: string;
   readonly input: unknown;
   readonly cron: string;

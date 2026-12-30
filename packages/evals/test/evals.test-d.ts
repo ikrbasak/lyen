@@ -6,6 +6,8 @@ import type { Report } from '#src/index';
 const model = mockModel([]);
 const base = {
   id: 'a',
+  name: 'A',
+  description: 'Tests',
   cases: [{ input: 1, expected: 'a' }],
   run: async (): Promise<string> => 'a',
 };
@@ -14,11 +16,15 @@ describe('evaluate types', () => {
   test('scorers see the case and the result, and name the scores', async () => {
     const report = await evaluate({
       id: 'a',
+      name: 'A',
+      description: 'Tests',
       cases: [{ input: 1, extra: true }],
       run: async ({ input }) => String(input),
       scorers: [
         {
           id: 'mine',
+          name: 'Mine',
+          description: 'Is mine',
           score: ({ input, extra, data }): boolean => {
             expectTypeOf(input).toExtend<number>();
             expectTypeOf(extra).toExtend<boolean>();
@@ -49,6 +55,8 @@ describe('evaluate types', () => {
     const reply = { text: 'a', messages: [{ role: 'assistant', content: 'a' }] };
     const report = await evaluate({
       id: 'a',
+      name: 'A',
+      description: 'Tests',
       cases: [{ input: 'a', expected: 'a' }],
       run: async ({ input }) => ({ ...reply, input }),
       scorers: [includes(), calls({ tools: [] })],

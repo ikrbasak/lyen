@@ -52,13 +52,26 @@ type Late<TContext> = [keyof TContext] extends [never]
  *
  * @example
  * ```ts
- * app.work({ crons: [{ id: "daily", run: "report", input: {}, cron: "0 9 * * 1-5", zone: "Europe/Paris" }] });
+ * const daily = {
+ *   id: "daily",
+ *   name: "Daily report",
+ *   description: "Mails the numbers of the day before",
+ *   run: "report",
+ *   input: {},
+ *   cron: "0 9 * * 1-5",
+ *   zone: "Europe/Paris",
+ * } as const;
+ * app.work({ crons: [daily] });
  * ```
  */
 export type Cron<TTools extends Tools<never>, TContext> = {
   readonly [TName in keyof TTools]: {
     /** A unique id for the schedule. */
     readonly id: string;
+    /** What people see. */
+    readonly name: string;
+    /** What it is for. */
+    readonly description: string;
     /** The key of the tool. */
     readonly run: TName;
     readonly input: In<TTools[TName]['input']>;

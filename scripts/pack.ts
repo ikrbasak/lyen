@@ -90,7 +90,7 @@ const app = start({ agents: { chat }, store: sqlite(":memory:").store, log });
 const res = await app.run("chat", "Hi");
 if (res.text !== "Hello" || res.usage.input !== 3) throw new Error(JSON.stringify(res));
 const report = await evaluate({
-  id: "greeting",
+  id: "greeting", name: "Greeting", description: "Says hello",
   cases: [{ input: "Hi", expected: "hello" }],
   run: async ({ input }) => app.run("chat", input),
   scorers: [includes(), calls({ tools: [] })],

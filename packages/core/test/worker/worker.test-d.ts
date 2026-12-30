@@ -26,6 +26,7 @@ const mail = tool({
 const app = start({ tools: { report, mail }, context: ['user'], log });
 type Crons = NonNullable<NonNullable<Parameters<typeof app.work>[0]>['crons']>;
 const cron = '0 9 * * *';
+const about = { id: 'a', name: 'A', description: 'Runs a tool' } as const;
 const user = { name: 'Ada' };
 
 describe('queue and work', () => {
@@ -42,16 +43,18 @@ describe('queue and work', () => {
 
   test('a cron needs the input and context of its tool', () => {
     expectTypeOf(app.work).returns.toEqualTypeOf<Worker>();
-    expectTypeOf({ id: 'a', run: 'report', input: { month: 5 }, cron } as const).toExtend<
+    expectTypeOf({ ...about, run: 'report', input: { month: 5 }, cron } as const).toExtend<
       Crons[number]
     >();
-    expectTypeOf({ id: 'a', run: 'mail', input: 'a', cron, context: { user } } as const).toExtend<
+    expectTypeOf({ ...about, run: 'mail', input: 'a', cron, context: { user } } as const).toExtend<
       Crons[number]
     >();
-    expectTypeOf({ id: 'a', run: 'report', input: 'a', cron } as const).not.toExtend<
+    expectTypeOf({ ...about, run: 'report', input: 'a', cron } as const).not.toExtend<
       Crons[number]
     >();
-    expectTypeOf({ id: 'a', run: 'mail', input: 'a', cron } as const).not.toExtend<Crons[number]>();
+    expectTypeOf({ ...about, run: 'mail', input: 'a', cron } as const).not.toExtend<
+      Crons[number]
+    >();
   });
 
   test('limits name the tools of the app', () => {

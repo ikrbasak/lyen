@@ -14,10 +14,11 @@ export function timer(hub: Hub, crons: readonly LooseCron[]): Timer {
   if (new Set(crons.map(({ id }) => id)).size < crons.length) {
     throw new Error('Two crons have the same id');
   }
-  async function fire({ id, run, input, context }: LooseCron, at: number): Promise<void> {
+  async function fire({ id, name, run, input, context }: LooseCron, at: number): Promise<void> {
     const mark = `cron/${id}`;
     const last = await hub.store.get(mark);
     if (typeof last !== 'number' || last < at) {
+      hub.log.debug({ cron: id }, `Cron "${name}" is due`);
       await hub.queue(run, input, { id: `${id}/${new Date(at).toISOString()}`, context });
       await hub.store.set(mark, at);
     }

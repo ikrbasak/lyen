@@ -76,7 +76,15 @@ const worker = app.work({
   limit: 20,
   limits: { report: 2 },
   crons: [
-    { id: 'daily', run: 'report', input: { month: 5 }, cron: '0 9 * * 1-5', zone: 'Europe/Paris' },
+    {
+      id: 'daily',
+      name: 'Daily report',
+      description: 'Mails the numbers of the day before',
+      run: 'report',
+      input: { month: 5 },
+      cron: '0 9 * * 1-5',
+      zone: 'Europe/Paris',
+    },
   ],
   failed: ({ id, error }) => alert(id, error),
 });

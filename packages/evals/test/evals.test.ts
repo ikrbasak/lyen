@@ -34,9 +34,16 @@ async function shaky({ input }: { input: string }): Promise<string> {
 
 const short: Scorer<{ data: string }, 'short'> = {
   id: 'short',
+  name: 'Short',
+  description: 'Is short',
   score: ({ data }) => data.length < 9,
 };
-const odd: Scorer<unknown, 'odd'> = { id: 'odd', score: () => 7 };
+const odd: Scorer<unknown, 'odd'> = {
+  id: 'odd',
+  name: 'Odd',
+  description: 'Is wrong',
+  score: () => 7,
+};
 
 const grade = JSON.stringify({ reason: 'Fine', score: 7 });
 
@@ -44,6 +51,8 @@ describe('evals', () => {
   test('scores each case and averages them', async () => {
     const report = await evaluate({
       id: 'capitals',
+      name: 'Capitals',
+      description: 'Tests',
       cases,
       run: right,
       scorers: [equal(), short],
@@ -62,6 +71,8 @@ describe('evals', () => {
   test('a failed run or scorer counts as 0 and does not lose the rest', async () => {
     const report = await evaluate({
       id: 'capitals',
+      name: 'Capitals',
+      description: 'Tests',
       cases,
       run: shaky,
       scorers: [equal(), odd],
@@ -79,6 +90,8 @@ describe('evals', () => {
     const now = { active: 0, most: 0, count: 0 };
     const report = await evaluate({
       id: 'load',
+      name: 'Load',
+      description: 'Tests',
       cases,
       repeat: 3,
       limit: 2,
@@ -100,9 +113,17 @@ describe('evals', () => {
   test('stops when the signal aborts', async () => {
     const signal = AbortSignal.abort(new Error('enough'));
 
-    await expect(evaluate({ id: 'a', cases, run: right, scorers: [], signal })).rejects.toThrow(
-      'enough',
-    );
+    await expect(
+      evaluate({
+        id: 'a',
+        name: 'A',
+        description: 'Tests',
+        cases,
+        run: right,
+        scorers: [],
+        signal,
+      }),
+    ).rejects.toThrow('enough');
   });
 
   test('the texts of answers are compared in several ways', async () => {
@@ -115,6 +136,8 @@ describe('evals', () => {
     };
     const { rows } = await evaluate({
       id: 'texts',
+      name: 'Texts',
+      description: 'Tests',
       cases: [{ input: 'a', expected: 'Kitten' }],
       run: async () => ({ text: 'sitten' }),
       scorers: [includes(), similar(), close(embedder)],
@@ -131,12 +154,16 @@ describe('evals', () => {
     const tools = ['find', 'mail'];
     const any = await evaluate({
       id: 'any',
+      name: 'Any',
+      description: 'Tests',
       cases: [{ input: 'a' }],
       run: async () => data,
       scorers: [calls({ tools })],
     });
     const ordered = await evaluate({
       id: 'ordered',
+      name: 'Ordered',
+      description: 'Tests',
       cases: [{ input: 'a' }],
       run: async () => data,
       scorers: [calls({ tools, ordered: true })],
@@ -149,12 +176,14 @@ describe('evals', () => {
     const models = [mockModel([grade]), mockModel([grade]), mockModel(['no idea'])] as const;
     const report = await evaluate({
       id: 'judged',
+      name: 'Judged',
+      description: 'Tests',
       cases: [{ input: 'Who?', sources: ['Ada did it.'] }],
       run: async () => 'Ada',
       scorers: [
         faithful(models[0]),
         relevant(models[1]),
-        judge({ id: 'kind', rule: 'It is kind', model: models[2] }),
+        judge({ id: 'kind', name: 'Kind', rule: 'It is kind', model: models[2] }),
       ],
     });
 
@@ -165,7 +194,13 @@ describe('evals', () => {
   });
 
   test('two reports are compared, also after saving', async () => {
-    const opts = { id: 'capitals', cases, scorers: [equal()] };
+    const opts = {
+      id: 'capitals',
+      name: 'Capitals',
+      description: 'Tests',
+      cases,
+      scorers: [equal()],
+    };
     const before = await evaluate({ ...opts, run: right });
     const after = await evaluate({ ...opts, run: async () => 'Rome' });
     const res = compare(before, after);
@@ -175,13 +210,20 @@ describe('evals', () => {
   });
 
   test('a report prints as a table', async () => {
-    const report = await evaluate({ id: 'capitals', cases, run: right, scorers: [equal()] });
+    const report = await evaluate({
+      id: 'capitals',
+      name: 'Capitals',
+      description: 'Tests',
+      cases,
+      run: right,
+      scorers: [equal()],
+    });
 
     expect(table(report)).toBe(
       [
-        'capitals: passed',
+        'Capitals: passed',
         '',
-        '| input | equal |',
+        '| input | Equal |',
         '| --- | ---: |',
         '| France | 1.00 |',
         '| Italy | 0.00 |',

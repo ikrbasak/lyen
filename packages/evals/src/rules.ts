@@ -17,7 +17,12 @@ type Texts = { readonly expected: string | readonly string[]; readonly data: unk
  * ```
  */
 export function equal(): Scorer<Known, 'equal'> {
-  return { id: 'equal', score: ({ expected, data }) => isDeepStrictEqual(data, expected) };
+  return {
+    id: 'equal',
+    name: 'Equal',
+    description: 'Is exactly what was expected',
+    score: ({ expected, data }) => isDeepStrictEqual(data, expected),
+  };
 }
 
 /**
@@ -34,6 +39,8 @@ export function equal(): Scorer<Known, 'equal'> {
 export function includes(): Scorer<Texts, 'includes'> {
   const scorer: Scorer<Texts, 'includes'> = {
     id: 'includes',
+    name: 'Includes',
+    description: 'Has the expected texts',
     score: ({ expected, data }) => {
       const text = textof(data).toLowerCase();
       const all = typeof expected === 'string' ? [expected] : expected;
@@ -72,6 +79,8 @@ function distance(left: string, right: string): number {
 export function similar(): Scorer<{ expected: string; data: unknown }, 'similar'> {
   const scorer: Scorer<{ expected: string; data: unknown }, 'similar'> = {
     id: 'similar',
+    name: 'Similar',
+    description: 'Is close to the expected text, letter by letter',
     score: ({ expected, data }) => {
       const text = textof(data);
       const size = Math.max(text.length, expected.length);
@@ -95,6 +104,8 @@ export function similar(): Scorer<{ expected: string; data: unknown }, 'similar'
 export function close(embedder: Embedder): Scorer<{ expected: string; data: unknown }, 'close'> {
   const scorer: Scorer<{ expected: string; data: unknown }, 'close'> = {
     id: 'close',
+    name: 'Close',
+    description: 'Is close to the expected text in meaning',
     score: async ({ expected, data, signal }) => {
       const [left = [], right = []] = await embedder.embed([textof(data), expected], signal);
       const dot = left.reduce((sum, value, at) => sum + value * (right[at] ?? 0), 0);
@@ -149,6 +160,8 @@ export function calls(opts: CallsOptions): Scorer<Answered, 'calls'> {
   const { tools, ordered = false } = opts;
   const scorer: Scorer<Answered, 'calls'> = {
     id: 'calls',
+    name: 'Calls',
+    description: 'Called the right tools',
     score: (sample) => {
       const names = called(sample);
       let from = 0;

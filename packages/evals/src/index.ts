@@ -6,5 +6,5 @@ export { faithful, judge, relevant } from '#src/judge';
 export type { JudgeOptions, JudgeSample } from '#src/judge';
 export { calls, close, equal, includes, similar } from '#src/rules';
 export type { CallsOptions } from '#src/rules';
-export type { Mark, Scorer } from '#src/scorer';
+export type { About, Mark, Scorer } from '#src/scorer';
 export { table } from '#src/table';

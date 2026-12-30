@@ -20,9 +20,9 @@ function short(value: unknown): string {
  * ```
  */
 export function table(report: Report): string {
-  const ids = Object.keys(report.scores);
+  const ids = report.scorers.map(({ id }) => id);
   const lines = [
-    ['input', ...ids],
+    ['input', ...report.scorers.map(({ name }) => name)],
     ['---', ...ids.map(() => '---:')],
     ...report.rows.map((row) => [
       short(
@@ -38,7 +38,7 @@ export function table(report: Report): string {
   const verdict = report.passed ? 'passed' : 'failed';
   const problems = report.problems.map((problem) => `- ${problem}`);
   return [
-    `${report.id}: ${verdict}`,
+    `${report.name}: ${verdict}`,
     '',
     text,
     ...(problems.length > 0 ? ['', ...problems] : []),

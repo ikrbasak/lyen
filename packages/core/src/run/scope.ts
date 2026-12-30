@@ -71,6 +71,7 @@ export interface Context {
   readonly run: Run;
   /** Aborts when the run is cancelled or the tool times out. */
   readonly signal: AbortSignal;
+  /** The app's logger, which adds this tool and run to each line. */
   readonly log: Logger;
   readonly scope: Scope;
   /** Sends progress to whoever streams the run. */
@@ -183,7 +184,7 @@ export function context(tool: string, scope: Scope): Context {
     scope,
     run: details(scope),
     signal: scope.signal,
-    log: scope.log,
+    log: scope.log.child({ tool, run: scope.id }),
     emit: (data) => {
       scope.emit?.({ type: 'data', data, path: scope.path });
     },

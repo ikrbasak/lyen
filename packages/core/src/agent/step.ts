@@ -99,7 +99,10 @@ export async function ask(
       if (sent || scope.signal.aborted || at === models.length - 1) {
         throw error;
       }
-      scope.log.warn({ model: model.id, run: scope.id, error }, 'Model failed, trying the next');
+      scope.log.warn(
+        { model: model.id, run: scope.id, err: error },
+        'Model failed, trying the next',
+      );
     }
   }
   throw new Error('The agent has no model');

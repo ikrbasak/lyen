@@ -1,20 +1,36 @@
+/** Writes one line, with or without data. */
+export interface Write {
+  (data: object, text?: string): void;
+  (text: string): void;
+}
+
 /**
- * Writes log lines. A Pino logger fits as it is.
+ * The part of a [Pino](https://getpino.io) logger that Lyen uses. Create and
+ * configure the logger yourself; Lyen only writes to it. Lines carry `run` and
+ * `tool`, and errors are under `err`, where Pino expects them.
  *
  * @example
  * ```ts
- * const app = start({ tools: { user }, deps: { db }, log: pino() });
+ * const app = start({ tools: { user }, deps: { db }, log: pino({ level: "debug" }) });
  * ```
  */
 export interface Logger {
-  debug(data: object, text: string): void;
-  info(data: object, text: string): void;
-  warn(data: object, text: string): void;
-  error(data: object, text: string): void;
+  readonly debug: Write;
+  readonly info: Write;
+  readonly warn: Write;
+  readonly error: Write;
+  /** Creates a logger that adds `data` to every line. */
+  child(data: Record<string, unknown>): Logger;
 }
 
 function skip(): void {
-  // Logging is off until the app is given a logger.
+  // Without a logger, nothing is written.
 }
 
-export const silent: Logger = { debug: skip, info: skip, warn: skip, error: skip };
+export const silent: Logger = {
+  debug: skip,
+  info: skip,
+  warn: skip,
+  error: skip,
+  child: () => silent,
+};

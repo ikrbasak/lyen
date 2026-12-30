@@ -128,7 +128,7 @@ export interface App<TTools extends Tools<never>, TContext = Record<never, never
 export interface Services {
   /** Where paused runs and conversations are kept. In memory by default. */
   readonly store?: Store;
-  /** Off by default. */
+  /** Your Pino logger. Without one, nothing is logged. */
   readonly log?: Logger;
   /** Off by default. */
   readonly trace?: Tracer;

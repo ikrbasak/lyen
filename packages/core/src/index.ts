@@ -35,7 +35,7 @@ export {
 export type { RunInfo, Status } from '#src/run/record';
 export { createKit } from '#src/kit';
 export type { Kit } from '#src/kit';
-export type { Logger } from '#src/service/log';
+export type { Logger, Write } from '#src/service/log';
 export type { Context, Event, Run, Scope } from '#src/run/scope';
 export { createStore } from '#src/service/store';
 export type { Entry, Store } from '#src/service/store';

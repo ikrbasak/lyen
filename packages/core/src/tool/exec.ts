@@ -97,7 +97,10 @@ async function attempt(job: Job, input: unknown): Promise<unknown> {
       if (tries >= max || final(error, job.scope)) {
         throw error;
       }
-      job.scope.log.warn({ tool: job.tool.id, run: job.scope.id, error }, 'Tool failed, retrying');
+      job.scope.log.warn(
+        { tool: job.tool.id, run: job.scope.id, err: error },
+        'Tool failed, retrying',
+      );
       await wait(delay, job.scope.signal);
     }
   }
@@ -167,7 +170,7 @@ export async function exec(job: Job): Promise<unknown> {
       log.info({ tool: tool.id, run }, 'Tool is waiting');
     } else {
       span?.fail(error);
-      log.error({ tool: tool.id, run, error }, 'Tool failed');
+      log.error({ tool: tool.id, run, err: error }, 'Tool failed');
     }
     throw error;
   }

@@ -60,6 +60,12 @@ const app = start({ tools: { orders }, deps: { db }, context: ['session'] });
 await app.run('orders', input, { context: { session } });
 ```
 
+Logging is off until you pass your own [Pino](https://getpino.io) logger. Tools get it as `log`, with the tool and run on every line:
+
+```ts
+const app = start({ tools: { user }, deps: { db }, log: pino() });
+```
+
 Test a tool on its own, with fake dependencies:
 
 ```ts

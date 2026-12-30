@@ -37,6 +37,7 @@
     "@types/node": "catalog:",
     "arktype": "catalog:",
     "oxlint": "catalog:",
+    "pino": "catalog:",
     "tsdown": "catalog:",
     "tsrs": "catalog:",
     "typescript": "catalog:",

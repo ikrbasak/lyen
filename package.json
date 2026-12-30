@@ -6,7 +6,8 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "typecheck": "tsrs --noEmit",
-    "lint": "oxlint --deny-warnings *.config.ts"
+    "lint": "oxlint --deny-warnings *.config.ts scripts",
+    "check:pack": "node scripts/pack.ts"
   },
   "devDependencies": {
     "@lyen/tsconfig": "workspace:*",

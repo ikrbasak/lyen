@@ -75,4 +75,14 @@ How this file works: each target gets a goal, a proof, a result and the decision
   - `ValidationError` has `tool` (the tool's id) and `issues`, and its message lists every issue.
   - Catalog versions are `^` ranges on request; `pnpm-lock.yaml` pins what is installed. `tsrs` and `typescript` stay exact, because both must be the same version.
 
-Next: target 8, the example and the tarball check.
+## Target 8: example and packed tarball
+
+- **Goal:** `examples/basic` uses core as a consumer would, and the packed tarball works outside the workspace.
+- **Proof:** the example runs against `dist`; `pnpm check:pack` packs core, installs it with npm in a temporary folder, typechecks it with the official `typescript` package and runs it.
+- **Result:** done. The consumer project typechecks with `skipLibCheck` off, under both `bundler` and `nodenext` resolution, and also emits declarations.
+- **Decisions:**
+  - Added on request: tool configs are TypeScript where the tool supports it (oxlint, oxfmt, tsdown, Vitest). Turborepo and Changesets only read JSON. mise and pnpm use TOML and YAML.
+  - `scripts/pack.ts` pins the official `typescript` itself, because that package must stay out of the workspace.
+  - The package license is `UNLICENSED` until the owner picks one.
+
+Next: strict lint rules, then target 9.

@@ -15,7 +15,7 @@
       {
         "patterns": [
           {
-            "group": ["./*", "../*"],
+            "regex": "^\\.{1,2}/",
             "message": "Use an absolute import, such as #src/tool."
           }
         ]

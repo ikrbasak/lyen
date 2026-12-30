@@ -35,6 +35,8 @@ export default defineConfig({
     'id-length': ['error', { exceptions: ['z'] }],
     'no-magic-numbers': ['error', { ignore: [-1, 0, 1] }],
     'max-classes-per-file': ['error', 10],
+    // Type imports are erased, so they couple nothing at run time.
+    'import/max-dependencies': ['error', { max: 10, ignoreTypeImports: true }],
     'max-params': ['error', 4],
     'max-statements': ['error', 20],
     'typescript/explicit-member-accessibility': ['error', { accessibility: 'no-public' }],

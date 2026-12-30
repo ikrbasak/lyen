@@ -1,7 +1,7 @@
-export type { Agent, AgentOptions } from '#src/agent/agent';
+export type { Agent, AgentOptions } from '#src/agent/options';
 export type { Dynamic, Setup } from '#src/agent/setup';
 export type { Skill, SkillOptions, Skills } from '#src/agent/skill';
-export type { Plan, Progress, Reply } from '#src/agent/loop';
+export type { Plan, Progress, Reply } from '#src/agent/job';
 export type {
   CallBlock,
   FileBlock,
@@ -30,6 +30,7 @@ export type { Tools } from '#src/tool/tools';
 export {
   BusyError,
   DeclinedError,
+  GuardError,
   LimitError,
   NotFoundError,
   StoppedError,
@@ -37,6 +38,12 @@ export {
   ValidationError,
 } from '#src/run/error';
 export type { RunInfo, Status } from '#src/run/record';
+export type { Checked, Guard, GuardOptions, Guards, Side, Verdict } from '#src/guard/guard';
+export { injection, judge, moderation } from '#src/guard/judge';
+export type { JudgeOptions, ModelGuardOptions } from '#src/guard/judge';
+export { pii } from '#src/guard/pii';
+export type { Personal, PiiOptions } from '#src/guard/pii';
+export { length, visible } from '#src/guard/text';
 export { createKit } from '#src/kit';
 export type { Kit } from '#src/kit';
 export type { Logger, Write } from '#src/service/log';

@@ -46,6 +46,7 @@ Get a `model` from [`@lyen/ai-sdk`](https://www.npmjs.com/package/@lyen/ai-sdk),
 | `tool`     | A function with a checked input and typed dependencies                                  |
 | `agent`    | A model that calls tools, workflows and other agents until it has an answer             |
 | `skill`    | Instructions with their own tools, which an agent loads when it needs them              |
+| `guard`    | A rule that blocks or changes the text that goes in and out of an agent                 |
 | `workflow` | Steps in one line: `step`, `map`, `parallel`, `branch`, `loop`, `each`, `sleep`, `ask`  |
 | `graph`    | Named nodes that run as soon as what they wait for is done, with conditions and fan-out |
 | `start`    | Turns them into an app, and asks for exactly what they need                             |

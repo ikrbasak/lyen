@@ -1,0 +1,52 @@
+import type { Plan, Progress, Reply } from '#src/agent/job';
+import type { Model, Settings } from '#src/agent/model';
+import type { prompt } from '#src/agent/prompt';
+import type { Dynamic, Setup } from '#src/agent/setup';
+import type { Skills } from '#src/agent/skill';
+import type { Guards } from '#src/guard/guard';
+import type { Schema } from '#src/tool/schema';
+import type { Options, Tool } from '#src/tool/tool';
+import type { Tools } from '#src/tool/tools';
+
+/** An agent: a tool that takes a prompt and returns a {@link Reply}. */
+export type Agent<TDeps, TKey extends keyof TDeps, TData> = Tool<
+  TDeps,
+  TKey,
+  typeof prompt,
+  Reply<TData>
+>;
+
+/** What the `agent` function of a kit takes. */
+export interface AgentOptions<
+  TDeps,
+  TTools extends Tools<TDeps>,
+  TKey extends keyof TDeps,
+  TOutput extends Schema,
+  TSkills extends Skills<TDeps> = Record<never, never>,
+  TGuards extends Guards<TDeps> = readonly never[],
+> extends Options {
+  /** The model. With a list, the next one is used when one fails before it answers. */
+  readonly model: Dynamic<Pick<TDeps, TKey>, Model | readonly Model[]>;
+  /** What the agent is and how it should behave. */
+  readonly instructions: Dynamic<Pick<TDeps, TKey>, string>;
+  /** What the model can call: tools, workflows and other agents. */
+  readonly tools?: TTools;
+  /** Know-how with its own tools, which the model loads when it needs it. */
+  readonly skills?: TSkills;
+  /**
+   * Rules for what people send, what the agent writes and what its tools return, in the order they
+   * run. With a guard on the output, text is streamed step by step instead of word by word.
+   */
+  readonly guards?: TGuards;
+  /** What the agent's own functions need. The needs of its tools, skills and guards are added. */
+  readonly needs?: readonly TKey[];
+  /** The shape of the answer. The model gets another try if it does not fit. */
+  readonly output?: TOutput;
+  readonly settings?: Settings;
+  /** When to give up. 20 steps by default. */
+  readonly limit?: { readonly steps?: number; readonly tokens?: number };
+  /** Runs before each step, and can change the messages, model or tools for it. */
+  readonly plan?: (at: Progress & Setup<Pick<TDeps, TKey>>) => Plan | Promise<Plan>;
+  /** Asks a person before a run: always, or when the function returns true. */
+  readonly approve?: Dynamic<Pick<TDeps, TKey>, boolean>;
+}

@@ -54,6 +54,12 @@ const flow = workflow({
   .map(({ data }) => `Hello, ${data.name}`);
 ```
 
+Guards check what goes in and out of an agent, before anyone sees it:
+
+```ts
+const support = agent({ ...rest, guards: [visible(), pii(), injection({ model: small })] });
+```
+
 When work does not follow one line, use a `graph`. Each node runs as soon as the ones it waits for are done, and sees only their results:
 
 ```ts

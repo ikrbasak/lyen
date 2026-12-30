@@ -1,4 +1,4 @@
-import type { Agent } from '#src/agent/agent';
+import type { Agent } from '#src/agent/options';
 import type { Tools } from '#src/tool/tools';
 import type { Logger } from '#src/service/log';
 import type { Store } from '#src/service/store';

@@ -1,5 +1,6 @@
 import {
   DeclinedError,
+  GuardError,
   LimitError,
   NotFoundError,
   SuspendedError,
@@ -82,6 +83,7 @@ function final(error: unknown, scope: Scope): boolean {
     error instanceof SuspendedError ||
     error instanceof ValidationError ||
     error instanceof LimitError ||
+    error instanceof GuardError ||
     hopeless(error) ||
     scope.signal.aborted
   );

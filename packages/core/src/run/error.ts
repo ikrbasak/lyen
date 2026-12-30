@@ -89,6 +89,31 @@ export class LimitError extends Error {
 }
 
 /**
+ * Thrown when a guard blocks a text. For the result of a tool, the model sees
+ * the reason instead, and the run goes on.
+ *
+ * @example
+ * ```ts
+ * if (error instanceof GuardError) console.log(`${error.guard}: ${error.reason}`);
+ * ```
+ */
+export class GuardError extends Error {
+  override readonly name = 'GuardError';
+  /** The id of the guard. */
+  readonly guard: string;
+  /** Whether it was sent by a person, written by the model or returned by a tool. */
+  readonly on: 'input' | 'output' | 'result';
+  readonly reason: string;
+
+  constructor(guard: string, on: 'input' | 'output' | 'result', reason: string) {
+    super(`Guard "${guard}" blocked the ${on}: ${reason}`);
+    this.guard = guard;
+    this.on = on;
+    this.reason = reason;
+  }
+}
+
+/**
  * Thrown when `app.stop` ended a run. Its progress is saved: pass `id` to
  * `app.continue` to go on.
  *

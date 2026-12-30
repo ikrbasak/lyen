@@ -1,54 +1,18 @@
 import { loop } from '#src/agent/loop';
-import type { Plan, Progress, Reply } from '#src/agent/loop';
-import type { Model, Settings, ToolSpec } from '#src/agent/model';
+import type { Plan } from '#src/agent/job';
+import type { Agent, AgentOptions } from '#src/agent/options';
+import type { Model, ToolSpec } from '#src/agent/model';
 import { prompt } from '#src/agent/prompt';
 import type { Needs, Tools } from '#src/tool/tools';
 import { settle } from '#src/agent/setup';
-import type { Dynamic, Setup } from '#src/agent/setup';
 import { gather, lesson, load, loader } from '#src/agent/skill';
 import type { Skills, Taught } from '#src/agent/skill';
+import { fence } from '#src/guard/guard';
+import type { Guards } from '#src/guard/guard';
 import { details, root } from '#src/run/scope';
 import type { Bag, Unit } from '#src/tool/exec';
 import { json } from '#src/tool/schema';
 import type { Out, Schema } from '#src/tool/schema';
-import type { Options, Tool } from '#src/tool/tool';
-
-/** An agent: a tool that takes a prompt and returns a {@link Reply}. */
-export type Agent<TDeps, TKey extends keyof TDeps, TData> = Tool<
-  TDeps,
-  TKey,
-  typeof prompt,
-  Reply<TData>
->;
-
-/** What the `agent` function of a kit takes. */
-export interface AgentOptions<
-  TDeps,
-  TTools extends Tools<TDeps>,
-  TKey extends keyof TDeps,
-  TOutput extends Schema,
-  TSkills extends Skills<TDeps> = Record<never, never>,
-> extends Options {
-  /** The model. With a list, the next one is used when one fails before it answers. */
-  readonly model: Dynamic<Pick<TDeps, TKey>, Model | readonly Model[]>;
-  /** What the agent is and how it should behave. */
-  readonly instructions: Dynamic<Pick<TDeps, TKey>, string>;
-  /** What the model can call: tools, workflows and other agents. */
-  readonly tools?: TTools;
-  /** Know-how with its own tools, which the model loads when it needs it. */
-  readonly skills?: TSkills;
-  /** What the agent's own functions need. The needs of its tools and skills are added. */
-  readonly needs?: readonly TKey[];
-  /** The shape of the answer. The model gets another try if it does not fit. */
-  readonly output?: TOutput;
-  readonly settings?: Settings;
-  /** When to give up. 20 steps by default. */
-  readonly limit?: { readonly steps?: number; readonly tokens?: number };
-  /** Runs before each step, and can change the messages, model or tools for it. */
-  readonly plan?: (at: Progress & Setup<Pick<TDeps, TKey>>) => Plan | Promise<Plan>;
-  /** Asks a person before a run: always, or when the function returns true. */
-  readonly approve?: Dynamic<Pick<TDeps, TKey>, boolean>;
-}
 
 const defaults = { steps: 20 } as const;
 
@@ -73,17 +37,22 @@ export function build<
   TTools extends Tools<TDeps>,
   TKey extends keyof TDeps,
   TSkills extends Skills<TDeps>,
+  TGuards extends Guards<TDeps>,
 >(
-  def: AgentOptions<TDeps, TTools, TKey, TOutput, TSkills>,
-): Agent<TDeps, TKey | Needs<TTools> | Taught<TSkills>, Out<TOutput>>;
+  def: AgentOptions<TDeps, TTools, TKey, TOutput, TSkills, TGuards>,
+): Agent<
+  TDeps,
+  TKey | Needs<TTools> | Taught<TSkills> | TGuards[number]['needs'][number],
+  Out<TOutput>
+>;
 export function build(
-  def: AgentOptions<Bag, Tools<Bag>, string, Schema, Skills<Bag>>,
+  def: AgentOptions<Bag, Tools<Bag>, string, Schema, Skills<Bag>, Guards<Bag>>,
 ): Agent<Bag, string, unknown> {
   const { model, instructions, skills = {}, needs = [], output, settings = {}, limit } = def;
-  const { id, name, description, approve = false, retry, timeout, plan } = def;
+  const { guards = [], id, name, description, approve = false, retry, timeout, plan } = def;
   const tools = gather(id, def.tools ?? {}, skills);
   const parts = [...Object.values(tools), ...Object.values(skills)];
-  const all = new Set([...needs, ...parts.flatMap((part) => part.needs)]);
+  const all = new Set([...needs, ...[...parts, ...guards].flatMap((part) => part.needs)]);
   const book = Object.keys(skills).length > 0 ? lesson(skills) : undefined;
   // Made once per agent, and only when it is used.
   const memo: { specs?: readonly ToolSpec[] } = {};
@@ -121,6 +90,7 @@ export function build(
           plan &&
           (async (at): Promise<Plan> => settle(async (own) => plan({ ...at, ...own }), needs, ctx)),
         deps,
+        guards: fence(guards, deps, scope),
         scope,
       });
     },

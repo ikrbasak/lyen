@@ -1,11 +1,13 @@
 import { build } from '#src/agent/agent';
-import type { Agent, AgentOptions } from '#src/agent/agent';
+import type { Agent, AgentOptions } from '#src/agent/options';
 import { teach } from '#src/agent/skill';
 import type { Skill, SkillOptions, Skills, Taught } from '#src/agent/skill';
 import { launch } from '#src/app';
 import type { App } from '#src/app';
 import type { Agents, Checked, Given, Merge, StartOptions, Workflows } from '#src/start';
 import type { Needs, Tools } from '#src/tool/tools';
+import { protect } from '#src/guard/guard';
+import type { Guard, GuardOptions, Guards } from '#src/guard/guard';
 import type { Out, Schema } from '#src/tool/schema';
 import { define } from '#src/tool/tool';
 import type { Definition, Tool } from '#src/tool/tool';
@@ -65,9 +67,32 @@ export interface Kit<TDeps> {
     TTools extends Tools<TDeps> = Record<never, never>,
     TKey extends keyof TDeps = never,
     TSkills extends Skills<TDeps> = Record<never, never>,
+    TGuards extends Guards<TDeps> = readonly never[],
   >(
-    def: AgentOptions<TDeps, TTools, TKey, TOutput, TSkills>,
-  ) => Agent<TDeps, TKey | Needs<TTools> | Taught<TSkills>, Out<TOutput>>;
+    def: AgentOptions<TDeps, TTools, TKey, TOutput, TSkills, TGuards>,
+  ) => Agent<
+    TDeps,
+    TKey | Needs<TTools> | Taught<TSkills> | TGuards[number]['needs'][number],
+    Out<TOutput>
+  >;
+  /**
+   * Defines a guard: a rule that can block or change the texts that go in and
+   * out of an agent. It can use dependencies, like a tool.
+   *
+   * @example
+   * ```ts
+   * const banned = guard({
+   *   id: "banned",
+   *   name: "Banned words",
+   *   description: "Blocks words from our list",
+   *   on: ["input", "output"],
+   *   needs: ["db"],
+   *   check: async ({ text, deps }) =>
+   *     (await deps.db.banned(text)) ? { block: "A banned word" } : undefined,
+   * });
+   * ```
+   */
+  guard: <TKey extends keyof TDeps>(opts: GuardOptions<TDeps, TKey>) => Guard<TDeps, TKey>;
   /**
    * Defines a skill: instructions and tools that an agent loads only when it
    * needs them. Until then the model sees one line about it, so an agent can
@@ -172,7 +197,7 @@ export interface Kit<TDeps> {
  * Creates the functions for one set of dependency types. It holds no clients
  * and has no side effects, so it is safe to call at the top of a module.
  *
- * @returns The `tool`, `agent`, `skill`, `workflow`, `graph` and `start` functions, typed for `TDeps`.
+ * @returns The `tool`, `agent`, `skill`, `guard`, `workflow`, `graph` and `start` functions, typed for `TDeps`.
  *
  * @example
  * ```ts
@@ -181,5 +206,13 @@ export interface Kit<TDeps> {
  * ```
  */
 export function createKit<TDeps>(): Kit<TDeps> {
-  return { tool: define, agent: build, skill: teach, workflow: begin, graph: open, start: launch };
+  return {
+    tool: define,
+    agent: build,
+    skill: teach,
+    guard: protect,
+    workflow: begin,
+    graph: open,
+    start: launch,
+  };
 }

@@ -12,7 +12,7 @@ pre-commit:
       run: mise exec -- pnpm turbo run build --output-logs=errors-only
     - name: lint
       glob: '*.ts'
-      run: mise exec -- pnpm oxlint --fix --deny-warnings {staged_files}
+      run: mise exec -- pnpm oxlint --fix --deny-warnings --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
     - name: format
       run: mise exec -- pnpm oxfmt --no-error-on-unmatched-pattern {staged_files}

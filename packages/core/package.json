@@ -26,7 +26,7 @@
     "typecheck": "tsrs --noEmit",
     "test": "vitest run",
     "test:types": "vitest run --typecheck.only",
-    "lint": "oxlint --deny-warnings ."
+    "lint": "oxlint --deny-warnings --no-error-on-unmatched-pattern ."
   },
   "dependencies": {
     "@standard-schema/spec": "catalog:"

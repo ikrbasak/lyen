@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node src/main.ts",
     "typecheck": "tsrs --noEmit",
-    "lint": "oxlint --deny-warnings ."
+    "lint": "oxlint --deny-warnings --no-error-on-unmatched-pattern ."
   },
   "dependencies": {
     "@lyen/core": "workspace:*",

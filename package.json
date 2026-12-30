@@ -4,10 +4,10 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "format": "oxfmt",
-    "format:check": "oxfmt --check",
+    "format": "oxfmt --no-error-on-unmatched-pattern",
+    "format:check": "oxfmt --check --no-error-on-unmatched-pattern",
     "typecheck": "tsrs --noEmit",
-    "lint": "oxlint --deny-warnings *.config.ts scripts",
+    "lint": "oxlint --deny-warnings --no-error-on-unmatched-pattern *.config.ts scripts",
     "check:pack": "node scripts/pack.ts"
   },
   "devDependencies": {

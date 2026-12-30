@@ -1,0 +1,72 @@
+# Lyen
+
+A TypeScript-first AI orchestration framework. Tools declare the clients they need, and the runtime passes them in, fully typed. `CLAUDE.md` is a symlink to this file.
+
+## Commands
+
+| Task                        | Command                                                            |
+| --------------------------- | ------------------------------------------------------------------ |
+| Install tools and Git hooks | `mise install --locked`                                            |
+| Install packages            | `pnpm install --frozen-lockfile`                                   |
+| Run every check             | `pnpm turbo run build typecheck test test:types lint format:check` |
+| Format all files            | `pnpm format`                                                      |
+| Check one package           | `pnpm turbo run test --filter=@lyen/core`                          |
+| Run the example             | `pnpm turbo run start`                                             |
+| Check the packed tarball    | `pnpm check:pack`                                                  |
+| Describe a release change   | `pnpm changeset`                                                   |
+
+## Layout
+
+- `packages/*`: published packages. `packages/core` is `@lyen/core`.
+- `tooling/tsconfig`: the shared TypeScript config.
+- `examples/*`: private programs that use the packages as a consumer would.
+- `scripts/pack.ts`: installs the packed core outside the workspace and tests it.
+- `.claude/skills/`: agent skills. `.agents/skills` is a symlink to it.
+- `.claude/execution/PROGRESS.md`: what was done, how it was proven, and the decisions made.
+
+## Skills
+
+Read `lyen-style` before writing or reviewing any code here. It wins over every other skill. The others are `codebase-design`, `domain-modeling`, `pnpm`, `turborepo` and `vitest`. After updating a third-party skill, run `pnpm format`.
+
+## Core rules
+
+- Core has no runtime dependencies, except the types-only `@standard-schema/spec`. It never imports a validator, database, vendor or model SDK.
+- `tsrs` is the only compiler, and `typescript` is an alias of it. Upgrade both to the same exact version. Never call `tsc`, and never add the real `typescript` or `oxlint-tsgolint`.
+- Every external dependency uses `catalog:`, and every internal one uses `workspace:`. pnpm does not reject a version typed by hand, so check the diff.
+- `isolatedDeclarations` is on for `packages/*/src` only, through `tsconfig.build.json`.
+- Import with absolute paths (`#src/tool`), never relative ones.
+- Each test file has exactly one root `describe`.
+- Write tool configs in TypeScript when the tool supports it.
+- Never weaken a type, skip a test or disable a lint rule to get a green run. A rule that is off in `oxlint.config.ts` needs a written reason.
+- Commit IDs are SHA-256, so 64 characters long. Never assume 40.
+- Do not publish to npm.
+
+## Add a package
+
+1. Create it only when there is real code for it. Adapters depend on core, never the reverse.
+2. Copy the config files and scripts of `packages/core`, and name it `@lyen/<name>`.
+3. Set `sideEffects: false`, ESM only, and export only from `src/index.ts`.
+4. Add dependencies with `pnpm add`. For a workspace package, write `workspace:*`.
+5. Add type tests, runtime tests and a changeset.
+
+## How to work: one target at a time
+
+Split the work into targets that each fit in one reviewable commit. Start one only when the previous one is proven.
+
+1. **Plan:** write the goal and its proof in `PROGRESS.md`.
+2. **Test first:** write the test and see it fail for the right reason.
+3. **Build:** write only what this target needs.
+4. **Verify:** run the proof and every check that already passed. Read the real output.
+5. **Review:** reread the diff against the checklist at the end of `lyen-style`.
+6. **Record:** update `PROGRESS.md`, then commit it with the work.
+
+After three failed attempts at the same problem, stop and report what you tried, the exact error and the likely cause. When resuming, read `PROGRESS.md` and rerun the last proof first.
+
+Commit with `git commit -s -S` and Conventional Commits. Git hooks lint, format and typecheck on commit, and run every check on push.
+
+## Definition of done
+
+- Every check passes, and a second run is fully cached.
+- The example runs, and `pnpm check:pack` passes.
+- New public API has type tests for success and failure, runtime tests and TSDoc.
+- A change that users will notice has a changeset.

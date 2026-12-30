@@ -94,4 +94,13 @@ How this file works: each target gets a goal, a proof, a result and the decision
   - All six oxlint categories are on, with eight plugins. `oxlint.config.ts` gives a reason for each rule that is off: it contradicts another rule, contradicts `lyen-style`, bans a language feature this codebase uses, or cannot be met.
   - oxfmt uses single quotes, semicolons and trailing commas everywhere, on request. The third-party skills are formatted too, so their text no longer matches the hashes in `skills-lock.json`. After updating a skill, run `pnpm format`.
 
-Next: target 9.
+## Target 9: CI, Changesets and documentation
+
+- **Goal:** CI on every pull request, release notes through Changesets, and docs for people and agents.
+- **Proof:** the six steps of the definition of done, run from a clean clone.
+- **Result:** see "Clean clone run" below.
+- **Decisions:**
+  - CI actions are pinned by commit, and the mise version is pinned. `actions/checkout` 7 detects SHA-256 repositories.
+  - `CLAUDE.md` is a symlink to `AGENTS.md`, on request.
+  - Lefthook is installed by mise, on request, and its `postinstall` hook sets up the Git hooks. On commit: lint with fixes, format and typecheck. On push: every check.
+  - Changesets publishes scoped packages as public. The first changeset is a minor bump for core. Nothing has been published.

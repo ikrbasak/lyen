@@ -10,6 +10,7 @@
     "check:pack": "node scripts/pack.ts"
   },
   "devDependencies": {
+    "@changesets/cli": "catalog:",
     "@lyen/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "oxfmt": "catalog:",

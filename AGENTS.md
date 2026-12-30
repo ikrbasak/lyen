@@ -22,7 +22,7 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 - `examples/*`: private programs that use the packages as a consumer would.
 - `scripts/pack.ts`: installs the packed core outside the workspace and tests it.
 - `.claude/skills/`: agent skills. `.agents/skills` is a symlink to it.
-- `.claude/execution/PROGRESS.md`: what was done, how it was proven, and the decisions made.
+- `.claude/execution/PROGRESS.md` and `docs/`: local notes, ignored by Git. They hold what was done, how it was proven, and the decisions made. They may be missing in a fresh clone.
 
 ## Skills
 
@@ -58,7 +58,7 @@ Split the work into targets that each fit in one reviewable commit. Start one on
 3. **Build:** write only what this target needs.
 4. **Verify:** run the proof and every check that already passed. Read the real output.
 5. **Review:** reread the diff against the checklist at the end of `lyen-style`.
-6. **Record:** update `PROGRESS.md`, then commit it with the work.
+6. **Record:** update `PROGRESS.md`, then commit the work.
 
 After three failed attempts at the same problem, stop and report what you tried, the exact error and the likely cause. When resuming, read `PROGRESS.md` and rerun the last proof first.
 

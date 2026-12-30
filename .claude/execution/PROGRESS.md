@@ -83,7 +83,7 @@ How this file works: each target gets a goal, a proof, a result and the decision
 - **Decisions:**
   - Added on request: tool configs are TypeScript where the tool supports it (oxlint, oxfmt, tsdown, Vitest). Turborepo and Changesets only read JSON. mise and pnpm use TOML and YAML.
   - `scripts/pack.ts` pins the official `typescript` itself, because that package must stay out of the workspace.
-  - The package license is `UNLICENSED` until the owner picks one.
+  - The license is MIT, chosen by the owner. pnpm adds the root `LICENSE` to the tarball.
 
 ## Strict lint and formatting (added on request)
 
@@ -117,5 +117,3 @@ All six steps passed on macOS arm64, from a fresh clone of `d9f1699`:
 6. `pnpm check:pack`: the packed tarball is valid.
 
 Not proven yet: the CI workflow passes actionlint but has never run, because the repository has no remote. Linux is untested.
-
-Open for the owner: the license of `@lyen/core`.

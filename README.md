@@ -48,3 +48,7 @@ pnpm turbo run build typecheck test test:types lint format:check
 ```
 
 [`AGENTS.md`](AGENTS.md) covers the layout, the rules and how to add a package.
+
+## License
+
+[MIT](LICENSE)

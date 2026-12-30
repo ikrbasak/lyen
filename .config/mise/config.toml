@@ -1,7 +1,11 @@
 [tools]
+lefthook = "2.3.3"
 node = "26.15.1"
 pnpm = "12.31.0"
 
 [settings]
 lockfile = true
 lockfile_platforms = ["linux-x64", "linux-arm64", "macos-x64", "macos-arm64"]
+
+[hooks]
+postinstall = ["lefthook install"]

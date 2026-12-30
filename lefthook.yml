@@ -1,0 +1,27 @@
+# Installed by the mise `postinstall` hook. Tools run through mise, so the hooks
+# also work in a shell or an editor where mise is not active.
+min_version: 2.3.3
+
+pre-commit:
+  # In order, because each step can change what the next one reads.
+  piped: true
+  jobs:
+    # Type-aware lint rules read the built types of `@lyen/core`.
+    - name: build
+      glob: '*.{ts,json}'
+      run: mise exec -- pnpm turbo run build --output-logs=errors-only
+    - name: lint
+      glob: '*.ts'
+      run: mise exec -- pnpm oxlint --fix --deny-warnings {staged_files}
+      stage_fixed: true
+    - name: format
+      run: mise exec -- pnpm oxfmt --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+    - name: typecheck
+      glob: '*.{ts,json}'
+      run: mise exec -- pnpm turbo run typecheck --output-logs=errors-only
+
+pre-push:
+  jobs:
+    - name: check
+      run: mise exec -- pnpm turbo run build typecheck test test:types lint format:check --output-logs=errors-only

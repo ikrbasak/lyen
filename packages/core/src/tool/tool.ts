@@ -13,6 +13,7 @@ export interface Options {
   /**
    * Runs again after an error, up to `max` more times, waiting `delay` milliseconds before each.
    * Finished steps of the tool, agent or workflow are kept, so only the rest is repeated.
+   * An error whose `isRetryable` is false is not retried.
    */
   readonly retry?: { readonly max: number; readonly delay?: number };
   /** Milliseconds after which a run is aborted and rejects. */

@@ -72,11 +72,17 @@ async function once({ tool, deps, scope }: Job, input: unknown): Promise<unknown
   return race(tool.run({ input, deps: mine, scope: { ...scope, signal } }), signal);
 }
 
+// Providers mark errors that would only happen again, such as a wrong key.
+function hopeless(error: unknown): boolean {
+  return error instanceof Error && 'isRetryable' in error && error.isRetryable === false;
+}
+
 function final(error: unknown, scope: Scope): boolean {
   return (
     error instanceof SuspendedError ||
     error instanceof ValidationError ||
     error instanceof LimitError ||
+    hopeless(error) ||
     scope.signal.aborted
   );
 }

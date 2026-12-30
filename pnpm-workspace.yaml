@@ -8,8 +8,10 @@ catalogMode: strict
 # `typescript` is an alias of `tsrs`, for tools that look for that name.
 # Always upgrade both together, on the same exact version.
 catalog:
+  '@ai-sdk/provider': ^4.0.43
   '@changesets/cli': ^3.2.0
   '@standard-schema/spec': ^1.1.0
+  '@types/json-schema': ^7.0.15
   '@types/node': ^26.6.12
   arktype: ^3.0.11
   oxfmt: ^0.85.0

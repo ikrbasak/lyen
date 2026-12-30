@@ -17,10 +17,10 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 
 ## Layout
 
-- `packages/*`: published packages. `packages/core` is `@lyen/core`.
+- `packages/*`: published packages. `packages/core` is `@lyen/core`, and `packages/ai-sdk` adapts AI SDK providers.
 - `tooling/tsconfig`: the shared TypeScript config.
 - `examples/*`: private programs that use the packages as a consumer would.
-- `scripts/pack.ts`: installs the packed core outside the workspace and tests it.
+- `scripts/pack.ts`: installs the packed packages outside the workspace and tests it.
 - `.claude/skills/`: agent skills. `.agents/skills` is a symlink to it.
 - `.claude/execution/PROGRESS.md` and `docs/`: local notes, ignored by a `.gitignore` inside each folder. They hold what was done, how it was proven, and the decisions made. They may be missing in a fresh clone.
 
@@ -45,9 +45,9 @@ Read `lyen-style` before writing or reviewing any code here. It wins over every 
 
 1. Create it only when there is real code for it. Adapters depend on core, never the reverse.
 2. Copy the config files and scripts of `packages/core`, and name it `@lyen/<name>`.
-3. Set `sideEffects: false`, ESM only, and export only from `src/index.ts`.
+3. Set `sideEffects: false`, ESM only, and export only from `src/index.ts`. Only `dist` is published, and tsdown writes `exports`.
 4. Add dependencies with `pnpm add`. For a workspace package, write `workspace:*`.
-5. Add type tests, runtime tests and a changeset.
+5. Add type tests, runtime tests, a README and a changeset, and add it to `scripts/pack.ts`.
 
 ## How to work: one target at a time
 

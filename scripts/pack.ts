@@ -1,4 +1,4 @@
-// Installs the packed @lyen/core in a project outside the workspace, then
+// Installs the packed packages in a project outside the workspace, then
 // typechecks and runs it with the official compiler, as a user of it would.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -7,7 +7,12 @@ import path from 'node:path';
 
 const root = path.join(import.meta.dirname, '..');
 const dir = mkdtempSync(path.join(tmpdir(), 'lyen-pack-'));
-const versions = { typescript: '7.1.2', zod: '4.6.7' };
+const versions = {
+  typescript: '7.1.2',
+  zod: '4.6.7',
+  '@ai-sdk/openai': '4.0.145',
+  '@ai-sdk/anthropic': '4.0.129',
+};
 
 const source = `
 import { createKit, ValidationError } from "@lyen/core";
@@ -45,19 +50,67 @@ const err: unknown = await app.run("user", { id: 7 }).catch((error: unknown) => 
 if (!(err instanceof ValidationError)) throw new Error("Expected a ValidationError");
 `;
 
+// With the real provider packages, whose types only compile with `skipLibCheck`.
+const provider = `
+import { anthropic } from "@ai-sdk/anthropic";
+import { createOpenAI } from "@ai-sdk/openai";
+import { router } from "@lyen/ai-sdk";
+import { createKit } from "@lyen/core";
+import type { Logger } from "@lyen/core";
+
+const skip = (): void => {};
+const log: Logger = { debug: skip, info: skip, warn: skip, error: skip, child: () => log };
+const lines = [
+  { type: "response.created", response: { id: "r", created_at: 0, model: "m" } },
+  { type: "response.output_item.added", output_index: 0, item: { type: "message", id: "a" } },
+  { type: "response.output_text.delta", item_id: "a", delta: "Hello" },
+  { type: "response.output_item.done", output_index: 0, item: { type: "message", id: "a" } },
+  { type: "response.completed", response: { usage: { input_tokens: 3, output_tokens: 1 } } },
+];
+const body = lines.map((line) => "data: " + JSON.stringify(line) + "\\n\\n").join("");
+const headers = { "content-type": "text/event-stream" };
+const openai = createOpenAI({ apiKey: "x", fetch: async () => new Response(body, { headers }) });
+const model = router({ openai, anthropic });
+// @ts-expect-error there is no such provider
+void (() => model("google/gemini"));
+void model("anthropic/claude-sonnet-5-6");
+
+const { agent, start } = createKit<Record<never, never>>();
+const chat = agent({
+  id: "chat",
+  name: "Chat",
+  description: "Answers",
+  model: model("openai/gpt-5"),
+  instructions: "Be brief.",
+});
+const res = await start({ agents: { chat }, log }).run("chat", "Hi");
+if (res.text !== "Hello" || res.usage.input !== 3) throw new Error(JSON.stringify(res));
+`;
+
 function run(cmd: string, args: string[], cwd: string): void {
   console.log(`$ ${cmd} ${args.join(' ')}`);
   execFileSync(cmd, args, { cwd, stdio: 'inherit' });
 }
 
 try {
-  run('pnpm', ['--filter', '@lyen/core', 'pack', '--out', path.join(dir, 'core.tgz')], root);
-  const deps = { '@lyen/core': 'file:./core.tgz', ...versions };
+  for (const name of ['core', 'ai-sdk']) {
+    run(
+      'pnpm',
+      ['--filter', `@lyen/${name}`, 'pack', '--out', path.join(dir, `${name}.tgz`)],
+      root,
+    );
+  }
+  const deps = {
+    '@lyen/core': 'file:./core.tgz',
+    '@lyen/ai-sdk': 'file:./ai-sdk.tgz',
+    ...versions,
+  };
   writeFileSync(
     path.join(dir, 'package.json'),
     JSON.stringify({ name: 'consumer', private: true, type: 'module', dependencies: deps }),
   );
   writeFileSync(path.join(dir, 'main.ts'), source);
+  writeFileSync(path.join(dir, 'provider.ts'), provider);
   run('npm', ['install', '--no-audit', '--no-fund'], dir);
 
   const flags = ['--strict', '--target', 'esnext', '--skipLibCheck', 'false', '--types', ''];
@@ -65,7 +118,10 @@ try {
   run('npx', [...tsc, '--noEmit', '--module', 'preserve', '--moduleResolution', 'bundler'], dir);
   run('npx', [...tsc, '--declaration', '--module', 'nodenext'], dir);
   run('node', ['main.js'], dir);
-  console.log('The packed tarball is valid.');
+  const loose = ['tsc', '--strict', '--target', 'esnext', '--skipLibCheck', '--module', 'nodenext'];
+  run('npx', [...loose, 'provider.ts'], dir);
+  run('node', ['provider.js'], dir);
+  console.log('The packed tarballs are valid.');
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

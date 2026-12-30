@@ -47,8 +47,13 @@ export interface ModelRequest {
 
 /** A piece of a model's answer, in the order it was written. */
 export type ModelPart =
-  | { readonly type: 'text'; readonly text: string; readonly meta?: unknown }
-  | { readonly type: 'reasoning'; readonly text: string; readonly meta?: unknown }
+  | {
+      readonly type: 'text' | 'reasoning';
+      readonly text: string;
+      /** Which text this is a piece of. A new one begins a new block. */
+      readonly block?: string;
+      readonly meta?: unknown;
+    }
   | {
       readonly type: 'call';
       readonly id: string;

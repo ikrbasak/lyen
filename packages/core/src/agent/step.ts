@@ -18,33 +18,40 @@ export function add(left: Usage, right: Usage): Usage {
   };
 }
 
-// Joins the pieces of one text into one block.
-function join(blocks: Block[], part: Exclude<ModelPart, { type: 'finish' }>): void {
-  const last = blocks.at(-1);
-  if (part.type === 'call' || last?.type !== part.type) {
+// Joins the pieces of one text into one block. `same` tells whether the piece
+// belongs to the block before it.
+function join(blocks: Block[], part: Exclude<ModelPart, { type: 'finish' }>, same: boolean): void {
+  if (part.type === 'call') {
     blocks.push(part);
     return;
   }
-  const meta = part.meta ?? last.meta;
-  blocks[blocks.length - 1] = {
+  const last = blocks.at(-1);
+  const old = same && last?.type === part.type ? last : undefined;
+  const meta = part.meta ?? old?.meta;
+  const block: Block = {
     type: part.type,
-    text: last.text + part.text,
+    text: (old?.text ?? '') + part.text,
     ...(meta !== undefined && { meta }),
   };
+  blocks.splice(old ? -1 : blocks.length, 1, block);
 }
 
 async function call(model: Model, req: ModelRequest, scope: Scope): Promise<Step> {
   const blocks: Block[] = [];
   let reason: Reason = 'other';
   let usage = nothing;
+  const at: { block?: string | undefined } = {};
   for await (const part of model.stream(req)) {
     // For models that ignore the signal.
     req.signal.throwIfAborted();
     if (part.type === 'finish') {
       ({ reason, usage } = part);
+    } else if (part.type === 'call') {
+      join(blocks, part, false);
     } else {
-      join(blocks, part);
-      if (part.type !== 'call' && part.text !== '') {
+      join(blocks, part, part.block === at.block);
+      at.block = part.block;
+      if (part.text !== '') {
         scope.emit?.({ type: part.type, text: part.text, path: scope.path });
       }
     }

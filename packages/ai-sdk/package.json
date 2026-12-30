@@ -1,0 +1,50 @@
+{
+  "name": "@lyen/ai-sdk",
+  "version": "0.0.0",
+  "description": "Use any AI SDK provider or gateway as a Lyen model",
+  "license": "MIT",
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#src/*": "./src/*.ts"
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsrs --noEmit",
+    "test": "vitest run",
+    "test:types": "vitest run --typecheck.only",
+    "lint": "oxlint --deny-warnings --no-error-on-unmatched-pattern ."
+  },
+  "dependencies": {
+    "@ai-sdk/provider": "catalog:"
+  },
+  "devDependencies": {
+    "@lyen/core": "workspace:*",
+    "@lyen/tsconfig": "workspace:*",
+    "@types/json-schema": "catalog:",
+    "@types/node": "catalog:",
+    "oxlint": "catalog:",
+    "pino": "catalog:",
+    "tsdown": "catalog:",
+    "tsrs": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "zod": "catalog:"
+  },
+  "peerDependencies": {
+    "@lyen/core": "workspace:*"
+  },
+  "engines": {
+    "node": ">=26"
+  }
+}

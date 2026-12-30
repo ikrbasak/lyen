@@ -1,9 +1,28 @@
 {
   "$schema": "./node_modules/turbo/schema.json",
+  "globalDependencies": [".config/mise/config.toml"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "!test/**", "!*.md"],
       "outputs": ["dist/**"]
-    }
+    },
+    "typecheck": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "!*.md"]
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "!*.md"]
+    },
+    "test:types": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "!*.md"]
+    },
+    "lint": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.oxlintrc.json", "!*.md"]
+    },
+    "//#format:check": {}
   }
 }

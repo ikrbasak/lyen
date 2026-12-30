@@ -33,4 +33,16 @@ How this file works: each target gets a goal, a proof, a result and the decision
   - Known gap: `catalogMode: strict` does not reject a version typed by hand into a `package.json`, and `pnpm add` of a new package adds it to the catalog. Review `package.json` changes for anything that is not `catalog:` or `workspace:`.
   - `tsrs --version` reports TypeScript 7.1.2 (tsrs 7.1.0).
 
-Next: target 4, an almost empty core.
+## Target 4: almost empty core
+
+- **Goal:** `@lyen/core` builds, typechecks, tests, lints and formats through Turborepo.
+- **Proof:** every task passes; a deliberate type, lint, format, runtime test and type test error each fail, then are removed; a second run is fully cached.
+- **Result:** done. All five errors failed their own task, `no-floating-promises` proved type-aware linting works through `tsrs`, and the rerun was 6/6 cached.
+- **Decisions:**
+  - Two TypeScript configs per package: `tsconfig.json` covers source, tests and config files; `tsconfig.build.json` covers `src` only, with `isolatedDeclarations` and no Node types, so core cannot depend on Node by accident.
+  - `format:check` is one root task for the whole repository. Its inputs are the default (all tracked files), because explicit globs also matched `.turbo` logs and broke caching.
+  - `skills.dirs: []` stops pnpm from linking agent skills shipped by dependencies (tsdown has some).
+  - No package needs an install script, so there is no `allowBuilds`.
+  - Vitest prints "Testing types with tsc and vue-tsc is an experimental feature". The text is fixed; the checker it runs is `tsrs`.
+
+Next: target 5, `tool()`.

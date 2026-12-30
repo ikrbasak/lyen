@@ -1,0 +1,39 @@
+{
+  "name": "@lyen/core",
+  "version": "0.0.0",
+  "description": "Typed dependency injection for AI tools",
+  "license": "UNLICENSED",
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsrs --noEmit && tsrs --noEmit -p tsconfig.build.json",
+    "test": "vitest run",
+    "test:types": "vitest run --typecheck.only",
+    "lint": "oxlint --deny-warnings ."
+  },
+  "devDependencies": {
+    "@lyen/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "oxlint": "catalog:",
+    "tsdown": "catalog:",
+    "tsrs": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=26"
+  }
+}

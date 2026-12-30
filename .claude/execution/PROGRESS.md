@@ -39,7 +39,8 @@ How this file works: each target gets a goal, a proof, a result and the decision
 - **Proof:** every task passes; a deliberate type, lint, format, runtime test and type test error each fail, then are removed; a second run is fully cached.
 - **Result:** done. All five errors failed their own task, `no-floating-promises` proved type-aware linting works through `tsrs`, and the rerun was 6/6 cached.
 - **Decisions:**
-  - Two TypeScript configs per package: `tsconfig.json` covers source, tests and config files; `tsconfig.build.json` covers `src` only, with `isolatedDeclarations` and no Node types, so core cannot depend on Node by accident.
+  - Core has one `tsconfig.json`, on request (it started with two). `isolatedDeclarations` therefore covers tests and config files too, and Node's global types are visible in `src`; lint still rejects Node modules there.
+  - The build is minified with shims and source maps, on request. `src` ships in the tarball so that the declaration maps lead somewhere.
   - `format:check` is one root task for the whole repository. Its inputs are the default (all tracked files), because explicit globs also matched `.turbo` logs and broke caching.
   - `skills.dirs: []` stops pnpm from linking agent skills shipped by dependencies (tsdown has some).
   - No package needs an install script, so there is no `allowBuilds`.

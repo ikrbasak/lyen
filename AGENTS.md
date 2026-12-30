@@ -33,7 +33,7 @@ Read `lyen-style` before writing or reviewing any code here. It wins over every 
 - Core has no runtime dependencies, except the types-only `@standard-schema/spec`. It never imports a validator, database, vendor or model SDK.
 - `tsrs` is the only compiler, and `typescript` is an alias of it. Upgrade both to the same exact version. Never call `tsc`, and never add the real `typescript` or `oxlint-tsgolint`.
 - Every external dependency uses `catalog:`, and every internal one uses `workspace:`. pnpm does not reject a version typed by hand, so check the diff.
-- `isolatedDeclarations` is on for `packages/*/src` only, through `tsconfig.build.json`.
+- Each package has one `tsconfig.json`. `isolatedDeclarations` is on in `packages/*` and off in `examples/*`.
 - Import with absolute paths (`#src/tool`), never relative ones.
 - Each test file has exactly one root `describe`.
 - Write tool configs in TypeScript when the tool supports it.

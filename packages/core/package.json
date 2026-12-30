@@ -4,7 +4,8 @@
   "description": "Typed dependency injection for AI tools",
   "license": "MIT",
   "files": [
-    "dist"
+    "dist",
+    "src"
   ],
   "type": "module",
   "sideEffects": false,
@@ -22,7 +23,7 @@
   },
   "scripts": {
     "build": "tsdown",
-    "typecheck": "tsrs --noEmit && tsrs --noEmit -p tsconfig.build.json",
+    "typecheck": "tsrs --noEmit",
     "test": "vitest run",
     "test:types": "vitest run --typecheck.only",
     "lint": "oxlint --deny-warnings ."

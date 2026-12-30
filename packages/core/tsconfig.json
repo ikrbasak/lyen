@@ -1,7 +1,10 @@
 {
   "extends": "@lyen/tsconfig/base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    "declaration": true,
+    "declarationMap": true,
+    "isolatedDeclarations": true
   },
   "include": ["src", "test", "*.config.ts"]
 }

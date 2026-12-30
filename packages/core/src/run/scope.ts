@@ -55,8 +55,17 @@ export interface Scope {
   readonly answer: { readonly value: unknown } | undefined;
 }
 
+/** Which run a function is called in. */
+export interface Run {
+  /** Stays the same when a paused run continues. */
+  readonly id: string;
+  /** The keys from the tool that was run down to this one. */
+  readonly path: readonly string[];
+}
+
 /** What a tool's `run` gets besides `input` and `deps`. */
 export interface Context {
+  readonly run: Run;
   /** Aborts when the run is cancelled or the tool times out. */
   readonly signal: AbortSignal;
   readonly log: Logger;
@@ -118,6 +127,10 @@ export function root(opts: Partial<Scope> = {}): Scope {
   };
 }
 
+export function details({ id, path }: Scope): Run {
+  return { id, path };
+}
+
 // Rejects when the signal aborts before the time is over.
 export async function wait(delay: number, signal: AbortSignal): Promise<void> {
   signal.throwIfAborted();
@@ -162,6 +175,7 @@ export function context(tool: string, scope: Scope): Context {
   }
   const ctx: Context = {
     scope,
+    run: details(scope),
     signal: scope.signal,
     log: scope.log,
     emit: (data) => {

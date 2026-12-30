@@ -1,0 +1,180 @@
+import type { Data, Needs, Tools } from '#src/app';
+import { nest } from '#src/run/nest';
+import { root } from '#src/run/scope';
+import type { Run, Scope } from '#src/run/scope';
+import type { Bag, Unit } from '#src/tool/exec';
+import type { In, Out, Schema } from '#src/tool/schema';
+import type { Approve, Options, Tool } from '#src/tool/tool';
+import { draw } from '#src/workflow/graph';
+import type { Graph } from '#src/workflow/graph';
+import { ask, branch, each, loop, map, parallel, sleep, step } from '#src/workflow/stage';
+import type { Point, Pure, Stage } from '#src/workflow/stage';
+
+type AnyTool<TDeps> = Tools<TDeps>[string];
+
+/** Adds an error to a tool that cannot take the data that reaches it. */
+export type Fits<TData, TStep extends AnyTool<never>> = [TData] extends [In<TStep['input']>]
+  ? unknown
+  : { readonly 'This tool cannot take the data that reaches it': TData };
+
+type FitsAll<TData, TSteps extends Tools<never>> = {
+  readonly [TName in keyof TSteps]: Fits<TData, TSteps[TName]>;
+};
+
+/** The type of one item of a list. */
+export type Item<TData> = TData extends readonly (infer TItem)[] ? TItem : never;
+
+/** What the `workflow` function of a kit takes. */
+export interface WorkflowOptions<TSchema extends Schema> extends Options {
+  readonly input: TSchema;
+  /** Asks a person before a run: always, or when the function returns true. */
+  readonly approve?: Approve<Out<TSchema>, Record<never, never>>;
+}
+
+/** The methods that add stages to a {@link Workflow}. */
+export interface Stages<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TData> {
+  /** The shape of the workflow. Draw it with {@link mermaid}. */
+  readonly graph: Graph;
+  /** Runs a tool with the data so far. Its result is the data of the next stage. */
+  step<TStep extends AnyTool<TDeps>>(
+    tool: TStep & Fits<TData, TStep>,
+  ): Workflow<TDeps, TKey | TStep['needs'][number], TSchema, Data<TStep>>;
+  /** Changes the data with a function. Use a tool instead for work that needs deps. */
+  map<TNext>(
+    change: (at: Point<TData, Out<TSchema>>) => TNext | Promise<TNext>,
+  ): Workflow<TDeps, TKey, TSchema, TNext>;
+  /** Runs tools at the same time with the same data. Returns their results by key. */
+  parallel<TSteps extends Tools<TDeps>>(
+    tools: TSteps & FitsAll<TData, TSteps>,
+  ): Workflow<
+    TDeps,
+    TKey | Needs<TSteps>,
+    TSchema,
+    { readonly [TName in keyof TSteps]: Data<TSteps[TName]> }
+  >;
+  /** Runs the one tool whose key `choose` returns. */
+  branch<TSteps extends Tools<TDeps>>(
+    choose: (
+      at: Point<TData, Out<TSchema>>,
+    ) => (keyof TSteps & string) | Promise<keyof TSteps & string>,
+    tools: TSteps & FitsAll<TData, TSteps>,
+  ): Workflow<TDeps, TKey | Needs<TSteps>, TSchema, Data<TSteps[keyof TSteps]>>;
+  /** Runs a tool on its own result until `until` returns true. `count` starts at 1. */
+  loop<TStep extends AnyTool<TDeps>>(
+    tool: TStep & Fits<TData | Data<TStep>, TStep>,
+    until: (at: { data: Data<TStep>; count: number; run: Run }) => boolean | Promise<boolean>,
+  ): Workflow<TDeps, TKey | TStep['needs'][number], TSchema, Data<TStep>>;
+  /** Runs a tool for each item of a list, at most `limit` at once. Keeps the order. */
+  each<TStep extends AnyTool<TDeps>>(
+    tool: TStep & (TData extends readonly unknown[] ? Fits<Item<TData>, TStep> : never),
+    opts?: { readonly limit?: number },
+  ): Workflow<TDeps, TKey | TStep['needs'][number], TSchema, readonly Data<TStep>[]>;
+  /** Waits for some milliseconds, then passes the data on. */
+  sleep(delay: number): Workflow<TDeps, TKey, TSchema, TData>;
+  /** Pauses until someone answers, then adds the answer to the data. */
+  ask<TAnswer extends Schema>(
+    question: (at: Point<TData, Out<TSchema>>) => unknown,
+    schema: TAnswer,
+  ): Workflow<TDeps, TKey, TSchema, { readonly data: TData; readonly answer: Out<TAnswer> }>;
+}
+
+/**
+ * Tools in a fixed order. Each method returns a new workflow with one more
+ * stage, whose data is typed from the stage before. A workflow is a tool, so it
+ * can be a step of another workflow, or a tool of an agent.
+ *
+ * Finished stages are saved, and never repeated after a pause.
+ *
+ * @example
+ * ```ts
+ * const onboard = workflow({ id: "onboard", input: z.object({ id: z.string() }) })
+ *   .step(user)
+ *   .branch(({ data }) => (data.vip ? "call" : "mail"), { call, mail });
+ * ```
+ */
+// Not an interface that extends `Tool`: only the exact `Tool` type lets the
+// compiler see that a tool with fewer needs fits where more are allowed.
+export type Workflow<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TData> = Tool<
+  TDeps,
+  TKey,
+  TSchema,
+  TData
+> &
+  Stages<TDeps, TKey, TSchema, TData>;
+
+interface State {
+  /** The position of the stage to run next. */
+  readonly at: number;
+  readonly data: unknown;
+  /** The stage's own progress, if it was stopped inside. */
+  readonly inner: { readonly state: unknown } | undefined;
+}
+
+function isstate(value: unknown): value is State {
+  return typeof value === 'object' && value !== null && 'at' in value && 'inner' in value;
+}
+
+async function play(
+  stages: readonly Stage[],
+  { input, deps, scope }: { input: unknown; deps: Bag; scope: Scope },
+): Promise<unknown> {
+  const old: State = isstate(scope.state) ? scope.state : { at: 0, data: input, inner: undefined };
+  let { data } = old;
+  for (const [place, stage] of stages.slice(old.at).entries()) {
+    scope.signal.throwIfAborted();
+    const at = old.at + place;
+    const before = data;
+    data = await nest(
+      scope,
+      place === 0 ? old.inner : undefined,
+      (state): State => ({ at, data: before, inner: { state } }),
+      async (own) => stage.run({ data: before, input, deps, scope: own }),
+    );
+    await scope.save?.({ at: at + 1, data, inner: undefined } satisfies State);
+  }
+  return data;
+}
+
+// A workflow whose types no longer matter.
+interface Loose extends Unit {
+  readonly graph: Graph;
+  readonly step: (tool: Unit) => Loose;
+  readonly map: (change: Pure<unknown>) => Loose;
+  readonly parallel: (tools: Readonly<Record<string, Unit>>) => Loose;
+  readonly branch: (choose: Pure<string>, tools: Readonly<Record<string, Unit>>) => Loose;
+  readonly loop: (tool: Unit, until: Parameters<typeof loop>[1]) => Loose;
+  readonly each: (tool: Unit, opts?: { readonly limit?: number }) => Loose;
+  readonly sleep: (delay: number) => Loose;
+  readonly ask: (question: Pure<unknown>, schema: Schema) => Loose;
+}
+
+function chain(opts: WorkflowOptions<Schema>, stages: readonly Stage[]): Loose {
+  function add(stage: Stage): Loose {
+    return chain(opts, [...stages, stage]);
+  }
+  const { approve = false, ...rest } = opts;
+  const flow: Loose = {
+    ...rest,
+    approve: typeof approve === 'boolean' ? (): boolean => approve : approve,
+    needs: [...new Set(stages.flatMap(({ needs }) => needs))],
+    graph: draw(stages),
+    run: async ({ input, deps, scope = root() }) => play(stages, { input, deps, scope }),
+    step: (tool) => add(step(tool)),
+    map: (change) => add(map(change)),
+    parallel: (tools) => add(parallel(tools)),
+    branch: (choose, tools) => add(branch(choose, tools)),
+    loop: (tool, until) => add(loop(tool, until)),
+    each: (tool, more) => add(each(tool, more?.limit)),
+    sleep: (delay) => add(sleep(delay)),
+    ask: (question, schema) => add(ask(question, schema)),
+  };
+  return flow;
+}
+
+// Two signatures for the same reason as `launch`: stages treat tools alike.
+export function begin<TDeps, TSchema extends Schema>(
+  opts: WorkflowOptions<TSchema>,
+): Workflow<TDeps, never, TSchema, Out<TSchema>>;
+export function begin(opts: WorkflowOptions<Schema>): Unit {
+  return chain(opts, []);
+}

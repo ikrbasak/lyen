@@ -1,7 +1,8 @@
 import { DeclinedError, NotFoundError, SuspendedError, ValidationError } from '#src/run/error';
 import { parse } from '#src/tool/schema';
 import type { Schema } from '#src/tool/schema';
-import { wait } from '#src/run/scope';
+import { nest } from '#src/run/nest';
+import { details, wait } from '#src/run/scope';
 import type { Scope } from '#src/run/scope';
 import type { Tool } from '#src/tool/tool';
 
@@ -28,28 +29,19 @@ export function find(tools: Readonly<Record<string, Unit>>, name: string): Unit 
   return tool;
 }
 
-// A tool that needs approval wraps the progress of the tool itself.
-interface Approved {
-  readonly approved: true;
-  readonly state: unknown;
+// Wraps the progress of a tool that needs approval. Saying whether the approval
+// is still open keeps an answer to the tool's own question from approving it.
+interface Gate {
+  readonly approved: boolean;
+  readonly state?: unknown;
 }
 
-function isapproved(state: unknown): state is Approved {
+function isgate(state: unknown): state is Gate {
   return typeof state === 'object' && state !== null && 'approved' in state;
 }
 
-function approve({ tool, input, scope }: Job): Scope {
-  if (isapproved(scope.state)) {
-    return { ...scope, state: scope.state.state };
-  }
-  if (!scope.answer) {
-    const question = { type: 'approval', tool: tool.id, input };
-    throw new SuspendedError({ id: scope.id, question, state: undefined });
-  }
-  if (scope.answer.value !== true) {
-    throw new DeclinedError(tool.id);
-  }
-  return { ...scope, answer: undefined };
+function own({ tool, deps }: Pick<Job, 'tool' | 'deps'>): Bag {
+  return Object.fromEntries(tool.needs.map((key) => [key, deps[key]]));
 }
 
 async function race(work: Promise<unknown>, signal: AbortSignal): Promise<unknown> {
@@ -66,12 +58,12 @@ async function race(work: Promise<unknown>, signal: AbortSignal): Promise<unknow
 }
 
 async function once({ tool, deps, scope }: Job, input: unknown): Promise<unknown> {
-  const own = Object.fromEntries(tool.needs.map((key) => [key, deps[key]]));
+  const mine = own({ tool, deps });
   if (tool.timeout === undefined) {
-    return tool.run({ input, deps: own, scope });
+    return tool.run({ input, deps: mine, scope });
   }
   const signal = AbortSignal.any([scope.signal, AbortSignal.timeout(tool.timeout)]);
-  return race(tool.run({ input, deps: own, scope: { ...scope, signal } }), signal);
+  return race(tool.run({ input, deps: mine, scope: { ...scope, signal } }), signal);
 }
 
 function final(error: unknown, scope: Scope): boolean {
@@ -95,26 +87,41 @@ async function attempt(job: Job, input: unknown): Promise<unknown> {
   }
 }
 
+async function gate(job: Job, input: unknown): Promise<Gate | undefined> {
+  const { tool, scope } = job;
+  const { state, answer, id } = scope;
+  if (isgate(state) && state.approved) {
+    return state;
+  }
+  if (isgate(state) && answer) {
+    if (answer.value !== true) {
+      throw new DeclinedError(tool.id);
+    }
+    return { approved: true };
+  }
+  const fresh = state === undefined || isgate(state);
+  const ctx = { input, deps: own(job), run: details(scope), signal: scope.signal };
+  if (fresh && (await tool.approve(ctx))) {
+    const question = { type: 'approval', tool: tool.id, input: job.input };
+    throw new SuspendedError({ id, question, state: { approved: false } satisfies Gate });
+  }
+  return undefined;
+}
+
 async function steps(job: Job): Promise<unknown> {
   job.scope.signal.throwIfAborted();
   const input = await parse(job.tool.input, job.input, job.tool.id);
-  if (job.tool.approve !== true) {
+  const open = await gate(job, input);
+  if (!open) {
     return attempt(job, input);
   }
-  const { save, ...rest } = approve(job);
-  async function keep(state: unknown): Promise<void> {
-    await save?.({ approved: true, state });
-  }
-  const scope: Scope = { ...rest, save: keep };
-  try {
-    return await attempt({ ...job, scope }, input);
-  } catch (error) {
-    if (error instanceof SuspendedError) {
-      const { id, question, state, until } = error;
-      throw new SuspendedError({ id, question, state: { approved: true, state }, until });
-    }
-    throw error;
-  }
+  const saved = open.state === undefined ? undefined : { state: open.state };
+  return nest(
+    job.scope,
+    saved,
+    (state): Gate => ({ approved: true, state }),
+    async (scope) => attempt({ ...job, scope }, input),
+  );
 }
 
 /**

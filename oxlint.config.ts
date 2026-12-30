@@ -96,6 +96,7 @@ export default defineConfig({
     {
       files: ['**/test/**'],
       rules: {
+        'import/no-nodejs-modules': 'off',
         'max-lines-per-function': 'off',
         'no-magic-numbers': 'off',
         'unicorn/max-nested-calls': 'off',

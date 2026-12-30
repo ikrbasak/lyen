@@ -25,7 +25,25 @@ const data = await app.run('user', { id: '1' });
 - `input` and `deps` are inferred. Using `deps.redis` above is a compile error, because it is not in `needs`.
 - `start` asks for exactly what its tools need. A missing dependency is a compile error.
 - Invalid input throws a `ValidationError` with the schema's issues, and the tool does not run.
-- Any [Standard Schema](https://standardschema.dev) validator works, such as Zod or Valibot.
+- [Zod](https://zod.dev) and [ArkType](https://arktype.io) are the supported validators.
+
+Agents and workflows are tools too, so they nest freely, and their needs add up:
+
+```ts
+const { agent, workflow } = createKit<Deps>();
+
+const helper = agent({ id: 'helper', model, instructions: 'Help the user.', tools: { user } });
+const flow = workflow({ id: 'greet', input: z.object({ id: z.string() }) })
+  .step(user)
+  .map(({ data }) => `Hello, ${data.name}`);
+```
+
+Dependencies that differ per run, such as the signed-in user, are typed as well. List them in `context` and pass them with each run:
+
+```ts
+const app = start({ tools: { orders }, deps: { db }, context: ['session'] });
+await app.run('orders', input, { context: { session } });
+```
 
 Test a tool on its own, with fake dependencies:
 

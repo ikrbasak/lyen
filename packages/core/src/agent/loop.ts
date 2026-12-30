@@ -11,6 +11,8 @@ import type {
 } from '#src/agent/model';
 import { add, ask, nothing } from '#src/agent/step';
 import { LimitError, SuspendedError, ValidationError } from '#src/run/error';
+import { many } from '#src/run/many';
+import { nest } from '#src/run/nest';
 import type { Scope } from '#src/run/scope';
 import { exec, find } from '#src/tool/exec';
 import type { Bag, Unit } from '#src/tool/exec';
@@ -64,14 +66,16 @@ export interface Progress {
 }
 
 interface State extends Progress {
-  /** Finished calls of the current step. */
-  readonly results: readonly ResultBlock[];
-  /** The paused call, with its own progress. */
-  readonly paused: { readonly id: string; readonly state: unknown } | undefined;
+  /** Progress of the tool calls of the current step. */
+  readonly calls?: unknown;
 }
 
 function isstate(value: unknown): value is State {
-  return typeof value === 'object' && value !== null && 'results' in value && 'usage' in value;
+  return typeof value === 'object' && value !== null && 'messages' in value && 'usage' in value;
+}
+
+function isresult(value: unknown): value is ResultBlock {
+  return typeof value === 'object' && value !== null && 'failed' in value;
 }
 
 function reason(error: unknown): string {
@@ -97,42 +101,20 @@ async function runcall(job: Job, call: CallBlock, scope: Scope): Promise<ResultB
   }
 }
 
-// Runs the calls of one step at the same time. Finished calls survive a pause.
+// Runs the calls of one step at the same time.
 async function runcalls(job: Job, state: State, calls: readonly CallBlock[]): Promise<Message> {
-  const { scope } = job;
-  const results = new Map(state.results.map((result) => [result.id, result]));
-  const rest = calls.filter(({ id }) => !results.has(id));
-  const paused: { id: string; error: SuspendedError }[] = [];
-  async function one(call: CallBlock): Promise<void> {
-    const back = state.paused?.id === call.id;
-    const inner: Scope = {
-      ...scope,
-      state: back ? state.paused.state : undefined,
-      answer: back ? scope.answer : undefined,
-      save: undefined,
-    };
-    try {
-      results.set(call.id, await runcall(job, call, inner));
-    } catch (error) {
-      if (!(error instanceof SuspendedError)) {
-        throw error;
-      }
-      paused.push({ id: call.id, error });
-    }
-  }
-  await Promise.all(rest.map(async (call) => one(call)));
-  const [first] = paused;
-  if (first) {
-    const { id, question, until } = first.error;
-    const next: State = {
-      ...state,
-      results: [...results.values()],
-      paused: { id: first.id, state: first.error.state },
-    };
-    throw new SuspendedError({ id, question, until, state: next });
-  }
-  const content = calls.flatMap(({ id }) => results.get(id) ?? []);
-  return { role: 'tool', content };
+  const saved = state.calls === undefined ? undefined : { state: state.calls };
+  const results = await nest(
+    job.scope,
+    saved,
+    (inner): State => ({ ...state, calls: inner }),
+    async (scope) =>
+      many(scope, { count: calls.length }, async (at, own) => {
+        const call = calls[at];
+        return call && runcall(job, call, own);
+      }),
+  );
+  return { role: 'tool', content: results.filter((result) => isresult(result)) };
 }
 
 function callsof(messages: readonly Message[]): readonly CallBlock[] {
@@ -190,15 +172,13 @@ async function think(job: Job, state: State): Promise<{ state: State; reason: Re
     messages: [...state.messages, { role: 'assistant', content: step.blocks }],
     usage: add(state.usage, step.usage),
     steps: state.steps + 1,
-    results: [],
-    paused: undefined,
   };
   return { state: next, reason: step.reason };
 }
 
 function done(state: State, message: Message): State {
-  const messages = [...state.messages, message];
-  return { ...state, messages, results: [], paused: undefined };
+  const { messages, usage, steps } = state;
+  return { messages: [...messages, message], usage, steps };
 }
 
 async function answer(job: Job, state: State, why: Reason): Promise<Reply<unknown> | State> {
@@ -227,7 +207,7 @@ async function answer(job: Job, state: State, why: Reason): Promise<Reply<unknow
  */
 export async function loop(first: Job): Promise<Reply<unknown>> {
   const { scope } = first;
-  const empty: State = { messages: [], usage: nothing, steps: 0, results: [], paused: undefined };
+  const empty: State = { messages: [], usage: nothing, steps: 0 };
   let state = isstate(scope.state) ? scope.state : empty;
   let job = first;
   for (;;) {

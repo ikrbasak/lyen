@@ -38,6 +38,7 @@ Anything that contains building blocks needs the union of what they need. `start
 - `@lyen/core` holds the kit, the types and the runtime. It has no runtime dependencies and never imports a database, vendor or model SDK.
 - Each integration is its own package. Adapters depend on core; core never depends on an adapter.
 - Accept any Standard Schema validator. Never require a specific one.
+- Import Node's own modules as `node:*`, such as `node:path`, never `path`.
 - ESM only, `sideEffects: false`, and nothing runs at import.
 - Create a package only when there is real code for it.
 

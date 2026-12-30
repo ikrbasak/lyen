@@ -34,7 +34,7 @@ Read `lyen-style` before writing or reviewing any code here. It wins over every 
 - `tsrs` is the only compiler, and `typescript` is an alias of it. Upgrade both to the same exact version. Never call `tsc`, and never add the real `typescript` or `oxlint-tsgolint`.
 - Every external dependency uses `catalog:`, and every internal one uses `workspace:`. pnpm does not reject a version typed by hand, so check the diff.
 - Each package has one `tsconfig.json`. `isolatedDeclarations` is on in `packages/*` and off in `examples/*`.
-- Import with absolute paths (`#src/tool`), never relative ones.
+- Import with absolute paths (`#src/tool`), never relative ones. Import Node's own modules with the `node:` prefix.
 - Each test file has exactly one root `describe`.
 - Write tool configs in TypeScript when the tool supports it.
 - Never weaken a type, skip a test or disable a lint rule to get a green run. A rule that is off in `oxlint.config.ts` needs a written reason.

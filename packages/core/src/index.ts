@@ -22,7 +22,7 @@ export type {
   Usage,
 } from '#src/agent/model';
 export type { Prompt, Turns } from '#src/agent/prompt';
-export type { App, RunOptions, Services } from '#src/app';
+export type { App, More, RunOptions, Services, StartOptions } from '#src/app';
 export {
   DeclinedError,
   LimitError,
@@ -33,10 +33,14 @@ export {
 export { createKit } from '#src/kit';
 export type { Kit } from '#src/kit';
 export type { Logger } from '#src/service/log';
-export type { Context, Event, Scope } from '#src/run/scope';
+export type { Context, Event, Run, Scope } from '#src/run/scope';
 export { createStore } from '#src/service/store';
 export type { Entry, Store } from '#src/service/store';
 export type { Stream } from '#src/run/stream';
 export type { Schema } from '#src/tool/schema';
-export type { Tool } from '#src/tool/tool';
+export type { Approve, Tool } from '#src/tool/tool';
 export type { Span, Tracer } from '#src/service/trace';
+export { mermaid } from '#src/workflow/graph';
+export type { Graph, GraphEdge, GraphNode } from '#src/workflow/graph';
+export type { Point } from '#src/workflow/stage';
+export type { Stages, Workflow, WorkflowOptions } from '#src/workflow/workflow';

@@ -1,14 +1,12 @@
 import type { Out, Schema } from '#src/tool/schema';
 import { context, root } from '#src/run/scope';
-import type { Context, Scope } from '#src/run/scope';
+import type { Context, Run, Scope } from '#src/run/scope';
 
 /** The settings that every kind of tool shares. */
 export interface Options {
   readonly id: string;
   /** Tells a model what the tool does and when to use it. */
   readonly description?: string;
-  /** Asks a person before each run. The run pauses until `app.resume` is given `true` or `false`. */
-  readonly approve?: boolean;
   /** Runs again after an error, up to `max` more times, waiting `delay` milliseconds before each. */
   readonly retry?: { readonly max: number; readonly delay?: number };
   /** Milliseconds after which a run is aborted and rejects. */
@@ -36,10 +34,27 @@ export interface Tool<
 > extends Options {
   readonly input: TSchema;
   readonly needs: readonly TKey[];
+  /** Whether a person must approve this run. The run pauses until `app.resume` gets `true` or `false`. */
+  approve(ctx: {
+    input: Out<TSchema>;
+    deps: Pick<TDeps, TKey>;
+    run: Run;
+    signal: AbortSignal;
+  }): boolean | Promise<boolean>;
   /** Turns the result into what a model sees. Without it, the model sees the whole result. */
   show?(data: TData): unknown;
   run(ctx: { input: Out<TSchema>; deps: Pick<TDeps, TKey>; scope?: Scope }): Promise<TData>;
 }
+
+/** When a person must approve a run: always, or when the function returns true. */
+export type Approve<TInput, TDeps> =
+  | boolean
+  | ((ctx: {
+      input: TInput;
+      deps: TDeps;
+      run: Run;
+      signal: AbortSignal;
+    }) => boolean | Promise<boolean>);
 
 /** What the `tool` function of a kit takes. */
 export interface Definition<
@@ -50,6 +65,8 @@ export interface Definition<
 > extends Options {
   readonly input: TSchema;
   readonly needs: readonly TKey[];
+  /** Asks a person before a run: always, or when the function returns true. */
+  readonly approve?: Approve<Out<TSchema>, Pick<TDeps, TKey>>;
   show?(data: NoInfer<TData>): unknown;
   run(ctx: { input: Out<TSchema>; deps: Pick<TDeps, TKey> } & Context): Promise<TData>;
 }
@@ -57,8 +74,10 @@ export interface Definition<
 export function define<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TData>(
   def: Definition<TDeps, TKey, TSchema, TData>,
 ): Tool<TDeps, TKey, TSchema, TData> {
+  const { approve = false, ...rest } = def;
   return {
-    ...def,
+    ...rest,
+    approve: typeof approve === 'boolean' ? (): boolean => approve : approve,
     run: async ({ input, deps, scope }) =>
       def.run({ input, deps, ...context(def.id, scope ?? root()) }),
   };

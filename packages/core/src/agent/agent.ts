@@ -4,7 +4,8 @@ import type { Model, Settings, ToolSpec } from '#src/agent/model';
 import { prompt } from '#src/agent/prompt';
 import type { Turns } from '#src/agent/prompt';
 import type { Needs, Tools } from '#src/app';
-import { root } from '#src/run/scope';
+import { details, root } from '#src/run/scope';
+import type { Run } from '#src/run/scope';
 import type { Bag, Unit } from '#src/tool/exec';
 import { json } from '#src/tool/schema';
 import type { Out, Schema } from '#src/tool/schema';
@@ -16,6 +17,7 @@ export interface Setup<TDeps> {
   /** Only the dependencies in the agent's own `needs`. */
   readonly deps: TDeps;
   readonly signal: AbortSignal;
+  readonly run: Run;
 }
 
 /** A value, or a function that makes it for each run. */
@@ -50,7 +52,9 @@ export interface AgentOptions<
   /** When to give up. 20 steps by default. */
   readonly limit?: { readonly steps?: number; readonly tokens?: number };
   /** Runs before each step, and can change the messages, model or tools for it. */
-  readonly plan?: (at: Progress) => Plan | Promise<Plan>;
+  readonly plan?: (at: Progress & Setup<Pick<TDeps, TKey>>) => Plan | Promise<Plan>;
+  /** Asks a person before a run: always, or when the function returns true. */
+  readonly approve?: Dynamic<Pick<TDeps, TKey>, boolean>;
 }
 
 const defaults = { steps: 20 } as const;
@@ -94,14 +98,15 @@ export function build(
   def: AgentOptions<Bag, Tools<Bag>, string, Schema>,
 ): Agent<Bag, string, unknown> {
   const { model, instructions, tools = {}, needs = [], output, settings = {}, limit } = def;
-  const { id, description, approve, retry, timeout, plan } = def;
+  const { id, description, approve = false, retry, timeout, plan } = def;
   const all = new Set([...needs, ...Object.values(tools).flatMap((tool) => tool.needs)]);
   // Made once per agent, and only when it is used.
   const memo: { specs?: readonly ToolSpec[] } = {};
   const agent: Agent<Bag, string, unknown> = {
     id,
     ...(description !== undefined && { description }),
-    ...(approve !== undefined && { approve }),
+    approve: async ({ input, deps, run, signal }): Promise<boolean> =>
+      settle(approve, { input, deps: pick(deps, needs), run, signal }),
     ...(retry && { retry }),
     ...(timeout !== undefined && { timeout }),
     input: prompt,
@@ -109,7 +114,7 @@ export function build(
     show: ({ data }) => data,
     run: async ({ input, deps, scope = root() }) => {
       memo.specs ??= describe(tools);
-      const ctx = { input, deps: pick(deps, needs), signal: scope.signal };
+      const ctx = { input, deps: pick(deps, needs), signal: scope.signal, run: details(scope) };
       const [chosen, system] = await Promise.all([settle(model, ctx), settle(instructions, ctx)]);
       return loop({
         id,
@@ -121,7 +126,7 @@ export function build(
         output,
         settings,
         limit: { steps: limit?.steps ?? defaults.steps, tokens: limit?.tokens ?? Infinity },
-        plan,
+        plan: plan && (async (at): Promise<Plan> => plan({ ...at, ...ctx })),
         deps,
         scope,
       });

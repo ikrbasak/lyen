@@ -1,0 +1,15 @@
+# Progress
+
+How this file works: each target gets a goal, a proof, a result and the decisions made. When resuming, rerun the last proof first.
+
+## Target 1: repository and tool versions
+
+- **Goal:** SHA-256 repository, `.gitignore`, and mise, Node and pnpm pinned and locked.
+- **Proof:** `git rev-parse --show-object-format` prints `sha256`; the `git check-ignore` checks pass; `mise install --locked` succeeds and versions match the pins.
+- **Result:** done. Node 26.15.1 and pnpm 12.31.0, locked for Linux and macOS on x64 and arm64.
+- **Decisions:**
+  - The repository already existed with one signed commit, so it was kept.
+  - mise writes its lockfile to `.config/mise/mise.lock`.
+  - `lockfile_platforms` lists the four platforms, so a plain `mise lock` always covers them.
+
+Next: target 2, skills.

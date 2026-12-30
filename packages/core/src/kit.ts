@@ -1,5 +1,7 @@
 import type { StandardSchemaV1 } from "@standard-schema/spec";
-import type { Tool } from "./tool.js";
+import { launch } from "#src/app";
+import type { App, Needs, Tools } from "#src/app";
+import type { Tool } from "#src/tool";
 
 /**
  * The functions that share one set of dependency types. Returned by
@@ -28,6 +30,20 @@ export interface Kit<TDeps> {
   tool: <TKey extends keyof TDeps, TSchema extends StandardSchemaV1, TData>(
     def: Tool<TDeps, TKey, TSchema, TData>,
   ) => Tool<TDeps, TKey, TSchema, TData>;
+  /**
+   * Starts an app from a set of tools. `deps` must hold exactly what the tools
+   * need together; a missing dependency is a compile error. Nothing runs until
+   * the app is used.
+   *
+   * @example
+   * ```ts
+   * const app = start({ tools: { user }, deps: { db } });
+   * ```
+   */
+  start: <TTools extends Tools<TDeps>>(opts: {
+    tools: TTools;
+    deps: Pick<TDeps, Needs<TTools>>;
+  }) => App<TTools>;
 }
 
 /**
@@ -37,9 +53,9 @@ export interface Kit<TDeps> {
  * @example
  * ```ts
  * type Deps = { db: Pool; redis: Redis };
- * export const { tool } = createKit<Deps>();
+ * export const { tool, start } = createKit<Deps>();
  * ```
  */
 export function createKit<TDeps>(): Kit<TDeps> {
-  return { tool: (def) => def };
+  return { tool: (def) => def, start: launch };
 }

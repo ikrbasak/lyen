@@ -55,4 +55,15 @@ How this file works: each target gets a goal, a proof, a result and the decision
   - `run` called directly takes the schema's output type and does not validate. Validation belongs to the app.
   - `@standard-schema/spec` is a regular dependency, not a dev one, because the published types import it.
 
-Next: target 6, `start()`.
+## Target 6: `start()`
+
+- **Goal:** `start({ tools, deps })` requires exactly what the tools need and returns an app that runs a tool by its key.
+- **Proof:** type tests for the exact union, a missing, wrong or extra dep, empty needs, a tool from another kit, and typed input and result; runtime tests for parsed input, declared deps only, tool errors and unknown keys.
+- **Result:** done. Tests were seen failing before the implementation.
+- **Decisions:**
+  - `app.run(key, input)` takes the schema's input type and returns the tool's own result type.
+  - "Exactly the union" also means that an unneeded dep written inline is a compile error.
+  - The compiler cannot link a tool looked up by key to its own types. `launch` therefore has a precise public overload over a plain body, instead of casts. The type tests cover the public signature.
+  - Added on request: one root `describe` per test file and absolute imports only (`#src/*`, a native `imports` entry in `package.json`). Oxlint enforces both.
+
+Next: target 7, the validation error.

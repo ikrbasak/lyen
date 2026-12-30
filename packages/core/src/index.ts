@@ -1,3 +1,4 @@
-export { createKit } from "./kit.js";
-export type { Kit } from "./kit.js";
-export type { Tool } from "./tool.js";
+export type { App } from "#src/app";
+export { createKit } from "#src/kit";
+export type { Kit } from "#src/kit";
+export type { Tool } from "#src/tool";

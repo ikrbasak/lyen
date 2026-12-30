@@ -8,7 +8,9 @@ const config: UserConfig = defineConfig({
   minify: true,
   shims: true,
   sourcemap: true,
-  dts: { sourcemap: true },
+  dts: true,
+  // Writes `exports` in package.json from the entries above.
+  exports: true,
 });
 
 export default config;

@@ -1,5 +1,7 @@
 import { build } from '#src/agent/agent';
 import type { Agent, AgentOptions } from '#src/agent/agent';
+import { teach } from '#src/agent/skill';
+import type { Skill, SkillOptions, Skills, Taught } from '#src/agent/skill';
 import { launch } from '#src/app';
 import type { App, Needs, StartOptions, Tools } from '#src/app';
 import type { Out, Schema } from '#src/tool/schema';
@@ -56,9 +58,28 @@ export interface Kit<TDeps> {
     TOutput extends Schema = Schema<string>,
     TTools extends Tools<TDeps> = Record<never, never>,
     TKey extends keyof TDeps = never,
+    TSkills extends Skills<TDeps> = Record<never, never>,
   >(
-    def: AgentOptions<TDeps, TTools, TKey, TOutput>,
-  ) => Agent<TDeps, TKey | Needs<TTools>, Out<TOutput>>;
+    def: AgentOptions<TDeps, TTools, TKey, TOutput, TSkills>,
+  ) => Agent<TDeps, TKey | Needs<TTools> | Taught<TSkills>, Out<TOutput>>;
+  /**
+   * Defines a skill: instructions and tools that an agent loads only when it
+   * needs them. Until then the model sees one line about it, so an agent can
+   * have many skills and still get a small prompt.
+   *
+   * @example
+   * ```ts
+   * const refunds = skill({
+   *   description: "How to refund an order",
+   *   instructions: "Check the order first. Never refund more than was paid.",
+   *   tools: { order, refund },
+   * });
+   * const support = agent({ id: "support", model, instructions: "Help.", skills: { refunds } });
+   * ```
+   */
+  skill: <TTools extends Tools<TDeps> = Record<never, never>, TKey extends keyof TDeps = never>(
+    opts: SkillOptions<TDeps, TTools, TKey>,
+  ) => Skill<TDeps, TKey | Needs<TTools>>;
   /**
    * Begins a workflow. Add its stages with the methods of the result.
    *
@@ -112,7 +133,7 @@ export interface Kit<TDeps> {
  * Creates the functions for one set of dependency types. It holds no clients
  * and has no side effects, so it is safe to call at the top of a module.
  *
- * @returns The `tool`, `agent`, `workflow`, `graph` and `start` functions, typed for `TDeps`.
+ * @returns The `tool`, `agent`, `skill`, `workflow`, `graph` and `start` functions, typed for `TDeps`.
  *
  * @example
  * ```ts
@@ -121,5 +142,5 @@ export interface Kit<TDeps> {
  * ```
  */
 export function createKit<TDeps>(): Kit<TDeps> {
-  return { tool: define, agent: build, workflow: begin, graph: open, start: launch };
+  return { tool: define, agent: build, skill: teach, workflow: begin, graph: open, start: launch };
 }

@@ -9,6 +9,8 @@ import type {
   ToolSpec,
   Usage,
 } from '#src/agent/model';
+import { locked } from '#src/agent/skill';
+import type { Skills } from '#src/agent/skill';
 import { add, ask, nothing } from '#src/agent/step';
 import { LimitError, SuspendedError, ValidationError } from '#src/run/error';
 import { many } from '#src/run/many';
@@ -48,6 +50,7 @@ export interface Job {
   readonly system: string;
   readonly messages: readonly Message[];
   readonly tools: Readonly<Record<string, Unit>>;
+  readonly skills: Skills<Bag>;
   readonly specs: readonly ToolSpec[];
   readonly output: Schema | undefined;
   readonly settings: Settings;
@@ -90,9 +93,17 @@ function show(tool: Unit, data: unknown): unknown {
   return tool.show ? tool.show(data) : (data ?? 'Done');
 }
 
-async function runcall(job: Job, call: CallBlock, scope: Scope): Promise<ResultBlock> {
+async function runcall(
+  { job, hidden }: { job: Job; hidden: ReadonlyMap<string, string> },
+  call: CallBlock,
+  scope: Scope,
+): Promise<ResultBlock> {
   const { id, name, input } = call;
   try {
+    const skill = hidden.get(name);
+    if (skill !== undefined) {
+      throw new Error(`Load the skill "${skill}" before you use "${name}"`);
+    }
     const tool = find(job.tools, name);
     const data = await exec({ name, tool, deps: job.deps, input, scope });
     return { type: 'result', id, name, data: show(tool, data), failed: false };
@@ -107,6 +118,7 @@ async function runcall(job: Job, call: CallBlock, scope: Scope): Promise<ResultB
 
 // Runs the calls of one step at the same time.
 async function runcalls(job: Job, state: State, calls: readonly CallBlock[]): Promise<Message> {
+  const hidden = locked(job.skills, [...job.messages, ...state.messages]);
   const saved = state.calls === undefined ? undefined : { state: state.calls };
   const results = await nest(
     job.scope,
@@ -115,7 +127,7 @@ async function runcalls(job: Job, state: State, calls: readonly CallBlock[]): Pr
     async (scope) =>
       many({ ...scope, inbox: undefined }, { count: calls.length }, async (at, own) => {
         const call = calls[at];
-        return call && runcall(job, call, own);
+        return call && runcall({ job, hidden }, call, own);
       }),
   );
   return { role: 'tool', content: results.filter((result) => isresult(result)) };
@@ -132,9 +144,11 @@ function callsof(messages: readonly Message[]): readonly CallBlock[] {
 function request(job: Job, state: State, plan: Plan): ModelRequest {
   const { tools, choice = 'auto', settings, messages } = plan;
   const system: Message[] = job.system === '' ? [] : [{ role: 'system', content: job.system }];
+  const hidden = locked(job.skills, [...job.messages, ...state.messages]);
+  const shown = job.specs.filter(({ name }) => !hidden.has(name));
   return {
     messages: messages ?? [...system, ...job.messages, ...state.messages],
-    tools: tools ? job.specs.filter(({ name }) => tools.includes(name)) : job.specs,
+    tools: tools ? shown.filter(({ name }) => tools.includes(name)) : shown,
     choice,
     format: job.output && json(job.output),
     settings: { ...job.settings, ...settings },

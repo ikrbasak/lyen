@@ -1,4 +1,6 @@
-export type { Agent, AgentOptions, Dynamic, Setup } from '#src/agent/agent';
+export type { Agent, AgentOptions } from '#src/agent/agent';
+export type { Dynamic, Setup } from '#src/agent/setup';
+export type { Skill, SkillOptions, Skills } from '#src/agent/skill';
 export type { Plan, Progress, Reply } from '#src/agent/loop';
 export type {
   CallBlock,

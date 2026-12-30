@@ -1,5 +1,6 @@
 import type { Agent } from '#src/agent/options';
 import type { Tools } from '#src/tool/tools';
+import type { Cache } from '#src/service/cache';
 import type { Logger } from '#src/service/log';
 import type { Store } from '#src/service/store';
 import type { Tracer } from '#src/service/trace';
@@ -9,6 +10,8 @@ import type { Graph } from '#src/workflow/draw';
 export type Services = {
   /** Where paused runs and conversations are kept. In memory by default. */
   readonly store?: Store;
+  /** Where tools with `cache` keep their results. In memory by default. */
+  readonly cache?: Cache;
   /** Your Pino logger. For no output, pass `pino({ enabled: false })`. */
   readonly log: Logger;
   /** Off by default. */

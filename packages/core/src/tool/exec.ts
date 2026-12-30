@@ -114,6 +114,38 @@ async function attempt(job: Job, input: unknown): Promise<unknown> {
   }
 }
 
+// A cache only saves time, so a failing one must not fail the run.
+async function soft(work: Promise<unknown>, { tool, scope }: Job): Promise<unknown> {
+  try {
+    return await work;
+  } catch (error) {
+    scope.log.warn({ tool: tool.id, run: scope.id, err: error }, 'Cache failed');
+    return undefined;
+  }
+}
+
+// Wrapped, so that a result of `undefined` counts as kept.
+function iskept(item: unknown): item is { readonly value?: unknown } {
+  return typeof item === 'object' && item !== null;
+}
+
+async function cached(job: Job, input: unknown): Promise<unknown> {
+  const { tool, scope } = job;
+  const { cache } = scope;
+  if (!tool.cache || !cache) {
+    return attempt(job, input);
+  }
+  const key = `tool/${tool.id}/${tool.cache.key({ input, deps: own(job) })}`;
+  const old = await soft(cache.get(key), job);
+  if (iskept(old)) {
+    scope.log.debug({ tool: tool.id, run: scope.id }, 'Tool result was cached');
+    return old.value;
+  }
+  const value = await attempt(job, input);
+  await soft(cache.set(key, { value }, tool.cache.ttl), job);
+  return value;
+}
+
 async function gate(job: Job, input: unknown): Promise<Gate | undefined> {
   const { tool, scope } = job;
   const { state, answer, id } = scope;
@@ -141,14 +173,14 @@ async function steps(job: Job): Promise<unknown> {
   const input = await parse(job.tool.input, job.input, job.tool.id);
   const open = await gate(job, input);
   if (!open) {
-    return attempt(job, input);
+    return cached(job, input);
   }
   const saved = open.state === undefined ? undefined : { state: open.state };
   return nest(
     job.scope,
     saved,
     (state): Gate => ({ approved: true, state }),
-    async (scope) => attempt({ ...job, scope }, input),
+    async (scope) => cached({ ...job, scope }, input),
   );
 }
 

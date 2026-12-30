@@ -4,6 +4,7 @@ import { silent } from '#src/service/log';
 import type { Logger } from '#src/service/log';
 import { parse } from '#src/tool/schema';
 import type { Out, Schema } from '#src/tool/schema';
+import type { Cache } from '#src/service/cache';
 import type { Store } from '#src/service/store';
 import type { Span, Tracer } from '#src/service/trace';
 
@@ -43,6 +44,7 @@ export type Scope = {
   readonly signal: AbortSignal;
   readonly log: Logger;
   readonly store: Store | undefined;
+  readonly cache: Cache | undefined;
   readonly trace: Tracer | undefined;
   readonly span: Span | undefined;
   readonly emit: ((event: Event) => void) | undefined;
@@ -120,6 +122,7 @@ export function root(opts: Partial<Scope> = {}): Scope {
     signal: new AbortController().signal,
     log: silent,
     store: undefined,
+    cache: undefined,
     trace: undefined,
     span: undefined,
     emit: undefined,

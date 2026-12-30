@@ -20,6 +20,15 @@ export type Options = {
   readonly timeout?: number;
 };
 
+/**
+ * Keeps results for `ttl` milliseconds. Runs with the same `key` share a result,
+ * so the key must hold everything the result depends on, such as the user.
+ */
+export type Keep<TInput, TDeps> = {
+  readonly ttl: number;
+  key(ctx: { input: TInput; deps: TDeps }): string;
+};
+
 /** Something with an id, and what it is made of. */
 export type Part = {
   readonly id: string;
@@ -51,6 +60,7 @@ export type Tool<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TData>
     run: Run;
     signal: AbortSignal;
   }): boolean | Promise<boolean>;
+  readonly cache?: Keep<Out<TSchema>, Pick<TDeps, TKey>>;
   /** Turns the result into what a model sees. Without it, the model sees the whole result. */
   show?(data: TData): unknown;
   run(ctx: { input: Out<TSchema>; deps: Pick<TDeps, TKey>; scope?: Scope }): Promise<TData>;
@@ -70,6 +80,7 @@ export type AnyTool<TDeps> = {
     run: Run;
     signal: AbortSignal;
   }): boolean | Promise<boolean>;
+  readonly cache?: Keep<never, TDeps>;
   show?(data: never): unknown;
   run(ctx: { input: never; deps: TDeps; scope?: Scope }): Promise<unknown>;
 } & Options;
@@ -90,6 +101,8 @@ export type Definition<TDeps, TKey extends keyof TDeps, TSchema extends Schema, 
   readonly needs: readonly TKey[];
   /** Asks a person before a run: always, or when the function returns true. */
   readonly approve?: Approve<Out<TSchema>, Pick<TDeps, TKey>>;
+  /** Reuses results for a while instead of running again. */
+  readonly cache?: Keep<Out<TSchema>, Pick<TDeps, TKey>>;
   show?(data: NoInfer<TData>): unknown;
   run(ctx: { input: Out<TSchema>; deps: Pick<TDeps, TKey> } & Context): Promise<TData>;
 } & Options;

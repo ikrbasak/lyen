@@ -5,6 +5,7 @@ import type { Bag } from '#src/tool/exec';
 import type { In } from '#src/tool/schema';
 import { root } from '#src/run/scope';
 import type { Scope } from '#src/run/scope';
+import { createCache } from '#src/service/cache';
 import { createStore } from '#src/service/store';
 import type { Agents, Checked, Given, Merge, Services, StartOptions, Workflows } from '#src/start';
 import type { Part } from '#src/tool/tool';
@@ -186,9 +187,9 @@ export function launch<
     Checked<TTools, TAgents, TFlows>,
 ): App<NoInfer<Merge<TTools, TAgents, TFlows>>, Pick<TDeps, TLate>>;
 export function launch(opts: LooseStart): Control {
-  const { deps = {}, store = createStore(), log, trace } = opts;
+  const { deps = {}, store = createStore(), cache = createCache(), log, trace } = opts;
   const tools = register(opts);
-  const base = { store, trace, log };
+  const base = { store, cache, trace, log };
   const active = tracker(store, async ({ name, input, context }, scope) =>
     exec({
       name,

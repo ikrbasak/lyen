@@ -52,6 +52,27 @@ export const vectors: readonly Case<Vectors>[] = [
     expected: [['east'], ['west'], [], [], []],
   },
   {
+    name: 'any text can be the name of a value',
+    run: async (own) => {
+      const names = [
+        '$',
+        '$.a',
+        '[0]',
+        '0',
+        'a.b',
+        'a b',
+        'ä',
+        '_a',
+        '"q"',
+        String.raw`back\slash`,
+      ];
+      await own.set(names.map((id) => ({ id, vector: [1, 0], data: { [id]: true } })));
+      const found = await Promise.all(names.map(async (id) => ids(own, { where: { [id]: true } })));
+      return found.flat().length === names.length && found.every(([id], at) => id === names[at]);
+    },
+    expected: true,
+  },
+  {
     name: 'set replaces, and delete removes what fits',
     run: async (own) => {
       await fill(own);

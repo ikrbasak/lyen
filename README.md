@@ -30,6 +30,7 @@ const data = await app.run('user', { id: '1' });
 - Invalid input throws a `ValidationError` with the schema's issues, and the tool does not run.
 - Models come from any AI SDK provider or gateway, through [`@lyen/ai-sdk`](packages/ai-sdk).
 - Paused runs, queued work, memory and cache live in memory, or in one file with [`@lyen/sqlite`](packages/sqlite).
+- [`@lyen/rag`](packages/rag) lets agents search your documents.
 - [`@lyen/evals`](packages/evals) measures how good the answers are.
 - [Zod](https://zod.dev) and [ArkType](https://arktype.io) are the supported validators.
 

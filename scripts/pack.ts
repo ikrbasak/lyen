@@ -56,6 +56,7 @@ import { anthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
 import { router } from "@lyen/ai-sdk";
 import { calls, evaluate, includes } from "@lyen/evals";
+import { createSearch } from "@lyen/rag";
 import { sqlite } from "@lyen/sqlite";
 import { createKit } from "@lyen/core";
 import type { Logger } from "@lyen/core";
@@ -95,6 +96,11 @@ const report = await evaluate({
   scorers: [includes(), calls({ tools: [] })],
 });
 if (!report.passed || report.scores.includes !== 1) throw new Error(JSON.stringify(report));
+const embedder = { id: "size", embed: async (texts: readonly string[]) => texts.map((text) => [text.length, 1]) };
+const docs = createSearch({ embedder, vectors: sqlite(":memory:").vectors });
+await docs.add([{ id: "a", text: "Hello", data: { open: true } }]);
+const [hit] = await docs.find("Hello", { where: { open: true } });
+if (hit?.text !== "Hello") throw new Error("The search found nothing");
 `;
 
 function run(cmd: string, args: string[], cwd: string): void {
@@ -103,7 +109,7 @@ function run(cmd: string, args: string[], cwd: string): void {
 }
 
 try {
-  for (const name of ['core', 'ai-sdk', 'sqlite', 'evals']) {
+  for (const name of ['core', 'ai-sdk', 'sqlite', 'evals', 'rag']) {
     run(
       'pnpm',
       ['--filter', `@lyen/${name}`, 'pack', '--out', path.join(dir, `${name}.tgz`)],
@@ -115,6 +121,7 @@ try {
     '@lyen/ai-sdk': 'file:./ai-sdk.tgz',
     '@lyen/sqlite': 'file:./sqlite.tgz',
     '@lyen/evals': 'file:./evals.tgz',
+    '@lyen/rag': 'file:./rag.tgz',
     ...versions,
   };
   writeFileSync(

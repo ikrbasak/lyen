@@ -1,0 +1,44 @@
+{
+  "name": "@lyen/rag",
+  "version": "0.0.0",
+  "description": "Let agents search your documents by meaning",
+  "license": "MIT",
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#src/*": "./src/*.ts"
+  },
+  "exports": {
+    ".": "./dist/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsrs --noEmit",
+    "test": "vitest run",
+    "test:types": "vitest run --typecheck.only",
+    "lint": "oxlint --deny-warnings --no-error-on-unmatched-pattern ."
+  },
+  "devDependencies": {
+    "@lyen/core": "workspace:*",
+    "@lyen/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "oxlint": "catalog:",
+    "tsdown": "catalog:",
+    "tsrs": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "@lyen/core": "workspace:*"
+  },
+  "engines": {
+    "node": ">=26"
+  }
+}

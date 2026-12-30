@@ -48,13 +48,15 @@ function queue({ count, after = [] }: Plan, done: Readonly<Record<string, unknow
 }
 
 // The pause of a whole is that of one part. One that waits for a person comes
-// before one that only sleeps.
+// before one that only sleeps, but the whole still goes on when the first sleep ends.
 function pause(parts: readonly Pause[], state: State): SuspendedError | undefined {
   const first = parts.find(({ error }) => error.until === undefined) ?? parts[0];
   if (!first) {
     return undefined;
   }
-  const { id, question, until } = first.error;
+  const { id, question } = first.error;
+  const naps = parts.flatMap(({ error }) => error.until ?? []);
+  const until = naps.length > 0 ? Math.min(...naps) : undefined;
   return new SuspendedError({ id, question, until, state: { ...state, next: first.at } });
 }
 

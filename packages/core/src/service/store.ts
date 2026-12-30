@@ -4,6 +4,13 @@ export type Entry = {
   readonly value: unknown;
 };
 
+/** Which entries {@link Store} lists. */
+export type ListOptions = {
+  readonly after?: string;
+  readonly first?: number;
+  readonly last?: number;
+};
+
 /**
  * Where an app keeps paused runs and conversations. Values are plain data, and
  * keys sort as text. A failing store makes the run that uses it reject.
@@ -18,10 +25,12 @@ export type Store = {
   get(key: string): Promise<unknown>;
   /** Writes a value, replacing the one under the same key. */
   set(key: string, value: unknown): Promise<void>;
+  /** Writes a value only if the key is not there yet, in one atomic step. Returns whether it did. */
+  add(key: string, value: unknown): Promise<boolean>;
   /** Removes a value. Does nothing if the key is not there. */
   delete(key: string): Promise<void>;
-  /** Reads the entries whose key starts with `prefix`, sorted by key. `after` leaves out that key and all before it, and `last` keeps only the final ones. */
-  list(prefix: string, opts?: { last?: number; after?: string }): Promise<readonly Entry[]>;
+  /** Reads the entries whose key starts with `prefix`, sorted by key. `after` leaves out that key and all before it, and `first` or `last` keeps only that many from that end. */
+  list(prefix: string, opts?: ListOptions): Promise<readonly Entry[]>;
 };
 
 /**
@@ -43,6 +52,13 @@ export function createStore(): Store {
     set: async (key, value) => {
       items.set(key, structuredClone(value));
     },
+    add: async (key, value) => {
+      const free = !items.has(key);
+      if (free) {
+        items.set(key, structuredClone(value));
+      }
+      return free;
+    },
     delete: async (key) => {
       items.delete(key);
     },
@@ -51,8 +67,8 @@ export function createStore(): Store {
       const keys = [...items.keys()]
         .filter((key) => key.startsWith(prefix) && key > after)
         .toSorted();
-      const kept =
-        opts?.last === undefined ? keys : keys.slice(Math.max(0, keys.length - opts.last));
+      const { first = keys.length, last = keys.length } = opts ?? {};
+      const kept = keys.slice(Math.max(0, keys.length - last)).slice(0, first);
       return kept.map((key) => ({ key, value: structuredClone(items.get(key)) }));
     },
   };

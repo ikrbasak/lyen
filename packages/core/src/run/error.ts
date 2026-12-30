@@ -170,11 +170,11 @@ export class SuspendedError extends Error {
   readonly question: unknown;
   /** The progress to continue from. */
   readonly state: unknown;
-  /** When the run continues by itself, in milliseconds since 1970, if it sleeps. */
+  /** When the run goes on by itself, in milliseconds since 1970, if any part of it sleeps. */
   readonly until: number | undefined;
 
   constructor(opts: { id: string; question: unknown; state: unknown; until?: number | undefined }) {
-    super(`Run ${opts.id} is waiting${opts.until === undefined ? ' for an answer' : ''}`);
+    super(`Run ${opts.id} is waiting`);
     this.id = opts.id;
     this.question = opts.question;
     this.state = opts.state;

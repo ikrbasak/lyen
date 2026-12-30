@@ -139,9 +139,17 @@ export function details({ id, path }: Scope): Run {
   return { id, path };
 }
 
+// The longest that a timer can take. A longer one would end at once.
+const longest = 2_147_483_647;
+
 // Rejects when the signal aborts before the time is over.
 export async function wait(delay: number, signal: AbortSignal): Promise<void> {
   signal.throwIfAborted();
+  if (delay > longest) {
+    await wait(longest, signal);
+    await wait(delay - longest, signal);
+    return;
+  }
   const { promise, resolve, reject } = Promise.withResolvers<boolean>();
   function stop(): void {
     reject(signal.reason);
@@ -167,6 +175,11 @@ function isdone<TData>(item: unknown): item is Done<TData> {
   return typeof item === 'object' && item !== null;
 }
 
+// A sleep keeps when it ends, so a run that is cut off waits only for what is left.
+function isnap(item: unknown): item is { readonly until: number } {
+  return typeof item === 'object' && item !== null && 'until' in item;
+}
+
 function saved({ state, answer }: Scope): unknown[] {
   const old: readonly unknown[] = Array.isArray(state) ? state : [];
   return answer ? [...old, answer] : [...old];
@@ -179,8 +192,8 @@ export function context(tool: string, scope: Scope): Context {
     next += 1;
     return done[next - 1];
   }
-  async function add(value: unknown): Promise<void> {
-    done.push({ value });
+  async function add(item: unknown): Promise<void> {
+    done.push(item);
     await scope.save?.(done);
   }
   const ctx: Context = {
@@ -204,19 +217,19 @@ export function context(tool: string, scope: Scope): Context {
         return old.value;
       }
       const value = await work();
-      await add(value);
+      await add({ value });
       return value;
     },
     sleep: async (delay) => {
-      if (isdone(take())) {
-        return;
+      const old = take();
+      const until = isnap(old) ? old.until : Date.now() + delay;
+      if (!isnap(old)) {
+        await add({ until });
       }
-      if (scope.durable) {
-        const until = Date.now() + delay;
+      if (scope.durable && until > Date.now()) {
         throw new SuspendedError({ id: scope.id, question: { type: 'sleep' }, state: done, until });
       }
-      await wait(delay, scope.signal);
-      await add(true);
+      await wait(until - Date.now(), scope.signal);
     },
   };
   return ctx;

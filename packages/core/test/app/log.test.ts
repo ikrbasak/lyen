@@ -18,6 +18,8 @@ describe('logging with Pino', () => {
     );
     const fail = tool({
       id: 'fail',
+      name: 'fail',
+      description: 'fail',
       input: z.string(),
       needs: [],
       run: async (ctx) => {
@@ -26,7 +28,7 @@ describe('logging with Pino', () => {
         throw new Error('down');
       },
     });
-    const app = start({ tools: { fail }, deps: {}, log });
+    const app = start({ tools: { fail }, log });
 
     await expect(app.run('fail', '', { id: 'one' })).rejects.toThrow('down');
 

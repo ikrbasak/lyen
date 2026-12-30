@@ -121,7 +121,8 @@ async function gate(job: Job, input: unknown): Promise<Gate | undefined> {
   const fresh = state === undefined || isgate(state);
   const ctx = { input, deps: own(job), run: details(scope), signal: scope.signal };
   if (fresh && (await tool.approve(ctx))) {
-    const question = { type: 'approval', tool: tool.id, input: job.input };
+    const { id: key, name, description } = tool;
+    const question = { type: 'approval', tool: key, name, description, input: job.input };
     throw new SuspendedError({ id, question, state: { approved: false } satisfies Gate });
   }
   return undefined;

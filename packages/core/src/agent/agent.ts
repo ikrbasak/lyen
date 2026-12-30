@@ -2,7 +2,7 @@ import { loop } from '#src/agent/loop';
 import type { Plan, Progress, Reply } from '#src/agent/loop';
 import type { Model, Settings, ToolSpec } from '#src/agent/model';
 import { prompt } from '#src/agent/prompt';
-import type { Needs, Tools } from '#src/app';
+import type { Needs, Tools } from '#src/tool/tools';
 import { settle } from '#src/agent/setup';
 import type { Dynamic, Setup } from '#src/agent/setup';
 import { gather, lesson, load, loader } from '#src/agent/skill';
@@ -80,7 +80,7 @@ export function build(
   def: AgentOptions<Bag, Tools<Bag>, string, Schema, Skills<Bag>>,
 ): Agent<Bag, string, unknown> {
   const { model, instructions, skills = {}, needs = [], output, settings = {}, limit } = def;
-  const { id, description, approve = false, retry, timeout, plan } = def;
+  const { id, name, description, approve = false, retry, timeout, plan } = def;
   const tools = gather(id, def.tools ?? {}, skills);
   const parts = [...Object.values(tools), ...Object.values(skills)];
   const all = new Set([...needs, ...parts.flatMap((part) => part.needs)]);
@@ -89,7 +89,9 @@ export function build(
   const memo: { specs?: readonly ToolSpec[] } = {};
   const agent: Agent<Bag, string, unknown> = {
     id,
-    ...(description !== undefined && { description }),
+    name,
+    parts,
+    description,
     approve: async ({ input, deps, run, signal }): Promise<boolean> =>
       settle(approve, needs, { input, deps, run, signal }),
     ...(retry && { retry }),

@@ -4,9 +4,12 @@ import type { Context, Run, Scope } from '#src/run/scope';
 
 /** The settings that every kind of tool shares. */
 export interface Options {
+  /** Names it in logs, traces and errors. No two things in an app can share one. */
   readonly id: string;
-  /** Tells a model what the tool does and when to use it. */
-  readonly description?: string;
+  /** What people see, for example in an approval or a drawing. */
+  readonly name: string;
+  /** Tells people and models what it does and when to use it. */
+  readonly description: string;
   /**
    * Runs again after an error, up to `max` more times, waiting `delay` milliseconds before each.
    * Finished steps of the tool, agent or workflow are kept, so only the rest is repeated.
@@ -14,6 +17,12 @@ export interface Options {
   readonly retry?: { readonly max: number; readonly delay?: number };
   /** Milliseconds after which a run is aborted and rejects. */
   readonly timeout?: number;
+}
+
+/** Something with an id, and what it is made of. */
+export interface Part {
+  readonly id: string;
+  readonly parts?: readonly Part[];
 }
 
 /**
@@ -37,6 +46,8 @@ export interface Tool<
 > extends Options {
   readonly input: TSchema;
   readonly needs: readonly TKey[];
+  /** The tools and skills it is made of. */
+  readonly parts?: readonly Part[];
   /** Whether a person must approve this run. The run pauses until `app.resume` gets `true` or `false`. */
   approve(ctx: {
     input: Out<TSchema>;
@@ -48,6 +59,9 @@ export interface Tool<
   show?(data: TData): unknown;
   run(ctx: { input: Out<TSchema>; deps: Pick<TDeps, TKey>; scope?: Scope }): Promise<TData>;
 }
+
+/** Any tool of a kit. */
+export type AnyTool<TDeps> = Tool<TDeps, keyof TDeps, Schema, unknown>;
 
 /** When a person must approve a run: always, or when the function returns true. */
 export type Approve<TInput, TDeps> =

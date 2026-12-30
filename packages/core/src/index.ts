@@ -24,7 +24,9 @@ export type {
   Usage,
 } from '#src/agent/model';
 export type { Prompt, Turns } from '#src/agent/prompt';
-export type { App, More, NewRunOptions, RunOptions, Services, StartOptions } from '#src/app';
+export type { App, More, NewRunOptions, RunOptions } from '#src/app';
+export type { Agents, Services, StartOptions, Workflows } from '#src/start';
+export type { Tools } from '#src/tool/tools';
 export {
   BusyError,
   DeclinedError,
@@ -43,7 +45,7 @@ export { createStore } from '#src/service/store';
 export type { Entry, Store } from '#src/service/store';
 export type { Stream } from '#src/run/stream';
 export type { Schema } from '#src/tool/schema';
-export type { Approve, Tool } from '#src/tool/tool';
+export type { Approve, Part, Tool } from '#src/tool/tool';
 export type { Span, Tracer } from '#src/service/trace';
 export { mermaid } from '#src/workflow/draw';
 export type { Graph, GraphEdge, GraphNode } from '#src/workflow/draw';

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { DeclinedError, createKit, mockModel } from '#src/index';
+import { log } from '#test/log';
 import { paused } from '#test/pause';
 
 type Deps = { session: { name: string; limit: number } };
@@ -15,6 +16,8 @@ describe('context', () => {
     const seen: unknown[] = [];
     const who = tool({
       id: 'who',
+      name: 'who',
+      description: 'who',
       input: z.string(),
       needs: ['session'],
       run: async ({ deps, run }) => {
@@ -23,6 +26,8 @@ describe('context', () => {
     });
     const chat = agent({
       id: 'chat',
+      name: 'chat',
+      description: 'chat',
       model,
       needs: ['session'],
       instructions: ({ deps, input, run }) =>
@@ -33,7 +38,7 @@ describe('context', () => {
         return {};
       },
     });
-    const app = start({ tools: { chat }, deps: {}, context: ['session'] });
+    const app = start({ agents: { chat }, context: ['session'], log });
     const stream = app.stream('chat', 'Hi', ada);
     await stream.result;
 
@@ -44,6 +49,8 @@ describe('context', () => {
   test('approval can depend on the input and the context', async () => {
     const refund = tool({
       id: 'refund',
+      name: 'refund',
+      description: 'refund',
       input: z.number(),
       needs: ['session'],
       approve: ({ input, deps }) => input > deps.session.limit,
@@ -52,7 +59,7 @@ describe('context', () => {
         return `${input} ${sure}`;
       },
     });
-    const app = start({ tools: { refund }, deps: {}, context: ['session'] });
+    const app = start({ tools: { refund }, context: ['session'], log });
     const small = await paused(app.run('refund', 5, ada));
     const big = await paused(app.run('refund', 500, ada));
     const admin = await paused(app.run('refund', 500, root));
@@ -67,6 +74,8 @@ describe('context', () => {
     let count = 0;
     const wipe = tool({
       id: 'wipe',
+      name: 'wipe',
+      description: 'wipe',
       input: z.string(),
       needs: [],
       approve: true,
@@ -76,7 +85,7 @@ describe('context', () => {
         return { sure };
       },
     });
-    const app = start({ tools: { wipe }, deps: {} });
+    const app = start({ tools: { wipe }, log });
     const no = await paused(app.run('wipe', ''));
     const yes = await paused(app.run('wipe', ''));
 
@@ -91,10 +100,14 @@ describe('context', () => {
 
   test('a workflow can ask for approval and read its run', async () => {
     const { workflow } = createKit<Deps>();
-    const flow = workflow({ id: 'flow', input: z.number(), approve: ({ input }) => input > 1 }).map(
-      ({ data, run }) => `${data} ${run.path.join(',')}`,
-    );
-    const app = start({ tools: { flow }, deps: {} });
+    const flow = workflow({
+      id: 'flow',
+      name: 'flow',
+      description: 'flow',
+      input: z.number(),
+      approve: ({ input }) => input > 1,
+    }).map(({ data, run }) => `${data} ${run.path.join(',')}`);
+    const app = start({ workflows: { flow }, log });
     const { id } = await paused(app.run('flow', 2));
 
     await expect(app.run('flow', 1)).resolves.toBe('1 flow');

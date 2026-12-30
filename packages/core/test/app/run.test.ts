@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { DeclinedError, NotFoundError, createKit, createStore } from '#src/index';
 import type { Event, Tracer } from '#src/index';
+import { log } from '#test/log';
 import { paused } from '#test/pause';
 
 type Deps = { mail: { send(to: string): Promise<string> } };
@@ -13,11 +14,13 @@ describe('runs', () => {
   test('a name from Object.prototype is not a tool', async () => {
     const echo = tool({
       id: 'echo',
+      name: 'echo',
+      description: 'echo',
       input: z.string(),
       needs: [],
       run: async ({ input }) => input,
     });
-    const app = start({ tools: { echo }, deps: {} });
+    const app = start({ tools: { echo }, log });
 
     // @ts-expect-error constructor is not registered
     await expect(app.run('constructor', '')).rejects.toBeInstanceOf(NotFoundError);
@@ -26,6 +29,8 @@ describe('runs', () => {
   test('ask pauses, and resume continues with the answer', async () => {
     const refund = tool({
       id: 'refund',
+      name: 'refund',
+      description: 'refund',
       input: z.string(),
       needs: [],
       run: async ({ input, ask }) => {
@@ -34,7 +39,7 @@ describe('runs', () => {
         return { input, amount, sure };
       },
     });
-    const app = start({ tools: { refund }, deps: {} });
+    const app = start({ tools: { refund }, log });
 
     const first = await paused(app.run('refund', 'o1'));
 
@@ -55,11 +60,13 @@ describe('runs', () => {
   test('a wrong answer leaves the run paused', async () => {
     const pick = tool({
       id: 'pick',
+      name: 'pick',
+      description: 'pick',
       input: z.string(),
       needs: [],
       run: async ({ ask }) => ask('Which?', z.number()),
     });
-    const app = start({ tools: { pick }, deps: {} });
+    const app = start({ tools: { pick }, log });
     const { id } = await paused(app.run('pick', ''));
 
     await expect(app.resume('pick', id, 'x')).rejects.toThrow('Invalid input for tool "pick"');
@@ -70,6 +77,8 @@ describe('runs', () => {
     const send = vi.fn<Deps['mail']['send']>(async (to) => `sent ${to}`);
     const invite = tool({
       id: 'invite',
+      name: 'invite',
+      description: 'invite',
       input: z.string(),
       needs: ['mail'],
       run: async ({ input, deps, ask, step }) => {
@@ -79,7 +88,7 @@ describe('runs', () => {
       },
     });
     const store = createStore();
-    const opts = { tools: { invite }, deps: { mail: { send } }, store };
+    const opts = { log, tools: { invite }, deps: { mail: { send } }, store };
     const { id } = await paused(start(opts).run('invite', 'ada'));
 
     await expect(start(opts).resume('invite', id, true)).resolves.toStrictEqual({
@@ -93,6 +102,8 @@ describe('runs', () => {
     const send = vi.fn<Deps['mail']['send']>(async (to) => to);
     const mail = tool({
       id: 'mail',
+      name: 'mail',
+      description: 'mail',
       input: z.string(),
       needs: ['mail'],
       approve: true,
@@ -101,11 +112,17 @@ describe('runs', () => {
         return deps.mail.send(`${input} from ${who}`);
       },
     });
-    const app = start({ tools: { mail }, deps: { mail: { send } } });
+    const app = start({ tools: { mail }, deps: { mail: { send } }, log });
 
     const no = await paused(app.run('mail', 'ada'));
 
-    expect(no.question).toStrictEqual({ type: 'approval', tool: 'mail', input: 'ada' });
+    expect(no.question).toStrictEqual({
+      type: 'approval',
+      tool: 'mail',
+      name: 'mail',
+      description: 'mail',
+      input: 'ada',
+    });
     await expect(app.resume('mail', no.id, false)).rejects.toBeInstanceOf(DeclinedError);
     expect(send).not.toHaveBeenCalled();
 
@@ -121,12 +138,14 @@ describe('runs', () => {
     work.mockRejectedValueOnce(new Error('busy')).mockResolvedValueOnce('ok');
     const flaky = tool({
       id: 'flaky',
+      name: 'flaky',
+      description: 'flaky',
       input: z.string(),
       needs: [],
       retry: { max: 1 },
       run: async () => work(),
     });
-    const app = start({ tools: { flaky }, deps: {} });
+    const app = start({ tools: { flaky }, log });
 
     await expect(app.run('flaky', '')).resolves.toBe('ok');
 
@@ -140,6 +159,8 @@ describe('runs', () => {
     const seen: boolean[] = [];
     const slow = tool({
       id: 'slow',
+      name: 'slow',
+      description: 'slow',
       input: z.string(),
       needs: [],
       timeout: 20,
@@ -150,7 +171,7 @@ describe('runs', () => {
         await sleep(5000);
       },
     });
-    const app = start({ tools: { slow }, deps: {} });
+    const app = start({ tools: { slow }, log });
     const stop = new AbortController();
 
     await expect(app.run('slow', '')).rejects.toThrow('timeout');
@@ -165,6 +186,8 @@ describe('runs', () => {
   test('stream reports events and the result', async () => {
     const count = tool({
       id: 'count',
+      name: 'count',
+      description: 'count',
       input: z.number(),
       needs: [],
       run: async ({ input, emit }) => {
@@ -172,7 +195,7 @@ describe('runs', () => {
         return input;
       },
     });
-    const stream = start({ tools: { count }, deps: {} }).stream('count', 4);
+    const stream = start({ tools: { count }, log }).stream('count', 4);
     const events: Event[] = [];
     for await (const event of stream) {
       events.push(event);
@@ -189,13 +212,15 @@ describe('runs', () => {
   test('a failing stream ends, and only the result rejects', async () => {
     const bad = tool({
       id: 'bad',
+      name: 'bad',
+      description: 'bad',
       input: z.string(),
       needs: [],
       run: async () => {
         throw new Error('boom');
       },
     });
-    const stream = start({ tools: { bad }, deps: {} }).stream('bad', '');
+    const stream = start({ tools: { bad }, log }).stream('bad', '');
     const seen = await Array.fromAsync(stream, (event) => event.type);
 
     expect(seen).toStrictEqual(['start']);
@@ -219,8 +244,15 @@ describe('runs', () => {
     };
     const boom = new Error('boom');
     const work = vi.fn<() => Promise<string>>().mockResolvedValueOnce('ok').mockRejectedValue(boom);
-    const flaky = tool({ id: 'flaky', input: z.string(), needs: [], run: async () => work() });
-    const app = start({ tools: { flaky }, deps: {}, trace });
+    const flaky = tool({
+      id: 'flaky',
+      name: 'flaky',
+      description: 'flaky',
+      input: z.string(),
+      needs: [],
+      run: async () => work(),
+    });
+    const app = start({ tools: { flaky }, trace, log });
     await app.run('flaky', '');
 
     await expect(app.run('flaky', '')).rejects.toBe(boom);

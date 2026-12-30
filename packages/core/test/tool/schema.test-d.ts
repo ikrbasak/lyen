@@ -2,6 +2,7 @@ import type { StandardSchemaV1 } from '@standard-schema/spec';
 import { type } from 'arktype';
 import { describe, expectTypeOf, test } from 'vitest';
 import { ValidationError, createKit } from '#src/index';
+import { log } from '#test/log';
 
 const { tool, start } = createKit<{ db: { find(id: number): string } }>();
 
@@ -22,6 +23,8 @@ describe('validation types', () => {
   test('a arktype schema is inferred', () => {
     const user = tool({
       id: 'get-user',
+      name: 'get-user',
+      description: 'get-user',
       input: type({ id: type('string').pipe(Number) }),
       needs: ['db'],
       run: async ({ input, deps }) => {
@@ -30,7 +33,7 @@ describe('validation types', () => {
         return deps.db.find(input.id);
       },
     });
-    const app = start({ tools: { user }, deps: { db: { find: String } } });
+    const app = start({ tools: { user }, deps: { db: { find: String } }, log });
 
     expectTypeOf(app.run('user', { id: '1' })).toEqualTypeOf<Promise<string>>();
 

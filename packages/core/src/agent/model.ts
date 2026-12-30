@@ -14,7 +14,7 @@ export type Reason = 'stop' | 'length' | 'filter' | 'calls' | 'error' | 'other';
 /** A tool as a model sees it. */
 export interface ToolSpec {
   readonly name: string;
-  readonly description: string | undefined;
+  readonly description: string;
   /** JSON Schema, draft 7. */
   readonly input: Readonly<Record<string, unknown>>;
 }

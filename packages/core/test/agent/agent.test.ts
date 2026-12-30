@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { LimitError, createKit, mockModel } from '#src/index';
 import type { Model } from '#src/index';
+import { log } from '#test/log';
 import { paused } from '#test/pause';
 
 type Deps = {
@@ -13,6 +14,7 @@ const { tool, agent, start } = createKit<Deps>();
 const db: Deps['db'] = { find: async (id) => `Ada ${id}` };
 const user = tool({
   id: 'get-user',
+  name: 'get-user',
   description: 'Finds a user',
   input: z.object({ id: z.string() }),
   needs: ['db'],
@@ -32,8 +34,14 @@ const down: Model = {
 describe('agent', () => {
   test('answers with text and counts usage', async () => {
     const model = mockModel(['Hello there']);
-    const chat = agent({ id: 'chat', model, instructions: 'Be kind.' });
-    const res = await start({ tools: { chat }, deps: {} }).run('chat', 'Hi');
+    const chat = agent({
+      id: 'chat',
+      name: 'chat',
+      description: 'chat',
+      model,
+      instructions: 'Be kind.',
+    });
+    const res = await start({ agents: { chat }, log }).run('chat', 'Hi');
 
     expect(res).toMatchObject({ data: 'Hello there', text: 'Hello there', steps: 1 });
     expect(res.usage).toStrictEqual({ input: 10, output: 5, cached: 0 });
@@ -45,8 +53,15 @@ describe('agent', () => {
 
   test('describes its tools, runs them and reads the results', async () => {
     const model = mockModel([[{ name: 'user', input: { id: '7' } }], 'It is Ada.']);
-    const support = agent({ id: 'support', model, instructions: '', tools: { user } });
-    const res = await start({ tools: { support }, deps: { db } }).run('support', 'Who is 7?');
+    const support = agent({
+      id: 'support',
+      name: 'support',
+      description: 'support',
+      model,
+      instructions: '',
+      tools: { user },
+    });
+    const res = await start({ agents: { support }, deps: { db }, log }).run('support', 'Who is 7?');
 
     expect(res).toMatchObject({ data: 'It is Ada.', steps: 2 });
     expect(model.requests[0]?.tools).toMatchObject([
@@ -65,9 +80,16 @@ describe('agent', () => {
       { name: 'user', input: { id: 'x' } },
     ];
     const model = mockModel([calls, 'Sorry.']);
-    const support = agent({ id: 'support', model, instructions: '', tools: { user } });
+    const support = agent({
+      id: 'support',
+      name: 'support',
+      description: 'support',
+      model,
+      instructions: '',
+      tools: { user },
+    });
     const find = vi.fn<Deps['db']['find']>().mockRejectedValue(new Error('db is down'));
-    await start({ tools: { support }, deps: { db: { find } } }).run('support', 'Hi');
+    await start({ agents: { support }, deps: { db: { find } }, log }).run('support', 'Hi');
 
     expect(model.requests[1]?.messages.at(-1)).toMatchObject({
       content: [
@@ -84,9 +106,23 @@ describe('agent', () => {
   test('a subagent is a tool, and its caller sees only the answer', async () => {
     const inner = mockModel([[{ name: 'user', input: { id: '1' } }], 'Ada']);
     const outer = mockModel([[{ name: 'finder', input: { prompt: 'Find 1' } }], 'Found Ada']);
-    const finder = agent({ id: 'finder', model: inner, instructions: '', tools: { user } });
-    const boss = agent({ id: 'boss', model: outer, instructions: '', tools: { finder } });
-    const stream = start({ tools: { boss }, deps: { db } }).stream('boss', 'Go');
+    const finder = agent({
+      id: 'finder',
+      name: 'finder',
+      description: 'finder',
+      model: inner,
+      instructions: '',
+      tools: { user },
+    });
+    const boss = agent({
+      id: 'boss',
+      name: 'boss',
+      description: 'boss',
+      model: outer,
+      instructions: '',
+      tools: { finder },
+    });
+    const stream = start({ agents: { boss }, deps: { db }, log }).stream('boss', 'Go');
     const paths = await Array.fromAsync(stream, (event) => `${event.type} ${event.path.join('.')}`);
 
     expect(paths).toContain('text boss.finder');
@@ -97,9 +133,22 @@ describe('agent', () => {
   test('streams only its own text', async () => {
     const inner = mockModel(['hidden']);
     const outer = mockModel([[{ name: 'helper', input: { prompt: '' } }], 'one two']);
-    const helper = agent({ id: 'helper', model: inner, instructions: '' });
-    const boss = agent({ id: 'boss', model: outer, instructions: '', tools: { helper } });
-    const stream = start({ tools: { boss }, deps: {} }).stream('boss', 'Go');
+    const helper = agent({
+      id: 'helper',
+      name: 'helper',
+      description: 'helper',
+      model: inner,
+      instructions: '',
+    });
+    const boss = agent({
+      id: 'boss',
+      name: 'boss',
+      description: 'boss',
+      model: outer,
+      instructions: '',
+      tools: { helper },
+    });
+    const stream = start({ agents: { boss }, log }).stream('boss', 'Go');
 
     await expect(Array.fromAsync(stream.text())).resolves.toStrictEqual(['one ', 'two']);
   });
@@ -107,8 +156,15 @@ describe('agent', () => {
   test('gives the model another try when the output does not fit', async () => {
     const model = mockModel(['no json', '{"age":"x"}', '{"age":36}']);
     const output = z.object({ age: z.number() });
-    const reader = agent({ id: 'reader', model, instructions: '', output });
-    const res = await start({ tools: { reader }, deps: {} }).run('reader', 'Age?');
+    const reader = agent({
+      id: 'reader',
+      name: 'reader',
+      description: 'reader',
+      model,
+      instructions: '',
+      output,
+    });
+    const res = await start({ agents: { reader }, log }).run('reader', 'Age?');
 
     expect(res.data).toStrictEqual({ age: 36 });
     expect(res.steps).toBe(3);
@@ -120,18 +176,38 @@ describe('agent', () => {
       Array.from({ length: 5 }, () => [{ name: 'user', input: { id: '1' } }]),
     );
     const limit = { steps: 2 };
-    const busy = agent({ id: 'busy', model, instructions: '', tools: { user }, limit });
+    const busy = agent({
+      id: 'busy',
+      name: 'busy',
+      description: 'busy',
+      model,
+      instructions: '',
+      tools: { user },
+      limit,
+    });
 
-    await expect(start({ tools: { busy }, deps: { db } }).run('busy', 'Go')).rejects.toBeInstanceOf(
-      LimitError,
-    );
+    await expect(
+      start({ agents: { busy }, deps: { db }, log }).run('busy', 'Go'),
+    ).rejects.toBeInstanceOf(LimitError);
     expect(model.requests).toHaveLength(2);
   });
 
   test('falls back to the next model', async () => {
-    const chat = agent({ id: 'chat', model: [down, mockModel(['ok'])], instructions: '' });
-    const alone = agent({ id: 'alone', model: down, instructions: '' });
-    const app = start({ tools: { chat, alone }, deps: {} });
+    const chat = agent({
+      id: 'chat',
+      name: 'chat',
+      description: 'chat',
+      model: [down, mockModel(['ok'])],
+      instructions: '',
+    });
+    const alone = agent({
+      id: 'alone',
+      name: 'alone',
+      description: 'alone',
+      model: down,
+      instructions: '',
+    });
+    const app = start({ agents: { chat, alone }, log });
 
     await expect(app.run('chat', 'Hi')).resolves.toMatchObject({ data: 'ok' });
     await expect(app.run('alone', 'Hi')).rejects.toThrow('overloaded');
@@ -142,6 +218,8 @@ describe('agent', () => {
     const find = vi.fn<Deps['db']['find']>(async () => 'Ada');
     const mail = tool({
       id: 'mail',
+      name: 'mail',
+      description: 'mail',
       input: z.object({ to: z.string() }),
       needs: ['mail'],
       approve: true,
@@ -155,12 +233,32 @@ describe('agent', () => {
       'Sent',
     ]);
     const outer = mockModel([[{ name: 'writer', input: { prompt: 'Write' } }], 'All done']);
-    const writer = agent({ id: 'writer', model: inner, instructions: '', tools: { user, mail } });
-    const boss = agent({ id: 'boss', model: outer, instructions: '', tools: { writer } });
-    const app = start({ tools: { boss }, deps: { db: { find }, mail: { send } } });
+    const writer = agent({
+      id: 'writer',
+      name: 'writer',
+      description: 'writer',
+      model: inner,
+      instructions: '',
+      tools: { user, mail },
+    });
+    const boss = agent({
+      id: 'boss',
+      name: 'boss',
+      description: 'boss',
+      model: outer,
+      instructions: '',
+      tools: { writer },
+    });
+    const app = start({ agents: { boss }, deps: { db: { find }, mail: { send } }, log });
     const { id, question } = await paused(app.run('boss', 'Go'));
 
-    expect(question).toStrictEqual({ type: 'approval', tool: 'mail', input: { to: 'ada' } });
+    expect(question).toStrictEqual({
+      type: 'approval',
+      tool: 'mail',
+      name: 'mail',
+      description: 'mail',
+      input: { to: 'ada' },
+    });
     await expect(app.resume('boss', id, true)).resolves.toMatchObject({ data: 'All done' });
     expect(find).toHaveBeenCalledTimes(1);
     expect(send).toHaveBeenCalledTimes(1);
@@ -172,12 +270,14 @@ describe('agent', () => {
     const other = mockModel(['from other']);
     const chat = agent({
       id: 'chat',
+      name: 'chat',
+      description: 'chat',
       model: mockModel([]),
       instructions: '',
       tools: { user },
       plan: () => ({ model: other, tools: [], choice: 'none' }),
     });
-    const res = await start({ tools: { chat }, deps: { db } }).run('chat', 'Hi');
+    const res = await start({ agents: { chat }, deps: { db }, log }).run('chat', 'Hi');
 
     expect(res.data).toBe('from other');
     expect(other.requests[0]).toMatchObject({ tools: [], choice: 'none' });

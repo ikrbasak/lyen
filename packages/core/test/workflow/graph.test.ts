@@ -2,27 +2,39 @@ import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { createKit, createStore, mermaid } from '#src/index';
 import type { Store } from '#src/index';
+import { log } from '#test/log';
 import { paused } from '#test/pause';
 
-type Deps = { log: (text: string) => Promise<string> };
+type Deps = { echo: (text: string) => Promise<string> };
 
 const { tool, graph, workflow, start } = createKit<Deps>();
 const input = z.string();
 const say = tool({
   id: 'say',
+  name: 'say',
+  description: 'say',
   input,
-  needs: ['log'],
-  run: async (ctx) => ctx.deps.log(ctx.input),
+  needs: ['echo'],
+  run: async (ctx) => ctx.deps.echo(ctx.input),
 });
 const quiet = tool({
   id: 'quiet',
+  name: 'quiet',
+  description: 'quiet',
   input,
   needs: [],
   run: async ({ emit }) => {
     emit('quiet');
   },
 });
-const sure = tool({ id: 'sure', input, needs: [], run: async ({ ask }) => ask('?', input) });
+const sure = tool({
+  id: 'sure',
+  name: 'sure',
+  description: 'sure',
+  input,
+  needs: [],
+  run: async ({ ask }) => ask('?', input),
+});
 
 // Keeps values the way a database does: as JSON.
 function jsonstore(): Store {
@@ -45,9 +57,9 @@ function jsonstore(): Store {
 describe('graph', () => {
   test('a node runs as soon as the ones it waits for are done', async () => {
     const slow = Promise.withResolvers<string>();
-    const log = vi.fn<Deps['log']>(async (text) => text);
-    log.mockReturnValueOnce(slow.promise);
-    const flow = graph({ id: 'graph', input })
+    const echo = vi.fn<Deps['echo']>(async (text) => text);
+    echo.mockReturnValueOnce(slow.promise);
+    const flow = graph({ id: 'graph', name: 'graph', description: 'graph', input })
       .node('slow', say, { with: () => 'slow' })
       .node('fast', say, { with: ({ input: text }) => text })
       .node('next', say, {
@@ -62,7 +74,7 @@ describe('graph', () => {
         after: ['slow', 'next'],
         with: ({ results }) => `${results.slow} ${results.next}`,
       });
-    const app = start({ tools: { flow }, deps: { log } });
+    const app = start({ workflows: { flow }, deps: { echo }, log });
 
     await expect(app.run('flow', 'fast')).resolves.toStrictEqual({
       slow: 'slow',
@@ -70,61 +82,65 @@ describe('graph', () => {
       next: 'fast+',
       both: 'slow fast+',
     });
-    expect(log.mock.calls).toStrictEqual([['slow'], ['fast'], ['fast+'], ['slow fast+']]);
+    expect(echo.mock.calls).toStrictEqual([['slow'], ['fast'], ['fast+'], ['slow fast+']]);
   });
 
   test('a skipped node has no result, and later nodes still run', async () => {
-    const log = vi.fn<Deps['log']>(async (text) => text);
-    const flow = graph({ id: 'graph', input })
+    const echo = vi.fn<Deps['echo']>(async (text) => text);
+    const flow = graph({ id: 'graph', name: 'graph', description: 'graph', input })
       .node('no', say, { when: ({ input: text }) => text === 'x', with: () => 'no' })
       .node('yes', say, { after: ['no'], with: ({ results }) => `after ${results.no}` })
       .end(({ results }) => results.yes);
 
-    await expect(start({ tools: { flow }, deps: { log } }).run('flow', 'a')).resolves.toBe(
-      'after undefined',
-    );
-    expect(log).toHaveBeenCalledTimes(1);
+    await expect(
+      start({ workflows: { flow }, deps: { echo }, log }).run('flow', 'a'),
+    ).resolves.toBe('after undefined');
+    expect(echo).toHaveBeenCalledTimes(1);
   });
 
   test('each fans out and keeps the order', async () => {
-    const flow = graph({ id: 'graph', input })
+    const flow = graph({ id: 'graph', name: 'graph', description: 'graph', input })
       .each('all', say, { with: ({ input: text }) => text.split(''), limit: 2 })
       .end(({ results }) => results.all.join('-'));
-    const app = start({ tools: { flow }, deps: { log: async (text) => text } });
+    const app = start({ workflows: { flow }, deps: { echo: async (text) => text }, log });
 
     await expect(app.run('flow', 'abc')).resolves.toBe('a-b-c');
   });
 
   test('a pause keeps finished nodes, even if they returned nothing', async () => {
-    const log = vi.fn<Deps['log']>(async (text) => text);
-    const flow = graph({ id: 'graph', input })
+    const echo = vi.fn<Deps['echo']>(async (text) => text);
+    const flow = graph({ id: 'graph', name: 'graph', description: 'graph', input })
       .node('nothing', quiet, { with: () => '' })
       .node('said', say, { after: ['nothing'], with: () => 'once' })
       .node('sure', sure, { with: () => '' })
       .node('end', say, { after: ['sure', 'said'], with: ({ results }) => results.sure });
-    const nested = workflow({ id: 'nested', input }).step(flow);
+    const nested = workflow({ id: 'nested', name: 'nested', description: 'nested', input }).step(
+      flow,
+    );
     const store = jsonstore();
     const { id } = await paused(
-      start({ tools: { nested }, store, deps: { log } }).run('nested', ''),
+      start({ workflows: { nested }, store, deps: { echo }, log }).run('nested', ''),
     );
-    const app = start({ tools: { nested }, store, deps: { log } });
+    const app = start({ workflows: { nested }, store, deps: { echo }, log });
 
     await expect(app.resume('nested', id, 'ok')).resolves.toMatchObject({ end: 'ok' });
-    expect(log.mock.calls).toStrictEqual([['once'], ['ok']]);
+    expect(echo.mock.calls).toStrictEqual([['once'], ['ok']]);
   });
 
   test('a failure stops what has not begun', async () => {
-    const log = vi.fn<Deps['log']>().mockRejectedValue(new Error('down'));
-    const flow = graph({ id: 'graph', input })
+    const echo = vi.fn<Deps['echo']>().mockRejectedValue(new Error('down'));
+    const flow = graph({ id: 'graph', name: 'graph', description: 'graph', input })
       .node('bad', say, { with: () => 'bad' })
       .node('after', say, { after: ['bad'], with: () => 'after' });
 
-    await expect(start({ tools: { flow }, deps: { log } }).run('flow', '')).rejects.toThrow('down');
-    expect(log).toHaveBeenCalledTimes(1);
+    await expect(
+      start({ workflows: { flow }, deps: { echo }, log }).run('flow', ''),
+    ).rejects.toThrow('down');
+    expect(echo).toHaveBeenCalledTimes(1);
   });
 
   test('draws itself', () => {
-    const flow = graph({ id: 'graph', input })
+    const flow = graph({ id: 'graph', name: 'graph', description: 'graph', input })
       .node('one', say, { with: () => '' })
       .each('two', say, { with: () => [] })
       .node('end', say, { after: ['one', 'two'], when: () => true, with: () => '' });

@@ -6,6 +6,7 @@ Tools declare the clients they need. The runtime passes them in, fully typed, wi
 
 ```ts
 import { createKit } from '@lyen/core';
+import { pino } from 'pino';
 import { z } from 'zod';
 
 type Deps = { db: Pool; redis: Redis };
@@ -13,12 +14,14 @@ const { tool, start } = createKit<Deps>();
 
 export const user = tool({
   id: 'get-user',
+  name: 'Find a user',
+  description: 'Finds a user by id',
   input: z.object({ id: z.string() }),
   needs: ['db'],
   run: async ({ input, deps }) => find(deps.db, input.id),
 });
 
-const app = start({ tools: { user }, deps: { db } });
+const app = start({ tools: { user }, deps: { db }, log: pino() });
 const data = await app.run('user', { id: '1' });
 ```
 
@@ -32,8 +35,20 @@ Agents and workflows are tools too, so they nest freely, and their needs add up:
 ```ts
 const { agent, workflow, graph } = createKit<Deps>();
 
-const helper = agent({ id: 'helper', model, instructions: 'Help the user.', tools: { user } });
-const flow = workflow({ id: 'greet', input: z.object({ id: z.string() }) })
+const helper = agent({
+  id: 'helper',
+  name: 'Helper',
+  description: 'Answers questions about users',
+  model,
+  instructions: 'Help the user.',
+  tools: { user },
+});
+const flow = workflow({
+  id: 'greet',
+  name: 'Greet',
+  description: 'Greets a user by name',
+  input: z.object({ id: z.string() }),
+})
   .step(user)
   .map(({ data }) => `Hello, ${data.name}`);
 ```
@@ -41,7 +56,12 @@ const flow = workflow({ id: 'greet', input: z.object({ id: z.string() }) })
 When work does not follow one line, use a `graph`. Each node runs as soon as the ones it waits for are done, and sees only their results:
 
 ```ts
-const report = graph({ id: 'report', input: z.object({ id: z.string() }) })
+const report = graph({
+  id: 'report',
+  name: 'Report',
+  description: 'Mails a user about their items',
+  input: z.object({ id: z.string() }),
+})
   .node('user', user, { with: ({ input }) => input })
   .each('items', item, { after: ['user'], with: ({ results }) => results.user.items })
   .node('mail', mail, {
@@ -56,15 +76,25 @@ const report = graph({ id: 'report', input: z.object({ id: z.string() }) })
 Dependencies that differ per run, such as the signed-in user, are typed as well. List them in `context` and pass them with each run:
 
 ```ts
-const app = start({ tools: { orders }, deps: { db }, context: ['session'] });
+const app = start({ tools: { orders }, deps: { db }, context: ['session'], log });
 await app.run('orders', input, { context: { session } });
 ```
 
-Logging is off until you pass your own [Pino](https://getpino.io) logger. Tools get it as `log`, with the tool and run on every line:
+`start` takes each kind under its own key. Everything runs by name, and a name used twice is a compile error:
 
 ```ts
-const app = start({ tools: { user }, deps: { db }, log: pino() });
+const app = start({
+  agents: { helper },
+  workflows: { flow, report },
+  tools: { user },
+  deps: { db, mail },
+  log: pino(),
+});
+await app.run('helper', 'Who is user 1?');
 ```
+
+- `log` is required and is your own [Pino](https://getpino.io) logger. Tools get it as `log`, with the tool and run on every line.
+- Every tool, agent, workflow and skill has a unique `id` for logs and traces, a `name` for people, and a `description` for people and models.
 
 Test a tool on its own, with fake dependencies:
 

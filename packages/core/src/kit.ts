@@ -3,7 +3,9 @@ import type { Agent, AgentOptions } from '#src/agent/agent';
 import { teach } from '#src/agent/skill';
 import type { Skill, SkillOptions, Skills, Taught } from '#src/agent/skill';
 import { launch } from '#src/app';
-import type { App, Needs, StartOptions, Tools } from '#src/app';
+import type { App } from '#src/app';
+import type { Agents, Checked, Given, Merge, StartOptions, Workflows } from '#src/start';
+import type { Needs, Tools } from '#src/tool/tools';
 import type { Out, Schema } from '#src/tool/schema';
 import { define } from '#src/tool/tool';
 import type { Definition, Tool } from '#src/tool/tool';
@@ -30,6 +32,8 @@ export interface Kit<TDeps> {
    * ```ts
    * const user = tool({
    *   id: "get-user",
+   *   name: "Find a user",
+   *   description: "Finds a user by id",
    *   input: z.object({ id: z.string() }),
    *   needs: ["db"],
    *   run: async ({ input, deps }) => find(deps.db, input.id),
@@ -48,6 +52,8 @@ export interface Kit<TDeps> {
    * ```ts
    * const support = agent({
    *   id: "support",
+   *   name: "Support",
+   *   description: "Answers questions about users",
    *   model,
    *   instructions: "Answer questions about users.",
    *   tools: { user },
@@ -70,11 +76,20 @@ export interface Kit<TDeps> {
    * @example
    * ```ts
    * const refunds = skill({
+   *   id: "refunds",
+   *   name: "Refunds",
    *   description: "How to refund an order",
    *   instructions: "Check the order first. Never refund more than was paid.",
    *   tools: { order, refund },
    * });
-   * const support = agent({ id: "support", model, instructions: "Help.", skills: { refunds } });
+   * const support = agent({
+   *   id: "support",
+   *   name: "Support",
+   *   description: "Answers questions about orders",
+   *   model,
+   *   instructions: "Help the customer.",
+   *   skills: { refunds },
+   * });
    * ```
    */
   skill: <TTools extends Tools<TDeps> = Record<never, never>, TKey extends keyof TDeps = never>(
@@ -85,7 +100,12 @@ export interface Kit<TDeps> {
    *
    * @example
    * ```ts
-   * const report = workflow({ id: "report", input: z.object({ id: z.string() }) })
+   * const report = workflow({
+   *   id: "report",
+   *   name: "Report",
+   *   description: "Writes a report about a user",
+   *   input: z.object({ id: z.string() }),
+   * })
    *   .step(user)
    *   .map(({ data }) => `Report for ${data.name}`);
    * ```
@@ -100,7 +120,12 @@ export interface Kit<TDeps> {
    *
    * @example
    * ```ts
-   * const report = graph({ id: "report", input: z.object({ id: z.string() }) })
+   * const report = graph({
+   *   id: "report",
+   *   name: "Report",
+   *   description: "Mails a user about their orders",
+   *   input: z.object({ id: z.string() }),
+   * })
    *   .node("user", user, { with: ({ input }) => input })
    *   .node("orders", orders, { with: ({ input }) => input.id })
    *   .node("mail", mail, {
@@ -114,19 +139,33 @@ export interface Kit<TDeps> {
     opts: WorkflowOptions<TSchema>,
   ) => GraphTool<TDeps, never, TSchema, Record<never, never>>;
   /**
-   * Starts an app from a set of tools. `deps` must hold exactly what the tools
-   * need together; a missing dependency is a compile error. Nothing runs until
-   * the app is used.
+   * Starts an app from agents, workflows and tools. `deps` must hold exactly
+   * what they need together; a missing dependency is a compile error, and so is
+   * a name used twice. Throws if two different things have the same `id`. Nothing runs until the app is used.
    *
    * @example
    * ```ts
-   * const app = start({ tools: { user }, deps: { db }, context: ["session"] });
-   * await app.run("user", { id: "1" }, { context: { session } });
+   * const app = start({
+   *   agents: { support },
+   *   workflows: { onboard },
+   *   tools: { user },
+   *   deps: { db },
+   *   context: ["session"],
+   *   log: pino(),
+   * });
+   * await app.run("support", "Where is my order?", { context: { session } });
    * ```
    */
-  start: <TTools extends Tools<TDeps>, TLate extends keyof TDeps = never>(
-    opts: StartOptions<TDeps, TTools, TLate>,
-  ) => App<TTools, Pick<TDeps, TLate>>;
+  start: <
+    TTools extends Tools<TDeps> = Record<never, never>,
+    TAgents extends Agents<TDeps> = Record<never, never>,
+    TFlows extends Workflows<TDeps> = Record<never, never>,
+    TLate extends keyof TDeps = never,
+  >(
+    opts: StartOptions<TDeps, TTools, TAgents, TFlows, TLate> &
+      Given<TDeps, Exclude<Needs<TTools> | Needs<TAgents> | Needs<TFlows>, TLate>> &
+      Checked<TTools, TAgents, TFlows>,
+  ) => App<NoInfer<Merge<TTools, TAgents, TFlows>>, Pick<TDeps, TLate>>;
 }
 
 /**

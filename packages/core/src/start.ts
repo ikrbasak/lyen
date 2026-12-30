@@ -1,0 +1,70 @@
+import type { Agent } from '#src/agent/agent';
+import type { Tools } from '#src/tool/tools';
+import type { Logger } from '#src/service/log';
+import type { Store } from '#src/service/store';
+import type { Tracer } from '#src/service/trace';
+import type { Graph } from '#src/workflow/draw';
+
+/** The services an app uses, besides `deps`. */
+export interface Services {
+  /** Where paused runs and conversations are kept. In memory by default. */
+  readonly store?: Store;
+  /** Your Pino logger. For no output, pass `pino({ enabled: false })`. */
+  readonly log: Logger;
+  /** Off by default. */
+  readonly trace?: Tracer;
+}
+
+/** Agents by the key they are registered under. */
+export type Agents<TDeps> = Readonly<Record<string, Agent<TDeps, keyof TDeps, unknown>>>;
+
+/** Workflows and graphs by the key they are registered under. */
+export type Workflows<TDeps> = Tools<TDeps>;
+
+/** Everything registered in an app, in one set. */
+export type Merge<TTools, TAgents, TFlows> = {
+  readonly [TName in keyof TTools | keyof TAgents | keyof TFlows]: TName extends keyof TTools
+    ? TTools[TName]
+    : TName extends keyof TAgents
+      ? TAgents[TName]
+      : TName extends keyof TFlows
+        ? TFlows[TName]
+        : never;
+};
+
+type Shared<TTools, TAgents, TFlows> =
+  | (keyof TTools & keyof TAgents)
+  | (keyof TTools & keyof TFlows)
+  | (keyof TAgents & keyof TFlows);
+
+/** Adds an error when a name is used in more than one group, or a plain tool is among the workflows. */
+export type Checked<TTools, TAgents, TFlows> = [Shared<TTools, TAgents, TFlows>] extends [never]
+  ? [TFlows[keyof TFlows]] extends [{ readonly graph: Graph }]
+    ? unknown
+    : { readonly 'Only workflows and graphs can be in `workflows`': never }
+  : { readonly 'This name is used more than once': Shared<TTools, TAgents, TFlows> };
+
+/** The `deps` of `start`, which can be left out when nothing needs any. */
+export type Given<TDeps, TKey extends keyof TDeps> = [TKey] extends [never]
+  ? { readonly deps?: Pick<TDeps, never> }
+  : {
+      /** What everything registered needs together, without what `context` lists. */
+      readonly deps: Pick<TDeps, TKey>;
+    };
+
+/** What the `start` function of a kit takes, besides {@link Given}. */
+export interface StartOptions<
+  TDeps,
+  TTools extends Tools<TDeps>,
+  TAgents extends Agents<TDeps>,
+  TFlows extends Workflows<TDeps>,
+  TLate extends keyof TDeps,
+> extends Services {
+  readonly agents?: TAgents;
+  /** Workflows and graphs. */
+  readonly workflows?: TFlows;
+  /** Tools to run directly. Those that agents and workflows use need no place here. */
+  readonly tools?: TTools;
+  /** The dependencies that differ per run, such as the signed-in user. Pass them with each run. */
+  readonly context?: readonly TLate[];
+}

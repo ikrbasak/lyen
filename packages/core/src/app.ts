@@ -2,25 +2,15 @@ import { tracker } from '#src/run/track';
 import type { Control } from '#src/run/track';
 import { exec, find } from '#src/tool/exec';
 import type { Bag } from '#src/tool/exec';
-import type { Logger } from '#src/service/log';
-import type { In, Schema } from '#src/tool/schema';
+import type { In } from '#src/tool/schema';
 import { root } from '#src/run/scope';
 import type { Scope } from '#src/run/scope';
 import { createStore } from '#src/service/store';
-import type { Store } from '#src/service/store';
+import type { Agents, Checked, Given, Merge, Services, StartOptions, Workflows } from '#src/start';
+import type { Part } from '#src/tool/tool';
+import type { Data, Needs, Tools } from '#src/tool/tools';
 import { feed, texts } from '#src/run/stream';
 import type { Stream } from '#src/run/stream';
-import type { Tool } from '#src/tool/tool';
-import type { Tracer } from '#src/service/trace';
-
-/** Tools by the key they are registered under. */
-export type Tools<TDeps> = Readonly<Record<string, Tool<TDeps, keyof TDeps, Schema, unknown>>>;
-
-/** The union of the dependency keys that a set of tools needs. */
-export type Needs<TTools extends Tools<never>> = TTools[keyof TTools]['needs'][number];
-
-/** What a tool returns. */
-export type Data<TTool extends Tools<never>[string]> = Awaited<ReturnType<TTool['run']>>;
 
 // The dependencies of one tool that are given with each run.
 type Own<TContext, TTool extends Tools<never>[string]> = Pick<
@@ -51,13 +41,11 @@ export interface NewRunOptions extends RunOptions {
  *
  * @example
  * ```ts
- * const app = start({ tools: { user }, deps: { db } });
+ * const app = start({ tools: { user }, deps: { db }, log });
  * const data = await app.run("user", { id: "1" });
  * ```
  */
 export interface App<TTools extends Tools<never>, TContext = Record<never, never>> extends Control {
-  /** The registered tools. */
-  readonly tools: TTools;
   /**
    * Runs the tool registered under `name`. Validates `input` first, then passes
    * the tool only the dependencies it declared. Rejects with a
@@ -124,22 +112,11 @@ export interface App<TTools extends Tools<never>, TContext = Record<never, never
   ) => Promise<Data<TTools[TName]>>;
 }
 
-/** What `start` takes besides `tools` and `deps`. */
-export interface Services {
-  /** Where paused runs and conversations are kept. In memory by default. */
-  readonly store?: Store;
-  /** Your Pino logger. Without one, nothing is logged. */
-  readonly log?: Logger;
-  /** Off by default. */
-  readonly trace?: Tracer;
-}
-
 interface LooseOptions extends NewRunOptions {
   readonly context?: Bag;
 }
 
 interface Runner extends Control {
-  readonly tools: Tools<Bag>;
   readonly run: (name: string, input: unknown, opts?: LooseOptions) => Promise<unknown>;
   readonly stream: (name: string, input: unknown, opts?: LooseOptions) => Stream<unknown>;
   readonly resume: (
@@ -159,27 +136,59 @@ async function pipe(work: Promise<unknown>, close: () => void): Promise<unknown>
   }
 }
 
-/** What the `start` function of a kit takes. */
-export type StartOptions<
-  TDeps,
-  TTools extends Tools<TDeps>,
-  TLate extends keyof TDeps,
-> = Services & {
-  readonly tools: TTools;
-  /** What the tools need together, without what `context` lists. */
-  readonly deps: Pick<TDeps, Exclude<Needs<TTools>, TLate>>;
-  /** The dependencies that differ per run, such as the signed-in user. Pass them with each run. */
-  readonly context?: readonly TLate[];
-};
+interface LooseStart extends Services {
+  readonly agents?: Tools<Bag>;
+  readonly workflows?: Tools<Bag>;
+  readonly tools?: Tools<Bag>;
+  readonly deps?: Bag;
+}
+
+// Two things with one id could not be told apart in logs and traces.
+function unique(parts: readonly Part[], seen = new Map<string, Part>()): void {
+  for (const part of parts) {
+    const { id } = part;
+    const old = seen.get(id);
+    if (old && old !== part) {
+      throw new Error(`Two different things have the id "${id}"`);
+    }
+    if (!old) {
+      seen.set(id, part);
+      unique(part.parts ?? [], seen);
+    }
+  }
+}
+
+// Everything that can be run, by name.
+function register({ agents, workflows, tools }: LooseStart): Tools<Bag> {
+  const all = [agents, workflows, tools].flatMap((group) => Object.entries(group ?? {}));
+  const res = Object.fromEntries(all);
+  if (Object.keys(res).length < all.length) {
+    throw new Error('Two entries of `start` have the same name');
+  }
+  unique(Object.values(res));
+  return res;
+}
+
+// No keys, for a group that is left out.
+type None = Record<never, never>;
 
 // Two signatures because the compiler cannot link a tool looked up by key to its
 // own input, deps and result. Callers see the first, which the type tests cover.
-export function launch<TDeps, TTools extends Tools<TDeps>, TLate extends keyof TDeps>(
-  opts: StartOptions<TDeps, TTools, TLate>,
-): App<TTools, Pick<TDeps, TLate>>;
-export function launch(opts: { tools: Tools<Bag>; deps: Bag } & Services): Pick<Runner, 'tools'> {
-  const { tools, deps, store = createStore(), log, trace } = opts;
-  const base = { store, trace, ...(log && { log }) };
+export function launch<
+  TDeps,
+  TTools extends Tools<TDeps> = None,
+  TAgents extends Agents<TDeps> = None,
+  TFlows extends Workflows<TDeps> = None,
+  TLate extends keyof TDeps = never,
+>(
+  opts: StartOptions<TDeps, TTools, TAgents, TFlows, TLate> &
+    Given<TDeps, Exclude<Needs<TTools> | Needs<TAgents> | Needs<TFlows>, TLate>> &
+    Checked<TTools, TAgents, TFlows>,
+): App<NoInfer<Merge<TTools, TAgents, TFlows>>, Pick<TDeps, TLate>>;
+export function launch(opts: LooseStart): Control {
+  const { deps = {}, store = createStore(), log, trace } = opts;
+  const tools = register(opts);
+  const base = { store, trace, log };
   const active = tracker(store, async ({ name, input, context }, scope) =>
     exec({
       name,
@@ -201,7 +210,6 @@ export function launch(opts: { tools: Tools<Bag>; deps: Bag } & Services): Pick<
   }
 
   const app: Runner = {
-    tools,
     run: async (name, input, { context, ...rest } = {}) =>
       go({ name, input, context }, root({ ...base, ...rest })),
     stream: (name, input, { context, ...rest } = {}) => {

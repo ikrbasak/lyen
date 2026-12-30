@@ -22,22 +22,18 @@ export interface Work extends Omit<Point<unknown, unknown>, 'run'> {
 }
 
 export interface Stage extends Drawing {
-  readonly needs: readonly string[];
+  readonly parts: readonly Unit[];
   readonly run: (work: Work) => Promise<unknown>;
 }
 
 type Units = Readonly<Record<string, Unit>>;
 export type Pure<TData> = (at: Point<unknown, unknown>) => TData | Promise<TData>;
 
-function needsof(tools: Units): readonly string[] {
-  return Object.values(tools).flatMap(({ needs }) => needs);
-}
-
 export function step(tool: Unit): Stage {
   return {
     kind: 'step',
-    label: tool.id,
-    needs: tool.needs,
+    label: tool.name,
+    parts: [tool],
     run: async ({ data, deps, scope }): Promise<unknown> =>
       exec({ name: tool.id, tool, deps, input: data, scope }),
   };
@@ -47,7 +43,7 @@ export function map(change: Pure<unknown>): Stage {
   return {
     kind: 'map',
     label: 'map',
-    needs: [],
+    parts: [],
     run: async ({ data, input, scope }): Promise<unknown> =>
       change({ data, input, run: details(scope) }),
   };
@@ -59,7 +55,7 @@ export function parallel(tools: Units): Stage {
     kind: 'step',
     label: 'parallel',
     inner: Object.keys(tools),
-    needs: needsof(tools),
+    parts: Object.values(tools),
     run: async ({ data, deps, scope }): Promise<unknown> => {
       const res = await many(scope, { count: list.length }, async (at, own) => {
         const [name, tool] = list[at] ?? [];
@@ -84,7 +80,7 @@ export function branch(choose: Pure<string>, tools: Units): Stage {
     kind: 'choice',
     label: 'choose',
     inner: Object.keys(tools),
-    needs: needsof(tools),
+    parts: Object.values(tools),
     run: async ({ data, input, deps, scope }): Promise<unknown> => {
       // The choice is kept, because the function may decide otherwise later.
       const saved = ischosen(scope.state) ? scope.state : undefined;
@@ -116,8 +112,8 @@ export function loop(
 ): Stage {
   return {
     kind: 'loop',
-    label: tool.id,
-    needs: tool.needs,
+    label: tool.name,
+    parts: [tool],
     run: async ({ data: first, deps, scope }): Promise<unknown> => {
       let saved = isround(scope.state) ? scope.state : undefined;
       let data = saved ? saved.data : first;
@@ -143,8 +139,8 @@ export function loop(
 export function each(tool: Unit, limit: number | undefined): Stage {
   return {
     kind: 'each',
-    label: `each: ${tool.id}`,
-    needs: tool.needs,
+    label: `each: ${tool.name}`,
+    parts: [tool],
     run: async ({ data, deps, scope }): Promise<unknown> => {
       const items: readonly unknown[] = Array.isArray(data) ? data : [];
       return many(scope, { count: items.length, limit }, async (at, own) =>
@@ -158,7 +154,7 @@ export function sleep(delay: number): Stage {
   return {
     kind: 'sleep',
     label: `sleep ${delay} ms`,
-    needs: [],
+    parts: [],
     run: async ({ data, scope }): Promise<unknown> => {
       await context('sleep', scope).sleep(delay);
       return data;
@@ -170,7 +166,7 @@ export function ask(question: Pure<unknown>, schema: Schema): Stage {
   return {
     kind: 'ask',
     label: 'ask',
-    needs: [],
+    parts: [],
     run: async ({ data, input, scope }): Promise<unknown> => {
       const text = await question({ data, input, run: details(scope) });
       return { data, answer: await context('ask', scope).ask(text, schema) };

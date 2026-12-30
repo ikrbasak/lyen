@@ -11,6 +11,7 @@ import {
   mockModel,
 } from '#src/index';
 import type { Store } from '#src/index';
+import { log } from '#test/log';
 import { paused } from '#test/pause';
 
 type Deps = { hook: (input: string) => Promise<string> };
@@ -18,6 +19,8 @@ type Deps = { hook: (input: string) => Promise<string> };
 const { tool, agent, workflow, start } = createKit<Deps>();
 const work = tool({
   id: 'work',
+  name: 'work',
+  description: 'work',
   input: z.string(),
   needs: ['hook'],
   run: async ({ input, deps }) => deps.hook(input),
@@ -27,15 +30,23 @@ const call = [{ name: 'work', input: 'a' }];
 describe('run control', () => {
   test('a nudge reaches a working agent before its next step', async () => {
     const model = mockModel([call, 'Done']);
-    const chat = agent({ id: 'chat', model, instructions: '', tools: { work } });
+    const chat = agent({
+      id: 'chat',
+      name: 'chat',
+      description: 'chat',
+      model,
+      instructions: '',
+      tools: { work },
+    });
     const app = start({
-      tools: { chat },
+      agents: { chat },
       deps: {
         hook: async () => {
           await app.nudge('one', 'Hurry');
           return 'ok';
         },
       },
+      log,
     });
     await app.run('chat', 'Go', { id: 'one' });
 
@@ -49,8 +60,14 @@ describe('run control', () => {
   });
 
   test('a nudge during the last answer gets an answer too', async () => {
-    const chat = agent({ id: 'chat', model: mockModel(['First', 'Second']), instructions: '' });
-    const app = start({ tools: { chat }, deps: {} });
+    const chat = agent({
+      id: 'chat',
+      name: 'chat',
+      description: 'chat',
+      model: mockModel(['First', 'Second']),
+      instructions: '',
+    });
+    const app = start({ agents: { chat }, log });
     const stream = app.stream('chat', 'Go');
     for await (const text of stream.text()) {
       await app.nudge(stream.id, `More than ${text}`);
@@ -62,11 +79,18 @@ describe('run control', () => {
 
   test('a stopped run continues and repeats nothing that finished', async () => {
     const model = mockModel([call, 'Done']);
-    const chat = agent({ id: 'chat', model, instructions: '', tools: { work } });
+    const chat = agent({
+      id: 'chat',
+      name: 'chat',
+      description: 'chat',
+      model,
+      instructions: '',
+      tools: { work },
+    });
     const seen: string[] = [];
     const ended: Promise<void>[] = [];
     const app = start({
-      tools: { chat },
+      agents: { chat },
       deps: {
         hook: async (input) => {
           seen.push(input);
@@ -74,6 +98,7 @@ describe('run control', () => {
           return 'ok';
         },
       },
+      log,
     });
 
     await expect(app.run('chat', 'Go', { id: 'one' })).rejects.toThrow(StoppedError);
@@ -96,11 +121,18 @@ describe('run control', () => {
     const store = createStore();
     const disk: { copy?: unknown } = {};
     const model = mockModel([call, 'Done']);
-    const chat = agent({ id: 'chat', model, instructions: '', tools: { work } });
+    const chat = agent({
+      id: 'chat',
+      name: 'chat',
+      description: 'chat',
+      model,
+      instructions: '',
+      tools: { work },
+    });
     const never = Promise.withResolvers<string>();
     const begun = Promise.withResolvers<boolean>();
     const old = start({
-      tools: { chat },
+      agents: { chat },
       store,
       deps: {
         hook: async () => {
@@ -109,12 +141,13 @@ describe('run control', () => {
           return never.promise;
         },
       },
+      log,
     });
     void old.run('chat', 'Go', { id: 'one' });
     await begun.promise;
     const later = createStore();
     await later.set('run/one', disk.copy);
-    const app = start({ tools: { chat }, store: later, deps: { hook: async () => 'ok' } });
+    const app = start({ agents: { chat }, store: later, deps: { hook: async () => 'ok' }, log });
 
     await expect(app.runs()).resolves.toMatchObject([{ status: 'running' }]);
     await expect(app.continue('chat', 'one')).resolves.toMatchObject({ text: 'Done' });
@@ -127,11 +160,11 @@ describe('run control', () => {
       .mockResolvedValueOnce('a')
       .mockRejectedValueOnce(new Error('down'))
       .mockResolvedValue('b');
-    const flow = workflow({ id: 'flow', input: z.string() })
+    const flow = workflow({ id: 'flow', name: 'flow', description: 'flow', input: z.string() })
       .step(work)
       .map(({ data }) => `${data}!`)
       .step(work);
-    const app = start({ tools: { flow }, deps: { hook } });
+    const app = start({ workflows: { flow }, deps: { hook }, log });
 
     await expect(app.run('flow', 'a', { id: 'one' })).rejects.toThrow('down');
     await expect(app.continue('flow', 'one')).resolves.toBe('b');
@@ -142,12 +175,14 @@ describe('run control', () => {
     const model = mockModel([call, 'Done']);
     const chat = agent({
       id: 'chat',
+      name: 'chat',
+      description: 'chat',
       model,
       instructions: '',
       tools: { work },
       limit: { steps: 1 },
     });
-    const app = start({ tools: { chat }, deps: { hook: async () => 'ok' } });
+    const app = start({ agents: { chat }, deps: { hook: async () => 'ok' }, log });
 
     await expect(app.run('chat', 'Go', { id: 'one' })).rejects.toThrow(LimitError);
     await expect(app.continue('chat', 'one')).resolves.toMatchObject({ text: 'Done', steps: 2 });
@@ -162,15 +197,24 @@ describe('run control', () => {
       },
       'Done',
     ]);
-    const chat = agent({ id: 'chat', model, instructions: '', tools: { work }, retry: { max: 1 } });
+    const chat = agent({
+      id: 'chat',
+      name: 'chat',
+      description: 'chat',
+      model,
+      instructions: '',
+      tools: { work },
+      retry: { max: 1 },
+    });
     const app = start({
-      tools: { chat },
+      agents: { chat },
       deps: {
         hook: async () => {
           tries += 1;
           return 'ok';
         },
       },
+      log,
     });
 
     await expect(app.run('chat', 'Go')).resolves.toMatchObject({ text: 'Done' });
@@ -193,8 +237,13 @@ describe('run control', () => {
         await inner.set(key, copy);
       },
     };
-    const flow = workflow({ id: 'flow', input: z.array(z.string()) }).each(work);
-    const app = start({ tools: { flow }, store, deps: { hook: async (input) => input } });
+    const flow = workflow({
+      id: 'flow',
+      name: 'flow',
+      description: 'flow',
+      input: z.array(z.string()),
+    }).each(work);
+    const app = start({ workflows: { flow }, store, deps: { hook: async (input) => input }, log });
     await app.run('flow', ['a', 'b', 'c', 'd']);
 
     expect(seen.length).toBeGreaterThan(1);
@@ -205,11 +254,13 @@ describe('run control', () => {
   test('an invalid answer leaves the run paused, and dropping forgets it', async () => {
     const sure = tool({
       id: 'sure',
+      name: 'sure',
+      description: 'sure',
       input: z.string(),
       needs: [],
       run: async ({ ask }) => ask('Sure?', z.boolean()),
     });
-    const app = start({ tools: { sure }, deps: {} });
+    const app = start({ tools: { sure }, log });
     const { id } = await paused(app.run('sure', ''));
 
     await expect(app.resume('sure', id, 'maybe')).rejects.toThrow('Invalid');
@@ -224,7 +275,7 @@ describe('run control', () => {
 
   test('an active run cannot be started or dropped again', async () => {
     const gate = Promise.withResolvers<string>();
-    const app = start({ tools: { work }, deps: { hook: async () => gate.promise } });
+    const app = start({ tools: { work }, deps: { hook: async () => gate.promise }, log });
     const run = app.run('work', '', { id: 'one' });
 
     await expect(app.run('work', '', { id: 'one' })).rejects.toThrow(BusyError);

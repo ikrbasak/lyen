@@ -1,13 +1,13 @@
-import type { Data } from '#src/app';
+import type { Data } from '#src/tool/tools';
 import { many } from '#src/run/many';
 import { details, root } from '#src/run/scope';
 import type { Run, Scope } from '#src/run/scope';
 import { exec } from '#src/tool/exec';
 import type { Bag, Unit } from '#src/tool/exec';
 import type { In, Out, Schema } from '#src/tool/schema';
-import type { Tool } from '#src/tool/tool';
+import type { AnyTool, Tool } from '#src/tool/tool';
 import type { Graph, GraphEdge, GraphNode } from '#src/workflow/draw';
-import type { AnyTool, WorkflowOptions } from '#src/workflow/workflow';
+import type { WorkflowOptions } from '#src/workflow/workflow';
 
 /** What the functions of a graph get. */
 export interface Place<TResults, TInput> {
@@ -131,7 +131,12 @@ export interface Nodes<TDeps, TKey extends keyof TDeps, TSchema extends Schema, 
  *
  * @example
  * ```ts
- * const report = graph({ id: "report", input: z.string() })
+ * const report = graph({
+ *   id: "report",
+ *   name: "Report",
+ *   description: "Counts the orders of a user",
+ *   input: z.string(),
+ * })
  *   .node("user", user, { with: ({ input }) => ({ id: input }) })
  *   .each("orders", order, { after: ["user"], with: ({ results }) => results.user.orders })
  *   .end(({ results }) => `${results.user.name}: ${results.orders.length} orders`);
@@ -210,6 +215,7 @@ async function visit(
 
 function chain(opts: WorkflowOptions<Schema>, nodes: readonly Node[], make: Make): Loose {
   const { approve = false, ...rest } = opts;
+  const parts = nodes.map(({ tool }) => tool);
   const place = new Map(nodes.map(({ name }, at) => [name, at]));
   const after = nodes.map((node) => (node.after ?? []).flatMap((name) => place.get(name) ?? []));
   function add(name: string, tool: Unit, more: LooseOptions, list: boolean): Loose {
@@ -218,7 +224,8 @@ function chain(opts: WorkflowOptions<Schema>, nodes: readonly Node[], make: Make
   const flow: Loose = {
     ...rest,
     approve: typeof approve === 'boolean' ? (): boolean => approve : approve,
-    needs: [...new Set(nodes.flatMap(({ tool }) => tool.needs))],
+    parts,
+    needs: [...new Set(parts.flatMap(({ needs }) => needs))],
     graph: draw(nodes),
     run: async ({ input, deps, scope = root() }) => {
       const run = details(scope);

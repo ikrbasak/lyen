@@ -1,7 +1,8 @@
 import type { Message } from '#src/agent/message';
 import { settle } from '#src/agent/setup';
 import type { Dynamic, Setup } from '#src/agent/setup';
-import type { Needs, Tools } from '#src/app';
+import type { Part } from '#src/tool/tool';
+import type { Needs, Tools } from '#src/tool/tools';
 import type { Bag, Unit } from '#src/tool/exec';
 import type { Schema } from '#src/tool/schema';
 
@@ -9,7 +10,9 @@ import type { Schema } from '#src/tool/schema';
  * Know-how that an agent loads only when it needs it. Create one with the
  * `skill` function of a kit.
  */
-export interface Skill<TDeps, TKey extends keyof TDeps> {
+export interface Skill<TDeps, TKey extends keyof TDeps> extends Part {
+  /** What people see. */
+  readonly name: string;
   /** Tells the model when to load the skill. It always sees this. */
   readonly description: string;
   /** What the model reads once it has loaded the skill. */
@@ -27,6 +30,10 @@ export type Taught<TSkills extends Skills<never>> = TSkills[keyof TSkills]['need
 
 /** What the `skill` function of a kit takes. */
 export interface SkillOptions<TDeps, TTools extends Tools<TDeps>, TKey extends keyof TDeps> {
+  /** Names it in errors. No two things in an app can share one. */
+  readonly id: string;
+  /** What people see. */
+  readonly name: string;
   /** Tells the model when to load the skill. It always sees this, so keep it short. */
   readonly description: string;
   /** What the model reads once it has loaded the skill. */
@@ -41,9 +48,10 @@ export function teach<TDeps, TTools extends Tools<TDeps>, TKey extends keyof TDe
   opts: SkillOptions<TDeps, TTools, TKey>,
 ): Skill<TDeps, TKey | Needs<TTools>>;
 export function teach(opts: SkillOptions<Bag, Tools<Bag>, string>): Skill<Bag, string> {
-  const { description, instructions, tools = {}, needs = [] } = opts;
-  const all = new Set([...needs, ...Object.values(tools).flatMap((tool) => tool.needs)]);
-  return { description, instructions, tools, needs: [...all] };
+  const { id, name, description, instructions, tools = {}, needs = [] } = opts;
+  const parts = Object.values(tools);
+  const all = new Set([...needs, ...parts.flatMap((tool) => tool.needs)]);
+  return { id, name, parts, description, instructions, tools, needs: [...all] };
 }
 
 /** The name of the tool that loads a skill. */
@@ -80,6 +88,7 @@ function names(skills: Skills<Bag>): Schema<{ name: string }> {
 /** The part of the loading tool that is the same for every run. */
 export interface Lesson {
   readonly id: string;
+  readonly name: string;
   readonly description: string;
   readonly input: Schema<{ name: string }>;
 }
@@ -87,7 +96,12 @@ export interface Lesson {
 export function lesson(skills: Skills<Bag>): Lesson {
   const list = Object.entries(skills).map(([name, { description }]) => `- ${name}: ${description}`);
   const head = 'Loads a skill: instructions, and often more tools. Load one before work it fits.';
-  return { id: loader, description: [head, ...list].join('\n'), input: names(skills) };
+  return {
+    id: loader,
+    name: 'Load a skill',
+    description: [head, ...list].join('\n'),
+    input: names(skills),
+  };
 }
 
 /**

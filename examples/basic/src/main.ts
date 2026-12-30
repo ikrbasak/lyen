@@ -1,8 +1,10 @@
 import { ValidationError } from '@lyen/core';
+import { pino } from 'pino';
 import { greet, start, user } from '#src/tools';
 
 // No tool needs `mail`, so `start` does not ask for it.
 const app = start({
+  log: pino({ level: 'warn' }),
   tools: { user, greet },
   deps: {
     db: new Map([['1', { name: 'Ada' }]]),

@@ -1,6 +1,7 @@
 import { describe, expectTypeOf, test } from 'vitest';
 import { z } from 'zod';
 import { createKit, mockModel } from '#src/index';
+import { log } from '#test/log';
 
 type Deps = {
   db: { find(id: string): Promise<{ name: string }> };
@@ -14,21 +15,32 @@ const { tool, agent, workflow, start } = createKit<Deps>();
 const input = z.object({ id: z.string() });
 const user = tool({
   id: 'user',
+  name: 'user',
+  description: 'user',
   input,
   needs: ['db'],
   run: async (ctx) => ctx.deps.db.find(ctx.input.id),
 });
 const send = tool({
   id: 'send',
+  name: 'send',
+  description: 'send',
   input: z.object({ name: z.string() }),
   needs: ['mail'],
   run: async ({ deps }) => deps.mail.send(),
 });
-const next = tool({ id: 'next', input: z.number(), needs: [], run: async (ctx) => ctx.input + 1 });
+const next = tool({
+  id: 'next',
+  name: 'next',
+  description: 'next',
+  input: z.number(),
+  needs: [],
+  run: async (ctx) => ctx.input + 1,
+});
 
 describe('workflow types', () => {
   test('data and needs flow from stage to stage', () => {
-    const flow = workflow({ id: 'flow', input })
+    const flow = workflow({ id: 'flow', name: 'flow', description: 'flow', input })
       .step(user)
       .step(send)
       .map(({ data, input: first }) => {
@@ -41,26 +53,31 @@ describe('workflow types', () => {
 
     expectTypeOf(flow.needs).toEqualTypeOf<readonly ('db' | 'mail')[]>();
 
-    const app = start({ tools: { flow }, deps: { db, mail } });
+    const app = start({ workflows: { flow }, deps: { db, mail }, log });
 
     expectTypeOf(app.run('flow', { id: '1' })).toEqualTypeOf<Promise<readonly number[]>>();
 
     // @ts-expect-error mail is missing
-    start({ tools: { flow }, deps: { db } });
+    start({ workflows: { flow }, deps: { db }, log });
   });
 
   test('a tool that cannot take the data fails', () => {
+    const flow = workflow({ id: 'flow', name: 'flow', description: 'flow', input });
+
     // @ts-expect-error send needs a name, and gets an id
-    expectTypeOf(workflow({ id: 'flow', input }).step(send)).toHaveProperty('graph');
+    expectTypeOf(flow.step(send)).toHaveProperty('graph');
     // @ts-expect-error next needs a number
-    expectTypeOf(workflow({ id: 'flow', input }).parallel({ next })).toHaveProperty('graph');
+    expectTypeOf(flow.parallel({ next })).toHaveProperty('graph');
     // @ts-expect-error the data is not a list
-    expectTypeOf(workflow({ id: 'flow', input }).each(user)).toHaveProperty('graph');
+    expectTypeOf(flow.each(user)).toHaveProperty('graph');
   });
 
   test('parallel returns results by key', () => {
-    const flow = workflow({ id: 'flow', input }).parallel({ user, again: user });
-    const app = start({ tools: { flow }, deps: { db } });
+    const flow = workflow({ id: 'flow', name: 'flow', description: 'flow', input }).parallel({
+      user,
+      again: user,
+    });
+    const app = start({ workflows: { flow }, deps: { db }, log });
 
     expectTypeOf(app.run('flow', { id: '' })).toEqualTypeOf<
       Promise<{ readonly user: { name: string }; readonly again: { name: string } }>
@@ -68,17 +85,25 @@ describe('workflow types', () => {
   });
 
   test('branch takes only its own keys, and returns any of the results', () => {
-    const count = tool({ id: 'count', input, needs: [], run: async () => 1 });
-    const flow = workflow({ id: 'flow', input }).branch(() => 'count', { count, user });
-    const app = start({ tools: { flow }, deps: { db } });
+    const count = tool({
+      id: 'count',
+      name: 'count',
+      description: 'count',
+      input,
+      needs: [],
+      run: async () => 1,
+    });
+    const first = workflow({ id: 'flow', name: 'flow', description: 'flow', input });
+    const flow = first.branch(() => 'count', { count, user });
+    const app = start({ workflows: { flow }, deps: { db }, log });
 
     expectTypeOf(app.run('flow', { id: '' })).toEqualTypeOf<Promise<number | { name: string }>>();
     // @ts-expect-error other is not one of the tools
-    expectTypeOf(workflow({ id: 'x', input }).branch(() => 'other', { user })).toBeObject();
+    expectTypeOf(first.branch(() => 'other', { user })).toBeObject();
   });
 
   test('ask types the answer', () => {
-    workflow({ id: 'flow', input })
+    workflow({ id: 'flow', name: 'flow', description: 'flow', input })
       .ask(({ data }) => data.id, z.boolean())
       .map(({ data }) => {
         expectTypeOf(data).toEqualTypeOf<{
@@ -91,11 +116,25 @@ describe('workflow types', () => {
   });
 
   test('an agent is a step, and a workflow is a tool of an agent', () => {
-    const chat = agent({ id: 'chat', model: mockModel([]), instructions: '', tools: { user } });
-    const flow = workflow({ id: 'flow', input: z.string() })
+    const chat = agent({
+      id: 'chat',
+      name: 'chat',
+      description: 'chat',
+      model: mockModel([]),
+      instructions: '',
+      tools: { user },
+    });
+    const flow = workflow({ id: 'flow', name: 'flow', description: 'flow', input: z.string() })
       .step(chat)
       .map(({ data }) => data.text);
-    const boss = agent({ id: 'boss', model: mockModel([]), instructions: '', tools: { flow } });
+    const boss = agent({
+      id: 'boss',
+      name: 'boss',
+      description: 'boss',
+      model: mockModel([]),
+      instructions: '',
+      tools: { flow },
+    });
 
     expectTypeOf(boss.needs).toEqualTypeOf<readonly 'db'[]>();
   });

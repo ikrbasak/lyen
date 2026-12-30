@@ -11,14 +11,16 @@ const versions = { typescript: '7.1.2', zod: '4.6.7' };
 
 const source = `
 import { createKit, ValidationError } from "@lyen/core";
-import type { App, Kit, Tool } from "@lyen/core";
+import type { App, Kit, Logger, Tool } from "@lyen/core";
 import { z } from "zod";
 
 type Deps = { db: { find(id: number): string }; redis: { get(key: string): string } };
+const skip = (): void => {};
+const log: Logger = { debug: skip, info: skip, warn: skip, error: skip, child: () => log };
 const kit: Kit<Deps> = createKit<Deps>();
 
 export const user = kit.tool({
-  id: "get-user",
+  id: "get-user", name: "Get user", description: "Get user",
   input: z.object({ id: z.string().transform(Number) }),
   needs: ["db"],
   run: async ({ input, deps }) => {
@@ -30,9 +32,10 @@ export const user = kit.tool({
 export const app: App<{ user: typeof user }> = kit.start({
   tools: { user },
   deps: { db: { find: (id) => \`user \${id}\` } },
+  log,
 });
 // @ts-expect-error db is missing
-kit.start({ tools: { user }, deps: {} });
+kit.start({ tools: { user }, deps: {}, log });
 export type Any = Tool<Deps, "db", typeof user.input, string>;
 
 const res: string = await app.run("user", { id: "7" });

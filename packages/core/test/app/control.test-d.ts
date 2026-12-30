@@ -1,19 +1,22 @@
 import { describe, expectTypeOf, test } from 'vitest';
 import { z } from 'zod';
 import { createKit } from '#src/index';
+import { log } from '#test/log';
 
 type Deps = { session: string };
 
 const { tool, start } = createKit<Deps>();
 const mine = tool({
   id: 'mine',
+  name: 'mine',
+  description: 'mine',
   input: z.string(),
   needs: ['session'],
   run: async () => 1,
 });
 
 describe('run control types', () => {
-  const app = start({ tools: { mine }, deps: {}, context: ['session'] });
+  const app = start({ tools: { mine }, context: ['session'], log });
 
   test('continue is typed like run', () => {
     expectTypeOf(app.continue('mine', 'id', { context: { session: '' } })).toEqualTypeOf<

@@ -10,7 +10,7 @@ export interface Entry {
  *
  * @example
  * ```ts
- * const app = start({ tools: { user }, deps: { db }, store: createStore() });
+ * const app = start({ tools: { user }, deps: { db }, store: createStore(), log });
  * ```
  */
 export interface Store {

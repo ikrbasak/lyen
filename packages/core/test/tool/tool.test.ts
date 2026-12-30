@@ -10,6 +10,8 @@ describe('tool', () => {
     const { tool } = createKit<Deps>();
     const user = tool({
       id: 'get-user',
+      name: 'get-user',
+      description: 'get-user',
       input: z.object({ id: z.string() }),
       needs: ['db'],
       run: async ({ input, deps }) => deps.db.find(input.id),

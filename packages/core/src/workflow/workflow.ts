@@ -1,17 +1,14 @@
-import type { Data, Needs, Tools } from '#src/app';
+import type { Data, Needs, Tools } from '#src/tool/tools';
 import { nest } from '#src/run/nest';
 import { root } from '#src/run/scope';
 import type { Run, Scope } from '#src/run/scope';
 import type { Bag, Unit } from '#src/tool/exec';
 import type { In, Out, Schema } from '#src/tool/schema';
-import type { Approve, Options, Tool } from '#src/tool/tool';
+import type { AnyTool, Approve, Options, Tool } from '#src/tool/tool';
 import { draw } from '#src/workflow/draw';
 import type { Graph } from '#src/workflow/draw';
 import { ask, branch, each, loop, map, parallel, sleep, step } from '#src/workflow/stage';
 import type { Point, Pure, Stage } from '#src/workflow/stage';
-
-/** Any tool of a kit. */
-export type AnyTool<TDeps> = Tools<TDeps>[string];
 
 /** Adds an error to a tool that cannot take the data that reaches it. */
 export type Fits<TData, TStep extends AnyTool<never>> = [TData] extends [In<TStep['input']>]
@@ -88,7 +85,12 @@ export interface Stages<TDeps, TKey extends keyof TDeps, TSchema extends Schema,
  *
  * @example
  * ```ts
- * const onboard = workflow({ id: "onboard", input: z.object({ id: z.string() }) })
+ * const onboard = workflow({
+ *   id: "onboard",
+ *   name: "Onboard",
+ *   description: "Welcomes a new user",
+ *   input: z.object({ id: z.string() }),
+ * })
  *   .step(user)
  *   .branch(({ data }) => (data.vip ? "call" : "mail"), { call, mail });
  * ```
@@ -154,10 +156,12 @@ function chain(opts: WorkflowOptions<Schema>, stages: readonly Stage[]): Loose {
     return chain(opts, [...stages, stage]);
   }
   const { approve = false, ...rest } = opts;
+  const parts = stages.flatMap((stage) => stage.parts);
   const flow: Loose = {
     ...rest,
     approve: typeof approve === 'boolean' ? (): boolean => approve : approve,
-    needs: [...new Set(stages.flatMap(({ needs }) => needs))],
+    parts,
+    needs: [...new Set(parts.flatMap(({ needs }) => needs))],
     graph: draw(stages),
     run: async ({ input, deps, scope = root() }) => play(stages, { input, deps, scope }),
     step: (tool) => add(step(tool)),

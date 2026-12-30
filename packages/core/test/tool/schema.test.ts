@@ -2,6 +2,7 @@ import { type } from 'arktype';
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { ValidationError, createKit } from '#src/index';
+import { log } from '#test/log';
 
 type Deps = { db: { find(id: number): string } };
 
@@ -15,11 +16,13 @@ describe('validation', () => {
     const find = vi.fn<Deps['db']['find']>((id) => `user ${id}`);
     const user = tool({
       id: 'get-user',
+      name: 'get-user',
+      description: 'get-user',
       input,
       needs: ['db'],
       run: async (ctx) => ctx.deps.db.find(ctx.input.id),
     });
-    const app = start({ tools: { user }, deps: { db: { find } } });
+    const app = start({ tools: { user }, deps: { db: { find } }, log });
 
     test('passes parsed input to run', async () => {
       await expect(app.run('user', { id: '7' })).resolves.toBe('user 7');

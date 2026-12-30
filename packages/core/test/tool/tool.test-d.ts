@@ -13,6 +13,8 @@ describe('tool types', () => {
   test("input is the schema's output type", () => {
     tool({
       id: 'get-user',
+      name: 'get-user',
+      description: 'get-user',
       input,
       needs: ['db'],
       run: async (ctx) => {
@@ -24,6 +26,8 @@ describe('tool types', () => {
   test('deps holds only the keys in needs', () => {
     tool({
       id: 'get-user',
+      name: 'get-user',
+      description: 'get-user',
       input,
       needs: ['db'],
       run: async ({ deps }) => {
@@ -38,6 +42,8 @@ describe('tool types', () => {
   test('deps holds every key in needs', () => {
     tool({
       id: 'get-user',
+      name: 'get-user',
+      description: 'get-user',
       input,
       needs: ['db', 'redis'],
       run: async ({ deps }) => {
@@ -49,6 +55,8 @@ describe('tool types', () => {
   test('empty needs gives empty deps', () => {
     tool({
       id: 'echo',
+      name: 'echo',
+      description: 'echo',
       input,
       needs: [],
       run: async ({ deps }) => {
@@ -63,6 +71,8 @@ describe('tool types', () => {
   test('an unknown key in needs fails', () => {
     const bad = tool({
       id: 'get-user',
+      name: 'get-user',
+      description: 'get-user',
       input,
       // @ts-expect-error mail is not a key of Deps
       needs: ['mail'],
@@ -75,6 +85,8 @@ describe('tool types', () => {
   test('input must be a Standard Schema', () => {
     const bad = tool({
       id: 'get-user',
+      name: 'get-user',
+      description: 'get-user',
       // @ts-expect-error a plain object is not a schema
       input: { id: 'string' },
       needs: [],
@@ -87,6 +99,8 @@ describe('tool types', () => {
   test('run is typed on the tool itself', () => {
     const user = tool({
       id: 'get-user',
+      name: 'get-user',
+      description: 'get-user',
       input,
       needs: ['db'],
       run: async ({ input: { id }, deps }) => deps.db.find(id),
@@ -101,5 +115,14 @@ describe('tool types', () => {
     void user.run({ input: { id: '1', limit: 1 }, deps: {} });
     // @ts-expect-error id must be a string
     void user.run({ input: { id: 1, limit: 1 }, deps: { db } });
+  });
+
+  test('a name and a description are required', () => {
+    const rest = { id: 'a', input, needs: [], run: async (): Promise<number> => 1 };
+
+    // @ts-expect-error name is missing
+    expectTypeOf(tool({ ...rest, description: '' })).toHaveProperty('run');
+    // @ts-expect-error description is missing
+    expectTypeOf(tool({ ...rest, name: '' })).toHaveProperty('run');
   });
 });

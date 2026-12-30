@@ -1,5 +1,5 @@
-import { createKit } from "@lyen/core";
-import { z } from "zod";
+import { createKit } from '@lyen/core';
+import { z } from 'zod';
 
 export type Deps = {
   db: Map<string, { name: string }>;
@@ -10,15 +10,15 @@ export type Deps = {
 export const { tool, start } = createKit<Deps>();
 
 export const user = tool({
-  id: "get-user",
+  id: 'get-user',
   input: z.object({ id: z.string() }),
-  needs: ["db"],
+  needs: ['db'],
   run: async ({ input, deps }) => deps.db.get(input.id),
 });
 
 export const greet = tool({
-  id: "greet",
+  id: 'greet',
   input: z.object({ name: z.string().trim().nonempty() }),
-  needs: ["clock"],
+  needs: ['clock'],
   run: async ({ input, deps }) => `Hello ${input.name}, it is ${deps.clock.now().toISOString()}`,
 });

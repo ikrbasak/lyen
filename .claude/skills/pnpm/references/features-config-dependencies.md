@@ -13,7 +13,7 @@ They live in `pnpm-workspace.yaml`; their integrity is recorded in a dedicated b
 
 ```yaml title="pnpm-workspace.yaml"
 configDependencies:
-  my-configs: "^1.0.0"
+  my-configs: '^1.0.0'
 ```
 
 Add one with the `--config` flag:
@@ -50,7 +50,7 @@ A config dependency named `pnpm-plugin-*`, `@*/pnpm-plugin-*`, or `@pnpm/plugin-
 Because config deps install before the pnpmfile loads, you can import from them:
 
 ```js title=".pnpmfile.mjs"
-import { readPackage } from "./node_modules/.pnpm-config/my-hooks/index.mjs";
+import { readPackage } from './node_modules/.pnpm-config/my-hooks/index.mjs';
 
 export const hooks = { readPackage };
 ```
@@ -63,7 +63,7 @@ A plugin can inject settings/catalog entries through the `updateConfig` hook:
 export const hooks = {
   updateConfig(config) {
     config.catalogs.default ??= {};
-    config.catalogs.default["is-odd"] = "1.0.0";
+    config.catalogs.default['is-odd'] = '1.0.0';
     return config;
   },
 };
@@ -81,9 +81,9 @@ Reference patches stored inside a config dependency:
 
 ```yaml title="pnpm-workspace.yaml"
 configDependencies:
-  my-patches: "1.0.0"
+  my-patches: '1.0.0'
 patchedDependencies:
-  react: "node_modules/.pnpm-config/my-patches/react.patch"
+  react: 'node_modules/.pnpm-config/my-patches/react.patch'
 ```
 
 ## Key Points

@@ -1,6 +1,6 @@
-import { describe, expectTypeOf, test } from "vitest";
-import { z } from "zod";
-import { createKit } from "#src/index";
+import { describe, expectTypeOf, test } from 'vitest';
+import { z } from 'zod';
+import { createKit } from '#src/index';
 
 type Db = { find(id: string): Promise<{ name: string }> };
 type Redis = { get(key: string): Promise<string | null> };
@@ -9,25 +9,25 @@ type Deps = { db: Db; redis: Redis };
 const { tool } = createKit<Deps>();
 const input = z.object({ id: z.string(), limit: z.string().transform(Number) });
 
-describe("tool types", () => {
+describe('tool types', () => {
   test("input is the schema's output type", () => {
     tool({
-      id: "get-user",
+      id: 'get-user',
       input,
-      needs: ["db"],
+      needs: ['db'],
       run: async (ctx) => {
         expectTypeOf(ctx.input).toEqualTypeOf<{ id: string; limit: number }>();
       },
     });
   });
 
-  test("deps holds only the keys in needs", () => {
+  test('deps holds only the keys in needs', () => {
     tool({
-      id: "get-user",
+      id: 'get-user',
       input,
-      needs: ["db"],
+      needs: ['db'],
       run: async ({ deps }) => {
-        expectTypeOf(deps).toEqualTypeOf<Pick<Deps, "db">>();
+        expectTypeOf(deps).toEqualTypeOf<Pick<Deps, 'db'>>();
 
         // @ts-expect-error redis is not in needs
         return deps.redis;
@@ -35,20 +35,20 @@ describe("tool types", () => {
     });
   });
 
-  test("deps holds every key in needs", () => {
+  test('deps holds every key in needs', () => {
     tool({
-      id: "get-user",
+      id: 'get-user',
       input,
-      needs: ["db", "redis"],
+      needs: ['db', 'redis'],
       run: async ({ deps }) => {
-        expectTypeOf(deps).toEqualTypeOf<Pick<Deps, "db" | "redis">>();
+        expectTypeOf(deps).toEqualTypeOf<Pick<Deps, 'db' | 'redis'>>();
       },
     });
   });
 
-  test("empty needs gives empty deps", () => {
+  test('empty needs gives empty deps', () => {
     tool({
-      id: "echo",
+      id: 'echo',
       input,
       needs: [],
       run: async ({ deps }) => {
@@ -60,45 +60,45 @@ describe("tool types", () => {
     });
   });
 
-  test("an unknown key in needs fails", () => {
+  test('an unknown key in needs fails', () => {
     const bad = tool({
-      id: "get-user",
+      id: 'get-user',
       input,
       // @ts-expect-error mail is not a key of Deps
-      needs: ["mail"],
-      run: async () => "ok",
+      needs: ['mail'],
+      run: async () => 'ok',
     });
 
     expectTypeOf(bad.id).toEqualTypeOf<string>();
   });
 
-  test("input must be a Standard Schema", () => {
+  test('input must be a Standard Schema', () => {
     const bad = tool({
-      id: "get-user",
+      id: 'get-user',
       // @ts-expect-error a plain object is not a schema
-      input: { id: "string" },
+      input: { id: 'string' },
       needs: [],
-      run: async () => "ok",
+      run: async () => 'ok',
     });
 
     expectTypeOf(bad.id).toEqualTypeOf<string>();
   });
 
-  test("run is typed on the tool itself", () => {
+  test('run is typed on the tool itself', () => {
     const user = tool({
-      id: "get-user",
+      id: 'get-user',
       input,
-      needs: ["db"],
+      needs: ['db'],
       run: async ({ input: { id }, deps }) => deps.db.find(id),
     });
     const db: Db = { find: async (id) => ({ name: id }) };
 
-    expectTypeOf(user.run({ input: { id: "1", limit: 1 }, deps: { db } })).toEqualTypeOf<
+    expectTypeOf(user.run({ input: { id: '1', limit: 1 }, deps: { db } })).toEqualTypeOf<
       Promise<{ name: string }>
     >();
 
     // @ts-expect-error db is needed
-    void user.run({ input: { id: "1", limit: 1 }, deps: {} });
+    void user.run({ input: { id: '1', limit: 1 }, deps: {} });
     // @ts-expect-error id must be a string
     void user.run({ input: { id: 1, limit: 1 }, deps: { db } });
   });

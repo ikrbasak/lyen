@@ -13,7 +13,7 @@ Define a catalog in `pnpm-workspace.yaml`:
 
 ```yaml
 packages:
-  - "packages/*"
+  - 'packages/*'
 
 catalog:
   react: ^18.2.0
@@ -47,7 +47,7 @@ Create multiple catalogs for different scenarios:
 
 ```yaml
 packages:
-  - "packages/*"
+  - 'packages/*'
 
 # Default catalog
 catalog:
@@ -65,7 +65,7 @@ catalogs:
 
   testing:
     vitest: ^1.0.0
-    "@testing-library/react": ^14.0.0
+    '@testing-library/react': ^14.0.0
 ```
 
 Reference named catalogs:
@@ -94,7 +94,7 @@ A catalog entry may hold a `workspace:` range (v12.2.0), so the version a worksp
 
 ```yaml title="pnpm-workspace.yaml"
 catalog:
-  "@example/utils": workspace:^
+  '@example/utils': workspace:^
   my-lib: link:./packages/my-lib # v12.6.0; path measured from pnpm-workspace.yaml
   my-tarball: file:./tarballs/foo.tgz
 ```
@@ -108,7 +108,7 @@ catalog:
   foo: ^1.0.0
 
 overrides:
-  foo: "catalog:" # or catalog:<name>
+  foo: 'catalog:' # or catalog:<name>
 ```
 
 ## Settings

@@ -23,19 +23,19 @@ Place at the workspace/project root. Even a single-package project uses this fil
 ```yaml title="pnpm-workspace.yaml"
 # Workspace packages (omit for a single-package repo)
 packages:
-  - "packages/*"
-  - "apps/*"
-  - "!**/test/**"
+  - 'packages/*'
+  - 'apps/*'
+  - '!**/test/**'
 
 # Common install settings (camelCase)
 nodeLinker: isolated # isolated (default) | hoisted | pnp
 autoInstallPeers: true
 strictPeerDependencies: false
-savePrefix: "^"
+savePrefix: '^'
 saveExact: false
 hoistPattern:
-  - "*eslint*"
-  - "*babel*"
+  - '*eslint*'
+  - '*babel*'
 publicHoistPattern: []
 shamefullyHoist: false
 dedupeDirectDeps: false
@@ -48,20 +48,20 @@ catalog:
 # Force dependency versions (root only)
 overrides:
   lodash: ^4.17.21
-  "foo@^1.0.0>bar": ^2.0.0
+  'foo@^1.0.0>bar': ^2.0.0
 
 # Extend/patch broken package manifests
 packageExtensions:
   react-redux:
     peerDependencies:
-      react-dom: "*"
+      react-dom: '*'
 
 # Peer dependency rules
 peerDependencyRules:
   ignoreMissing:
-    - "@babel/*"
+    - '@babel/*'
   allowedVersions:
-    react: "17 || 18"
+    react: '17 || 18'
 ```
 
 ## Global configuration (config.yaml)
@@ -83,13 +83,13 @@ The root `pnpm-workspace.yaml` can delegate settings to other YAML files and to 
 
 ```yaml title="pnpm-workspace.yaml"
 configDependencies:
-  "@acme/pnpm-policy": 3.1.0
+  '@acme/pnpm-policy': 3.1.0
 pnpmfile: [] # no pnpmfile: stop auto-picking up a new .pnpmfile.mjs
 include:
-  ./config/security.yaml: "*" # any setting no other source owns
+  ./config/security.yaml: '*' # any setting no other source owns
   ./config/catalog.yaml: [catalog] # list = permits AND reserves these settings
   ./patches/patches.yaml: [patchedDependencies]
-  "@acme/pnpm-policy": [minimumReleaseAge, trustPolicy] # config dep: list required
+  '@acme/pnpm-policy': [minimumReleaseAge, trustPolicy] # config dep: list required
 ```
 
 - Sources: local `./` or `../` `.yaml/.yml` files (must exist; no globs/absolute/URLs) or a name declared in `configDependencies`. Only the root file may define `include`; `include` cannot be delegated. Bad sources: `ERR_PNPM_INVALID_WORKSPACE_INCLUDE`.
@@ -111,7 +111,7 @@ packageConfigs:
   project-1:
     saveExact: true
   project-2:
-    savePrefix: "~"
+    savePrefix: '~'
   # Array form: pattern-matched rules
   # - match: ['project-1', 'project-2']
   #   modulesDir: node_modules
@@ -139,8 +139,8 @@ An alternative to many `//host/:_authToken=…` lines, keyed by registry URL. Ho
 ```yaml title="config.yaml (global only)"
 _auth:
   https://registry.npmjs.org:
-    "@": { authToken: npm-token } # @ = registry-wide/default
-    "@org": { authToken: org-token } # scope-bound on the same host
+    '@': { authToken: npm-token } # @ = registry-wide/default
+    '@org': { authToken: org-token } # scope-bound on the same host
 ```
 
 ```sh
@@ -152,7 +152,7 @@ Configure registries themselves (non-secret) in `pnpm-workspace.yaml`:
 ```yaml title="pnpm-workspace.yaml"
 registries:
   default: https://registry.npmjs.org/
-  "@my-org": https://private.example.com/
+  '@my-org': https://private.example.com/
 # Newer shape: keyed by URL, with scopes and a bare-specifier prefix (`pnpm add work:@corp/lib`)
 # registries:
 #   https://npm.work.example.com/:

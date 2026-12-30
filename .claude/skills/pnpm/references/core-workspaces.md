@@ -14,13 +14,13 @@ Create `pnpm-workspace.yaml` at the repository root:
 ```yaml
 packages:
   # Include all packages in packages/ directory
-  - "packages/*"
+  - 'packages/*'
   # Include all apps
-  - "apps/*"
+  - 'apps/*'
   # Include nested packages
-  - "tools/*/packages/*"
+  - 'tools/*/packages/*'
   # Exclude test directories
-  - "!**/test/**"
+  - '!**/test/**'
 ```
 
 ### Converting from `workspaces`
@@ -138,7 +138,7 @@ Configure in `pnpm-workspace.yaml` using **camelCase** keys (these settings no l
 
 ```yaml title="pnpm-workspace.yaml"
 packages:
-  - "packages/*"
+  - 'packages/*'
 
 # Link workspace packages automatically
 linkWorkspacePackages: true
@@ -170,9 +170,9 @@ ignoreWorkspaceCycles: false
 ```yaml title="pnpm-workspace.yaml"
 tasks:
   build:
-    dependsOn: ["^build"] # build each workspace dependency first
+    dependsOn: ['^build'] # build each workspace dependency first
   test:
-    dependsOn: ["build"]
+    dependsOn: ['build']
 ```
 
 ### Per-package configuration (packageConfigs)
@@ -184,7 +184,7 @@ packageConfigs:
   project-1:
     saveExact: true
   project-2:
-    savePrefix: "~"
+    savePrefix: '~'
 ```
 
 ## Versioning & releases

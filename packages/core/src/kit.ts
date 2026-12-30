@@ -1,7 +1,7 @@
-import type { StandardSchemaV1 } from "@standard-schema/spec";
-import { launch } from "#src/app";
-import type { App, Needs, Tools } from "#src/app";
-import type { Tool } from "#src/tool";
+import type { StandardSchemaV1 } from '@standard-schema/spec';
+import { launch } from '#src/app';
+import type { App, Needs, Tools } from '#src/app';
+import type { Tool } from '#src/tool';
 
 /**
  * The functions that share one set of dependency types. Returned by

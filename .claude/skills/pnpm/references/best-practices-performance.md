@@ -54,7 +54,7 @@ Build-script approval is a single `allowBuilds` map (replaces `onlyBuiltDependen
 ```yaml title="pnpm-workspace.yaml"
 allowBuilds:
   esbuild: true
-  "@swc/core": true
+  '@swc/core': true
   core-js: false # explicitly skip
 ```
 
@@ -74,7 +74,7 @@ This caches the results of postinstall scripts, speeding up subsequent installs.
 
 ```yaml title="pnpm-workspace.yaml"
 sideEffectsCache:
-  exclude: ["sharp@1.0.0 || 2.0.0", "@native/*"] # always built locally, never cached
+  exclude: ['sharp@1.0.0 || 2.0.0', '@native/*'] # always built locally, never cached
 ```
 
 Builds can also be shared across machines with `sideEffectsCache.remote` and the `remoteCache` setting (v12.12.0; a pnpr server or a Turborepo Remote Cache API server such as Vercel). Publishing and signing keys may only be set in global config or env.
@@ -238,7 +238,7 @@ optimisticRepeatInstall: true
 # Build approval (only what's necessary)
 allowBuilds:
   esbuild: true
-  "@swc/core": true
+  '@swc/core': true
 
 # Network
 fetchRetries: 3

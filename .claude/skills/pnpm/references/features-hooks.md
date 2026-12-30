@@ -39,17 +39,17 @@ Called for every package before resolution. Common uses:
 ```js title=".pnpmfile.mjs"
 function readPackage(pkg, context) {
   // Add a missing peer dependency
-  if (pkg.name === "some-broken-package") {
-    pkg.peerDependencies = { ...pkg.peerDependencies, react: "*" };
+  if (pkg.name === 'some-broken-package') {
+    pkg.peerDependencies = { ...pkg.peerDependencies, react: '*' };
   }
   // Pin a transitive version
-  if (pkg.dependencies?.lodash) pkg.dependencies.lodash = "^4.17.21";
+  if (pkg.dependencies?.lodash) pkg.dependencies.lodash = '^4.17.21';
   // Drop a problematic optional dep
   delete pkg.optionalDependencies?.fsevents;
   // Replace a deprecated dep
-  if (pkg.dependencies?.["old-pkg"]) {
-    pkg.dependencies["new-pkg"] = pkg.dependencies["old-pkg"];
-    delete pkg.dependencies["old-pkg"];
+  if (pkg.dependencies?.['old-pkg']) {
+    pkg.dependencies['new-pkg'] = pkg.dependencies['old-pkg'];
+    delete pkg.dependencies['old-pkg'];
   }
   return pkg;
 }
@@ -69,8 +69,8 @@ export const hooks = {
     return Object.assign(config, {
       enablePrePostScripts: false,
       optimisticRepeatInstall: true,
-      resolutionMode: "lowest-direct",
-      verifyDepsBeforeRun: "install",
+      resolutionMode: 'lowest-direct',
+      verifyDepsBeforeRun: 'install',
     });
   },
 };
@@ -81,7 +81,7 @@ export const hooks = {
 export const hooks = {
   updateConfig(config) {
     config.catalogs.default ??= {};
-    config.catalogs.default["is-odd"] = "1.0.0";
+    config.catalogs.default['is-odd'] = '1.0.0';
     return config;
   },
 };
@@ -102,7 +102,7 @@ export const hooks = {
   beforePacking(pkg, dir, context) {
     // dir: project being packed; context.log(msg) for debug log
     delete pkg.devDependencies;
-    pkg.main = "./dist/index.js";
+    pkg.main = './dist/index.js';
     return pkg;
   },
 };
@@ -115,8 +115,8 @@ Only in-place changes to `options.wantedLockfile`/`currentLockfile` count; the r
 ```js title=".pnpmfile.mjs"
 export const hooks = {
   preResolution({ wantedLockfile }, logger) {
-    delete wantedLockfile.importers?.["."]; // re-resolve root deps
-    logger.info("Dropped locked root dependencies");
+    delete wantedLockfile.importers?.['.']; // re-resolve root deps
+    logger.info('Dropped locked root dependencies');
   },
 };
 ```
@@ -138,7 +138,7 @@ Custom predicates used via `--find-by`:
 
 ```js title=".pnpmfile.mjs"
 export const finders = {
-  react17: (ctx) => ctx.readManifest().peerDependencies?.react === "^17.0.0",
+  react17: (ctx) => ctx.readManifest().peerDependencies?.react === '^17.0.0',
 };
 ```
 
@@ -153,14 +153,14 @@ Register top-level `resolvers`/`fetchers` to support new package schemes (e.g. `
 
 ```js title=".pnpmfile.cjs"
 const resolver = {
-  canResolve: (dep) => dep.alias.startsWith("@company/"),
+  canResolve: (dep) => dep.alias.startsWith('@company/'),
   resolve: async (dep) => ({
     id: `${dep.alias}@${dep.bareSpecifier}`,
-    resolution: { type: "custom:cdn", cdnUrl: "..." },
+    resolution: { type: 'custom:cdn', cdnUrl: '...' },
   }),
 };
 const fetcher = {
-  canFetch: (id, res) => res.type === "custom:cdn",
+  canFetch: (id, res) => res.type === 'custom:cdn',
   fetch: (cafs, res, opts, fetchers) =>
     fetchers.remoteTarball(cafs, { tarball: res.cdnUrl, integrity: res.integrity }, opts),
 };
@@ -187,7 +187,7 @@ fetch: (cafs, resolution) => ({
 
 ```yaml title="pnpm-workspace.yaml"
 ignorePnpmfile: false # ignore the pnpmfile entirely
-pnpmfile: [".pnpmfile.mjs"] # local pnpmfile location(s); default falls back to .pnpmfile.cjs if no .mjs
+pnpmfile: ['.pnpmfile.mjs'] # local pnpmfile location(s); default falls back to .pnpmfile.cjs if no .mjs
 globalPnpmfile: ~/.pnpm/global_pnpmfile.mjs
 ```
 

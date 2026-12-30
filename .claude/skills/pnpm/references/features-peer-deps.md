@@ -55,20 +55,20 @@ addMissingPeerTypes: false # v12.12+: every peer `foo` also gets optional peer `
 
 ```yaml title="pnpm-workspace.yaml"
 overrides:
-  "react:peer": "-" # remove the peer declaration (and its peerDependenciesMeta)
-  "button@2>react:peer": "16 || 17" # widen the declared peer range
-  "@babel/*:peer": "*"
+  'react:peer': '-' # remove the peer declaration (and its peerDependenciesMeta)
+  'button@2>react:peer': '16 || 17' # widen the declared peer range
+  '@babel/*:peer': '*'
 ```
 
 ```yaml title="pnpm-workspace.yaml"
 peerDependencyRules:
   ignoreMissing:
-    - "@babel/*"
+    - '@babel/*'
     - eslint
   allowedVersions:
-    react: "17 || 18"
+    react: '17 || 18'
   allowAny:
-    - "@types/*"
+    - '@types/*'
 ```
 
 ### ignoreMissing
@@ -78,7 +78,7 @@ Suppress warnings for missing peer dependencies. Patterns: exact name (`react`),
 ```yaml title="pnpm-workspace.yaml"
 peerDependencyRules:
   ignoreMissing:
-    - "@babel/*"
+    - '@babel/*'
     - eslint
     - webpack
 ```
@@ -90,8 +90,8 @@ Allow specific versions that would otherwise warn. Target a specific parent with
 ```yaml title="pnpm-workspace.yaml"
 peerDependencyRules:
   allowedVersions:
-    react: "17"
-    "button@2>react": "17" # only when react is a peer of button@2
+    react: '17'
+    'button@2>react': '17' # only when react is a peer of button@2
 ```
 
 ### allowAny
@@ -101,7 +101,7 @@ Resolve matching peers from any version, ignoring the declared range. Name or gl
 ```yaml title="pnpm-workspace.yaml"
 peerDependencyRules:
   allowAny:
-    - "@types/*"
+    - '@types/*'
     - eslint
 ```
 
@@ -113,7 +113,7 @@ Declaratively add a missing peer dependency without JS:
 packageExtensions:
   problematic-package:
     peerDependencies:
-      react: "*"
+      react: '*'
 ```
 
 For conditional logic, use a `readPackage` hook in `.pnpmfile.mjs` instead.
@@ -177,7 +177,7 @@ catalog:
 peerDependencyRules:
   ignoreMissing:
     - eslint
-    - "@typescript-eslint/parser"
+    - '@typescript-eslint/parser'
 ```
 
 ### Allow Multiple Major Versions
@@ -185,8 +185,8 @@ peerDependencyRules:
 ```yaml title="pnpm-workspace.yaml"
 peerDependencyRules:
   allowedVersions:
-    webpack: "4 || 5"
-    postcss: "7 || 8"
+    webpack: '4 || 5'
+    postcss: '7 || 8'
 ```
 
 ## Debugging Peer Dependencies

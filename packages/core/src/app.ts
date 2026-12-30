@@ -1,6 +1,6 @@
-import type { StandardSchemaV1 } from "@standard-schema/spec";
-import { ValidationError } from "#src/error";
-import type { Tool } from "#src/tool";
+import type { StandardSchemaV1 } from '@standard-schema/spec';
+import { ValidationError } from '#src/error';
+import type { Tool } from '#src/tool';
 
 /** Tools by the key they are registered under. */
 export type Tools<TDeps> = Readonly<
@@ -8,7 +8,7 @@ export type Tools<TDeps> = Readonly<
 >;
 
 /** The union of the dependency keys that a set of tools needs. */
-export type Needs<TTools extends Tools<never>> = TTools[keyof TTools]["needs"][number];
+export type Needs<TTools extends Tools<never>> = TTools[keyof TTools]['needs'][number];
 
 /**
  * A set of tools with their dependencies filled in. Returned by the `start`
@@ -34,8 +34,8 @@ export interface App<TTools extends Tools<never>> {
    */
   run: <TName extends keyof TTools>(
     name: TName,
-    input: StandardSchemaV1.InferInput<TTools[TName]["input"]>,
-  ) => ReturnType<TTools[TName]["run"]>;
+    input: StandardSchemaV1.InferInput<TTools[TName]['input']>,
+  ) => ReturnType<TTools[TName]['run']>;
 }
 
 type Bag = Readonly<Record<string, unknown>>;
@@ -55,7 +55,7 @@ export function launch({ tools, deps }: { tools: Tools<Bag>; deps: Bag }): {
       if (!tool) {
         throw new Error(`Unknown tool: ${name}`);
       }
-      const res = await tool.input["~standard"].validate(input);
+      const res = await tool.input['~standard'].validate(input);
       if (res.issues) {
         throw new ValidationError(tool.id, res.issues);
       }

@@ -1,4 +1,4 @@
-import type { StandardSchemaV1 } from "@standard-schema/spec";
+import type { StandardSchemaV1 } from '@standard-schema/spec';
 
 /**
  * A unit of work that declares the dependencies it needs. Create one with the

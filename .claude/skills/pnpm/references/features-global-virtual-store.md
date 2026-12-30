@@ -48,7 +48,7 @@ git worktree add ./fix-api fix/api-error
 
 ```yaml title="pnpm-workspace.yaml"
 packages:
-  - "packages/*"
+  - 'packages/*'
 virtualStoreType: global
 ```
 

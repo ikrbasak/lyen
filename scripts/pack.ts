@@ -1,13 +1,13 @@
 // Installs the packed @lyen/core in a project outside the workspace, then
 // typechecks and runs it with the official compiler, as a user of it would.
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 
-const root = path.join(import.meta.dirname, "..");
-const dir = mkdtempSync(path.join(tmpdir(), "lyen-pack-"));
-const versions = { typescript: "7.1.2", zod: "4.6.7" };
+const root = path.join(import.meta.dirname, '..');
+const dir = mkdtempSync(path.join(tmpdir(), 'lyen-pack-'));
+const versions = { typescript: '7.1.2', zod: '4.6.7' };
 
 const source = `
 import { createKit, ValidationError } from "@lyen/core";
@@ -43,26 +43,26 @@ if (!(err instanceof ValidationError)) throw new Error("Expected a ValidationErr
 `;
 
 function run(cmd: string, args: string[], cwd: string): void {
-  console.log(`$ ${cmd} ${args.join(" ")}`);
-  execFileSync(cmd, args, { cwd, stdio: "inherit" });
+  console.log(`$ ${cmd} ${args.join(' ')}`);
+  execFileSync(cmd, args, { cwd, stdio: 'inherit' });
 }
 
 try {
-  run("pnpm", ["--filter", "@lyen/core", "pack", "--out", path.join(dir, "core.tgz")], root);
-  const deps = { "@lyen/core": "file:./core.tgz", ...versions };
+  run('pnpm', ['--filter', '@lyen/core', 'pack', '--out', path.join(dir, 'core.tgz')], root);
+  const deps = { '@lyen/core': 'file:./core.tgz', ...versions };
   writeFileSync(
-    path.join(dir, "package.json"),
-    JSON.stringify({ name: "consumer", private: true, type: "module", dependencies: deps }),
+    path.join(dir, 'package.json'),
+    JSON.stringify({ name: 'consumer', private: true, type: 'module', dependencies: deps }),
   );
-  writeFileSync(path.join(dir, "main.ts"), source);
-  run("npm", ["install", "--no-audit", "--no-fund"], dir);
+  writeFileSync(path.join(dir, 'main.ts'), source);
+  run('npm', ['install', '--no-audit', '--no-fund'], dir);
 
-  const flags = ["--strict", "--target", "esnext", "--skipLibCheck", "false", "--types", ""];
-  const tsc = ["tsc", ...flags, "main.ts"];
-  run("npx", [...tsc, "--noEmit", "--module", "preserve", "--moduleResolution", "bundler"], dir);
-  run("npx", [...tsc, "--declaration", "--module", "nodenext"], dir);
-  run("node", ["main.js"], dir);
-  console.log("The packed tarball is valid.");
+  const flags = ['--strict', '--target', 'esnext', '--skipLibCheck', 'false', '--types', ''];
+  const tsc = ['tsc', ...flags, 'main.ts'];
+  run('npx', [...tsc, '--noEmit', '--module', 'preserve', '--moduleResolution', 'bundler'], dir);
+  run('npx', [...tsc, '--declaration', '--module', 'nodenext'], dir);
+  run('node', ['main.js'], dir);
+  console.log('The packed tarball is valid.');
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

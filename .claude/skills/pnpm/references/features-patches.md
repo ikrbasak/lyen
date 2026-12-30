@@ -121,7 +121,7 @@ Patches are shared across the whole workspace from the root `pnpm-workspace.yaml
 patchedDependencies:
   express@4.18.2: patches/express@4.18.2.patch
   lodash@4.17.21: patches/lodash@4.17.21.patch
-  "@types/node@20.10.0": patches/@types__node@20.10.0.patch
+  '@types/node@20.10.0': patches/@types__node@20.10.0.patch
 ```
 
 A version-less key (`express:`) patches every installed version. All workspace packages using a matching version get the patch.
@@ -132,7 +132,7 @@ Patch files can live inside a shared config dependency and be referenced by path
 
 ```yaml title="pnpm-workspace.yaml"
 configDependencies:
-  my-patches: "1.0.0"
+  my-patches: '1.0.0'
 patchedDependencies:
   react: node_modules/.pnpm-config/my-patches/react.patch
 ```

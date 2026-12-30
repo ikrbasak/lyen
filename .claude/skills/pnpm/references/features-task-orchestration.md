@@ -33,7 +33,7 @@ tasks:
 tasks:
   build:
     concurrency: 2 # max 2 instances of build across projects
-    dependsOn: ["^build"]
+    dependsOn: ['^build']
 ```
 
 Separate from `--workspace-concurrency`; a task waiting for its slot doesn't occupy a workspace slot.
@@ -107,8 +107,8 @@ Runs a named set of tasks the way a CI job would: frozen install, then the affec
 
 ```yaml title="pnpm-workspace.yaml"
 tasks:
-  build: { dependsOn: ["^build"], outputs: ["dist/**"], inputs: ["src/**"], env: ["NODE_ENV"] }
-  test: { dependsOn: ["build"], outputs: [] }
+  build: { dependsOn: ['^build'], outputs: ['dist/**'], inputs: ['src/**'], env: ['NODE_ENV'] }
+  test: { dependsOn: ['build'], outputs: [] }
   lint: { outputs: [] }
 pipelines:
   default: [build, test, lint]

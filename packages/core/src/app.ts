@@ -187,10 +187,10 @@ export function launch<
     Checked<TTools, TAgents, TFlows>,
 ): App<NoInfer<Merge<TTools, TAgents, TFlows>>, Pick<TDeps, TLate>>;
 export function launch(opts: LooseStart): Control {
-  const { deps = {}, store = createStore(), cache = createCache(), log, trace } = opts;
+  const { deps = {}, store = createStore(), cache = createCache(), events, log, trace } = opts;
   const tools = register(opts);
   const base = { store, cache, trace, log };
-  const active = tracker(store, async ({ name, input, context }, scope) =>
+  const active = tracker({ store, events, log }, async ({ name, input, context }, scope) =>
     exec({
       name,
       tool: find(tools, name),
@@ -214,7 +214,7 @@ export function launch(opts: LooseStart): Control {
     run: async (name, input, { context, ...rest } = {}) =>
       go({ name, input, context }, root({ ...base, ...rest })),
     stream: (name, input, { context, ...rest } = {}) => {
-      const { events, push, close } = feed();
+      const { events: heard, push, close } = feed();
       const scope = root({ ...base, ...rest, emit: push });
       const result = pipe(go({ name, input, context }, scope), close);
       // A caller may only read the events, so an unread failure is not a crash.
@@ -222,8 +222,8 @@ export function launch(opts: LooseStart): Control {
       return {
         id: scope.id,
         result,
-        text: () => texts(events),
-        [Symbol.asyncIterator]: () => events[Symbol.asyncIterator](),
+        text: () => texts(heard),
+        [Symbol.asyncIterator]: () => heard[Symbol.asyncIterator](),
       };
     },
     resume: async (name, id, answer, more) => again({ name, id, answer: { value: answer } }, more),

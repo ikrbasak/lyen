@@ -53,6 +53,8 @@ export { createKit } from '#src/kit';
 export type { Kit } from '#src/kit';
 export { createCache } from '#src/service/cache';
 export type { Cache, CacheOptions } from '#src/service/cache';
+export { createEvents } from '#src/service/events';
+export type { Events } from '#src/service/events';
 export type { Logger, Write } from '#src/service/log';
 export type { Context, Event, Run, Scope } from '#src/run/scope';
 export { createStore } from '#src/service/store';

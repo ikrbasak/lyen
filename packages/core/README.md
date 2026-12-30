@@ -67,6 +67,17 @@ A tool pauses with `ask`, or before it starts with `approve`. The run then rejec
 
 Progress is kept in memory unless you pass a `store`. A tool call that a crash cut off runs again, so wrap work that must not repeat in `step`.
 
+## Services
+
+Each has a version in memory, and any backend that fits the type can take its place.
+
+| Option   | For                                                     | In memory        |
+| -------- | ------------------------------------------------------- | ---------------- |
+| `store`  | Paused runs, conversations and queued work              | `createStore()`  |
+| `cache`  | Results of tools with a `cache`                         | `createCache()`  |
+| `events` | `stop` and `nudge` for runs that are in other processes | `createEvents()` |
+| `log`    | Your Pino logger, required                              |                  |
+
 ## Test without a provider
 
 ```ts

@@ -8,7 +8,10 @@ import {
 } from '#src/run/error';
 import { records, series } from '#src/run/record';
 import type { Records, RunInfo, Saved, Status } from '#src/run/record';
+import { listen, reach } from '#src/run/remote';
 import type { Scope } from '#src/run/scope';
+import type { Events } from '#src/service/events';
+import type { Logger } from '#src/service/log';
 import type { Store } from '#src/service/store';
 import type { Bag } from '#src/tool/exec';
 
@@ -22,8 +25,8 @@ import type { Bag } from '#src/tool/exec';
  */
 export type Control = {
   /**
-   * Stops a run that is active in this process, and resolves once it has ended
-   * and its progress is saved. The run rejects with a {@link StoppedError}.
+   * Stops an active run, and resolves once it has ended and its progress is
+   * saved. Reaches other processes when the app has `events`. The run rejects with a {@link StoppedError}.
    * Rejects with a {@link NotFoundError} if the run is not active.
    *
    * @example
@@ -141,7 +144,38 @@ function entry(
   return res;
 }
 
-export function tracker(store: Store, work: Work): Tracker {
+async function halt(id: string, { stop, ended }: Live): Promise<void> {
+  stop.abort(new StoppedError(id));
+  await ended;
+}
+
+type Shared = {
+  readonly store: Store;
+  readonly events: Events | undefined;
+  readonly log: Logger;
+};
+
+// Runs beside the run itself, so slow or failing events do not hold it up.
+async function open({ events, log }: Shared, id: string, self: Live): Promise<void> {
+  if (!events) {
+    return;
+  }
+  try {
+    const close = await listen(events, id, {
+      stop: async () => halt(id, self),
+      nudge: (message) => {
+        self.inbox.push(message);
+      },
+    });
+    await self.ended;
+    await close();
+  } catch (error) {
+    log.warn({ run: id, err: error }, 'Events failed');
+  }
+}
+
+export function tracker(shared: Shared, work: Work): Tracker {
+  const { store, events } = shared;
   const saved = records(store);
   const live = new Map<string, Live>();
 
@@ -174,6 +208,7 @@ export function tracker(store: Store, work: Work): Tracker {
       const inbox = [...(call.old?.inbox ?? [])];
       const self: Live = { stop: new AbortController(), inbox, ended };
       live.set(id, self);
+      void open(shared, id, self);
       try {
         return await track(call, scope, self);
       } finally {
@@ -191,11 +226,11 @@ export function tracker(store: Store, work: Work): Tracker {
     },
     stop: async (id) => {
       const self = live.get(id);
-      if (!self) {
+      if (self) {
+        await halt(id, self);
+      } else if (!events || !(await reach(events, id, { type: 'stop' }))) {
         throw new NotFoundError('run', id);
       }
-      self.stop.abort(new StoppedError(id));
-      await self.ended;
     },
     nudge: async (id, text) => {
       const message: Message = typeof text === 'string' ? { role: 'user', content: text } : text;
@@ -205,10 +240,10 @@ export function tracker(store: Store, work: Work): Tracker {
         return;
       }
       const old = await saved.read(id);
-      if (!old) {
-        throw new NotFoundError('run', id);
+      const idle = !events || (old !== undefined && old.status !== 'running');
+      if (idle || !(await reach(events, id, { type: 'nudge', message }))) {
+        await saved.note(id, message);
       }
-      await saved.write({ ...old, inbox: [...old.inbox, message] });
     },
     runs: async () => saved.list(),
     drop: async (id) => {

@@ -1,4 +1,5 @@
 import type { Message } from '#src/agent/message';
+import { NotFoundError } from '#src/run/error';
 import type { Store } from '#src/service/store';
 
 /**
@@ -42,6 +43,8 @@ function issaved(value: unknown): value is Saved {
 export type Records = {
   read(id: string): Promise<Saved | undefined>;
   write(run: Saved): Promise<void>;
+  /** Leaves a message for when the run goes on. */
+  note(id: string, message: Message): Promise<void>;
   drop(id: string): Promise<void>;
   list(): Promise<readonly RunInfo[]>;
 };
@@ -53,6 +56,13 @@ export function records(store: Store): Records {
       return issaved(value) ? value : undefined;
     },
     write: async (run) => store.set(prefix + run.id, run),
+    note: async (id, message) => {
+      const old = await res.read(id);
+      if (!old) {
+        throw new NotFoundError('run', id);
+      }
+      await res.write({ ...old, inbox: [...old.inbox, message] });
+    },
     drop: async (id) => store.delete(prefix + id),
     list: async () => {
       const entries = await store.list(prefix);

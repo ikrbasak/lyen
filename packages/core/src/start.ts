@@ -1,6 +1,7 @@
 import type { Agent } from '#src/agent/options';
 import type { Tools } from '#src/tool/tools';
 import type { Cache } from '#src/service/cache';
+import type { Events } from '#src/service/events';
 import type { Logger } from '#src/service/log';
 import type { Store } from '#src/service/store';
 import type { Tracer } from '#src/service/trace';
@@ -12,6 +13,8 @@ export type Services = {
   readonly store?: Store;
   /** Where tools with `cache` keep their results. In memory by default. */
   readonly cache?: Cache;
+  /** Lets `stop` and `nudge` reach runs in other processes. Off by default. */
+  readonly events?: Events;
   /** Your Pino logger. For no output, pass `pino({ enabled: false })`. */
   readonly log: Logger;
   /** Off by default. */

@@ -14,6 +14,7 @@ First release: tools, agents and workflows that declare the clients they need, a
 - **Per-run context.** List a dependency such as the signed-in user in `context`, and each run that needs it must pass it. Instructions, model choice, approval and every tool see the input, the dependencies and the run's id and path.
 - **People in the loop.** `ask` pauses a run until someone answers, and `approve` asks before a tool runs, always or depending on the input. `app.resume` continues the run, even in another process that shares the store.
 - **Control over running work.** `app.nudge` sends a message to an agent while it works, `app.stop` ends a run and keeps its progress, and `app.continue` goes on after a stop, a failure, a limit or a crash without repeating what finished.
+- **Several processes.** With `events`, `app.stop` and `app.nudge` reach a run wherever it is active. `createStore`, `createCache` and `createEvents` live in memory, and any backend can take their place.
 - **Reliable runs.** Retries that repeat only what failed, timeouts, cancellation, and `step`, which never repeats finished work after a pause.
 - **Cached results.** Give a tool `cache: { ttl, key }` and it reuses results for a while. The `key` is required, so one user never sees what was fetched for another by accident.
 - **One clear start.** `start` takes `agents`, `workflows`, `tools`, `deps` and your own Pino logger as `log`, and every line carries the tool and the run. Names and ids are unique, and `name` and `description` tell people what a thing is.

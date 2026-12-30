@@ -16,6 +16,7 @@ catalog:
   tsrs: 7.1.0
   turbo: 2.11.18
   typescript: npm:tsrs@7.1.0
+  valibot: 1.6.0
   vitest: 5.1.2
   zod: 4.6.7
 

@@ -66,4 +66,13 @@ How this file works: each target gets a goal, a proof, a result and the decision
   - The compiler cannot link a tool looked up by key to its own types. `launch` therefore has a precise public overload over a plain body, instead of casts. The type tests cover the public signature.
   - Added on request: one root `describe` per test file and absolute imports only (`#src/*`, a native `imports` entry in `package.json`). Oxlint enforces both.
 
-Next: target 7, the validation error.
+## Target 7: validation error and Standard Schema
+
+- **Goal:** invalid input rejects with a typed error that carries the schema issues, for any Standard Schema validator.
+- **Proof:** one test body runs with both a Zod and a Valibot schema: valid input is parsed, invalid input throws `ValidationError` and does not call `run`.
+- **Result:** done. Tests were seen failing before the implementation. Core imports neither library; both are dev dependencies.
+- **Decisions:**
+  - `ValidationError` has `tool` (the tool's id) and `issues`, and its message lists every issue.
+  - Catalog versions are `^` ranges on request; `pnpm-lock.yaml` pins what is installed. `tsrs` and `typescript` stay exact, because both must be the same version.
+
+Next: target 8, the example and the tarball check.

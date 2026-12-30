@@ -1,4 +1,5 @@
 import type { StandardSchemaV1 } from "@standard-schema/spec";
+import { ValidationError } from "#src/error";
 import type { Tool } from "#src/tool";
 
 /** Tools by the key they are registered under. */
@@ -22,8 +23,9 @@ export type Needs<TTools extends Tools<never>> = TTools[keyof TTools]["needs"][n
 export interface App<TTools extends Tools<never>> {
   /**
    * Runs the tool registered under `name`. Validates `input` first, then passes
-   * the tool only the dependencies it declared. Rejects if `input` is invalid,
-   * or with whatever the tool throws.
+   * the tool only the dependencies it declared. Rejects with a
+   * {@link ValidationError} if `input` is invalid, or with whatever the tool
+   * throws.
    *
    * @example
    * ```ts
@@ -52,7 +54,7 @@ export function launch({ tools, deps }: { tools: Tools<Bag>; deps: Bag }): {
       const tool = tools[name];
       if (!tool) throw new Error(`Unknown tool: ${name}`);
       const res = await tool.input["~standard"].validate(input);
-      if (res.issues) throw new Error("Invalid input");
+      if (res.issues) throw new ValidationError(tool.id, res.issues);
       const own = Object.fromEntries(tool.needs.map((key) => [key, deps[key]]));
       return tool.run({ input: res.value, deps: own });
     },

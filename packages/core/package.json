@@ -37,6 +37,7 @@
     "tsdown": "catalog:",
     "tsrs": "catalog:",
     "typescript": "catalog:",
+    "valibot": "catalog:",
     "vitest": "catalog:",
     "zod": "catalog:"
   },

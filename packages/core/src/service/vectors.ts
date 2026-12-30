@@ -1,25 +1,25 @@
 /** A stored vector with what it stands for. */
-export interface Vector {
+export type Vector = {
   readonly id: string;
   readonly vector: readonly number[];
   /** Plain values to filter by, and to get back with a match. */
   readonly data: Readonly<Record<string, string | number | boolean>>;
-}
+};
 
 /** A vector that is close to the one asked for. */
-export interface Match extends Omit<Vector, 'vector'> {
+export type Match = {
   /** How close it is: 1 is the same direction, and 0 has nothing in common. */
   readonly score: number;
-}
+} & Omit<Vector, 'vector'>;
 
 /** What to look for in {@link Vectors}. */
-export interface VectorQuery {
+export type VectorQuery = {
   readonly vector: readonly number[];
   /** The most matches to return. */
   readonly top: number;
   /** Only vectors whose data has all of these values. */
   readonly where?: Vector['data'];
-}
+};
 
 /**
  * Finds things by meaning. An adapter package provides one for a real database.
@@ -30,21 +30,21 @@ export interface VectorQuery {
  * const memory = createMemory({ store, recall: { embedder, vectors: createVectors() } });
  * ```
  */
-export interface Vectors {
+export type Vectors = {
   /** Adds vectors, replacing those with the same id. */
   set(items: readonly Vector[]): Promise<void>;
   /** Returns the closest vectors, the closest first. */
   find(query: VectorQuery): Promise<readonly Match[]>;
   /** Removes every vector whose data has all of these values. */
   delete(where: Vector['data']): Promise<void>;
-}
+};
 
 /** Turns texts into vectors. An adapter package provides one for a real model. */
-export interface Embedder {
+export type Embedder = {
   readonly id: string;
   /** Returns one vector per text, in the same order. */
   embed(texts: readonly string[], signal: AbortSignal): Promise<readonly (readonly number[])[]>;
-}
+};
 
 function fits(data: Vector['data'], where: Vector['data']): boolean {
   return Object.entries(where).every(([key, value]) => data[key] === value);

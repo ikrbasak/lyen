@@ -18,14 +18,14 @@ export type Agent<TDeps, TKey extends keyof TDeps, TData> = Tool<
 >;
 
 /** What the `agent` function of a kit takes. */
-export interface AgentOptions<
+export type AgentOptions<
   TDeps,
   TTools extends Tools<TDeps>,
   TKey extends keyof TDeps,
   TOutput extends Schema,
   TSkills extends Skills<TDeps> = Record<never, never>,
   TGuards extends Guards<TDeps> = readonly never[],
-> extends Options {
+> = {
   /** The model. With a list, the next one is used when one fails before it answers. */
   readonly model: Dynamic<Pick<TDeps, TKey>, Model | readonly Model[]>;
   /** What the agent is and how it should behave. */
@@ -55,4 +55,4 @@ export interface AgentOptions<
   readonly plan?: (at: Progress & Setup<Pick<TDeps, TKey>>) => Plan | Promise<Plan>;
   /** Asks a person before a run: always, or when the function returns true. */
   readonly approve?: Dynamic<Pick<TDeps, TKey>, boolean>;
-}
+} & Options;

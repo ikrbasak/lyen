@@ -3,7 +3,7 @@ import { context, root } from '#src/run/scope';
 import type { Context, Run, Scope } from '#src/run/scope';
 
 /** The settings that every kind of tool shares. */
-export interface Options {
+export type Options = {
   /** Names it in logs, traces and errors. No two things in an app can share one. */
   readonly id: string;
   /** What people see, for example in an approval or a drawing. */
@@ -18,13 +18,13 @@ export interface Options {
   readonly retry?: { readonly max: number; readonly delay?: number };
   /** Milliseconds after which a run is aborted and rejects. */
   readonly timeout?: number;
-}
+};
 
 /** Something with an id, and what it is made of. */
-export interface Part {
+export type Part = {
   readonly id: string;
   readonly parts?: readonly Part[];
-}
+};
 
 /**
  * A unit of work that declares the dependencies it needs. Create one with the
@@ -39,12 +39,7 @@ export interface Part {
  * const data = await user.run({ input: { id: "1" }, deps: { db: fake } });
  * ```
  */
-export interface Tool<
-  TDeps,
-  TKey extends keyof TDeps,
-  TSchema extends Schema,
-  TData,
-> extends Options {
+export type Tool<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TData> = {
   readonly input: TSchema;
   readonly needs: readonly TKey[];
   /** The tools and skills it is made of. */
@@ -59,10 +54,25 @@ export interface Tool<
   /** Turns the result into what a model sees. Without it, the model sees the whole result. */
   show?(data: TData): unknown;
   run(ctx: { input: Out<TSchema>; deps: Pick<TDeps, TKey>; scope?: Scope }): Promise<TData>;
-}
+} & Options;
 
-/** Any tool of a kit. */
-export type AnyTool<TDeps> = Tool<TDeps, keyof TDeps, Schema, unknown>;
+/**
+ * Any tool of a kit. Its input is unknown to whoever holds it, so `run` cannot
+ * be called through this type; an app checks the input first.
+ */
+export type AnyTool<TDeps> = {
+  readonly input: Schema;
+  readonly needs: readonly (keyof TDeps)[];
+  readonly parts?: readonly Part[];
+  approve(ctx: {
+    input: never;
+    deps: TDeps;
+    run: Run;
+    signal: AbortSignal;
+  }): boolean | Promise<boolean>;
+  show?(data: never): unknown;
+  run(ctx: { input: never; deps: TDeps; scope?: Scope }): Promise<unknown>;
+} & Options;
 
 /** When a person must approve a run: always, or when the function returns true. */
 export type Approve<TInput, TDeps> =
@@ -75,19 +85,14 @@ export type Approve<TInput, TDeps> =
     }) => boolean | Promise<boolean>);
 
 /** What the `tool` function of a kit takes. */
-export interface Definition<
-  TDeps,
-  TKey extends keyof TDeps,
-  TSchema extends Schema,
-  TData,
-> extends Options {
+export type Definition<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TData> = {
   readonly input: TSchema;
   readonly needs: readonly TKey[];
   /** Asks a person before a run: always, or when the function returns true. */
   readonly approve?: Approve<Out<TSchema>, Pick<TDeps, TKey>>;
   show?(data: NoInfer<TData>): unknown;
   run(ctx: { input: Out<TSchema>; deps: Pick<TDeps, TKey> } & Context): Promise<TData>;
-}
+} & Options;
 
 export function define<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TData>(
   def: Definition<TDeps, TKey, TSchema, TData>,

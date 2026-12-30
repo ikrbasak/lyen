@@ -8,23 +8,23 @@ import type { Schema } from '#src/tool/schema';
 import type { Drawing } from '#src/workflow/draw';
 
 /** What the functions of a workflow get. */
-export interface Point<TData, TInput> {
+export type Point<TData, TInput> = {
   /** What the stage before returned. */
   readonly data: TData;
   /** What the workflow was started with. */
   readonly input: TInput;
   readonly run: Run;
-}
+};
 
-export interface Work extends Omit<Point<unknown, unknown>, 'run'> {
+export type Work = {
   readonly deps: Bag;
   readonly scope: Scope;
-}
+} & Omit<Point<unknown, unknown>, 'run'>;
 
-export interface Stage extends Drawing {
+export type Stage = {
   readonly parts: readonly Unit[];
   readonly run: (work: Work) => Promise<unknown>;
-}
+} & Drawing;
 
 type Units = Readonly<Record<string, Unit>>;
 export type Pure<TData> = (at: Point<unknown, unknown>) => TData | Promise<TData>;
@@ -66,10 +66,10 @@ export function parallel(tools: Units): Stage {
   };
 }
 
-interface Chosen {
+type Chosen = {
   readonly key: string;
   readonly state: unknown;
-}
+};
 
 function ischosen(state: unknown): state is Chosen {
   return typeof state === 'object' && state !== null && 'key' in state;
@@ -96,11 +96,11 @@ export function branch(choose: Pure<string>, tools: Units): Stage {
   };
 }
 
-interface Round {
+type Round = {
   readonly count: number;
   readonly data: unknown;
   readonly state: unknown;
-}
+};
 
 function isround(state: unknown): state is Round {
   return typeof state === 'object' && state !== null && 'count' in state;

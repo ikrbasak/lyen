@@ -1,29 +1,29 @@
 import type { Message } from '#src/agent/message';
 
 /** Token counts of one or more model calls. */
-export interface Usage {
+export type Usage = {
   readonly input: number;
   readonly output: number;
   /** The part of `input` that was read from a cache. */
   readonly cached: number;
-}
+};
 
 /** Why a model stopped. */
 export type Reason = 'stop' | 'length' | 'filter' | 'calls' | 'error' | 'other';
 
 /** A tool as a model sees it. */
-export interface ToolSpec {
+export type ToolSpec = {
   readonly name: string;
   readonly description: string;
   /** JSON Schema, draft 7. */
   readonly input: Readonly<Record<string, unknown>>;
-}
+};
 
 /** Which tools a model may call. */
 export type Choice = 'auto' | 'none' | 'required' | { readonly tool: string };
 
 /** Settings that most models understand. */
-export interface Settings {
+export type Settings = {
   readonly temperature?: number;
   /** The most tokens to write in one step. */
   readonly tokens?: number;
@@ -32,10 +32,10 @@ export interface Settings {
   readonly reasoning?: 'none' | 'low' | 'medium' | 'high';
   /** Settings for one provider, passed on as they are. */
   readonly extra?: Readonly<Record<string, unknown>>;
-}
+};
 
 /** Everything a model gets for one step. */
-export interface ModelRequest {
+export type ModelRequest = {
   readonly messages: readonly Message[];
   readonly tools: readonly ToolSpec[];
   readonly choice: Choice;
@@ -43,7 +43,7 @@ export interface ModelRequest {
   readonly format: Readonly<Record<string, unknown>> | undefined;
   readonly settings: Settings;
   readonly signal: AbortSignal;
-}
+};
 
 /** A piece of a model's answer, in the order it was written. */
 export type ModelPart =
@@ -78,18 +78,18 @@ export type ModelPart =
  * };
  * ```
  */
-export interface Model {
+export type Model = {
   readonly id: string;
   stream(req: ModelRequest): AsyncIterable<ModelPart>;
-}
+};
 
 /** One scripted answer of a {@link mockModel}: a text, or the tools to call. */
 export type Turn = string | readonly { readonly name: string; readonly input: unknown }[];
 
 /** A model for tests. `requests` holds what it was asked, in order. */
-export interface MockModel extends Model {
+export type MockModel = {
   readonly requests: readonly ModelRequest[];
-}
+} & Model;
 
 /**
  * Creates a model that gives scripted answers, for testing agents without a

@@ -15,12 +15,13 @@ Lyen is a TypeScript-first AI orchestration framework. Its main promise is that 
 - **Plain functions and objects.** No classes in the public API except errors. No decorators, no container, no global state.
 - **Testable alone.** `run` works with fake deps, without `start`.
 - **Small surface.** Export only what a user needs, only from `src/index.ts`. Adding an export later is easy; removing one breaks people.
+- **`type`, never `interface`.** Extend with `&`.
 - **No `any` in public types.** Use `unknown`, a constraint or a better generic.
 
 The reference shape for a building block:
 
 ```ts
-export interface Tool<TDeps, TKey extends keyof TDeps, TSchema extends StandardSchemaV1, TData> {
+export type Tool<TDeps, TKey extends keyof TDeps, TSchema extends StandardSchemaV1, TData> = {
   readonly id: string;
   readonly input: TSchema;
   readonly needs: readonly TKey[];
@@ -28,7 +29,7 @@ export interface Tool<TDeps, TKey extends keyof TDeps, TSchema extends StandardS
     input: StandardSchemaV1.InferOutput<TSchema>;
     deps: Pick<TDeps, TKey>;
   }): Promise<TData>;
-}
+};
 ```
 
 Anything that contains building blocks needs the union of what they need. `start` must require exactly that union.

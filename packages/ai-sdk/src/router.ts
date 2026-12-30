@@ -3,9 +3,9 @@ import type { Model } from '@lyen/core';
 import { adapt } from '#src/adapt';
 
 /** The part of an AI SDK provider or gateway that is needed to get a model. */
-export interface Provider {
+export type Provider = {
   languageModel(id: string): LanguageModelV4;
-}
+};
 
 // The ids a provider knows, so that editors can suggest them.
 type Known<TProvider> = TProvider extends (id: infer TId, ...rest: never[]) => unknown

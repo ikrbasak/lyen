@@ -2,12 +2,12 @@ import type { Message } from '#src/agent/message';
 import type { Schema } from '#src/tool/schema';
 
 /** Who is talking, for agents with memory. */
-export interface Talk {
+export type Talk = {
   /** The conversation to continue. */
   readonly thread?: string;
   /** The person, whose facts are remembered across threads. */
   readonly user?: string;
-}
+};
 
 /** What an agent takes: a text, or messages. */
 export type Prompt =
@@ -16,9 +16,9 @@ export type Prompt =
   | ({ readonly messages: readonly Message[] } & Talk);
 
 /** A prompt in its full form. */
-export interface Turns extends Talk {
+export type Turns = {
   readonly messages: readonly Message[];
-}
+} & Talk;
 
 function isrecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;

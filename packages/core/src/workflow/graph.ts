@@ -10,33 +10,33 @@ import type { Graph, GraphEdge, GraphNode } from '#src/workflow/draw';
 import type { WorkflowOptions } from '#src/workflow/workflow';
 
 /** What the functions of a graph get. */
-export interface Place<TResults, TInput> {
+export type Place<TResults, TInput> = {
   /** What the nodes in `after` returned, by name. */
   readonly results: TResults;
   /** What the graph was started with. */
   readonly input: TInput;
   readonly run: Run;
-}
+};
 
 /** How a node of a graph fits in. */
-export interface NodeOptions<TPlace, TAfter, TData> {
+export type NodeOptions<TPlace, TAfter, TData> = {
   /** The nodes to wait for. Without it, the node runs at once. */
   readonly after?: readonly TAfter[];
   /** Makes the input of the tool. */
   readonly with: (at: TPlace) => TData | Promise<TData>;
-}
+};
 
 /** Makes a node of a graph run only sometimes. */
-export interface Condition<TPlace> {
+export type Condition<TPlace> = {
   /** Skips the node unless this returns true. Its result is then `undefined`, and later nodes still run. */
   readonly when: (at: TPlace) => boolean | Promise<boolean>;
-}
+};
 
 /** How a node of a graph runs for each item of a list. */
-export interface Fanout {
+export type Fanout = {
   /** How many may run at once. All by default. */
   readonly limit?: number;
-}
+};
 
 type Unused<TName, TResults> = TName extends keyof TResults
   ? { readonly 'This graph already has a node with this name': TName }
@@ -47,7 +47,7 @@ type With<TResults, TName extends string, TData> = {
 };
 
 /** The methods that add nodes to a {@link GraphTool}. */
-export interface Nodes<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TResults> {
+export type Nodes<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TResults> = {
   /** The shape of the graph. Draw it with {@link mermaid}. */
   readonly graph: Graph;
   /** Runs a tool once the nodes in `after` have finished, if `when` allows it. */
@@ -121,7 +121,7 @@ export interface Nodes<TDeps, TKey extends keyof TDeps, TSchema extends Schema, 
   end<TData>(
     make: (at: Place<TResults, Out<TSchema>>) => TData | Promise<TData>,
   ): Tool<TDeps, TKey, TSchema, TData> & { readonly graph: Graph };
-}
+};
 
 /**
  * Named tools that each run as soon as the ones they wait for have finished.
@@ -163,12 +163,12 @@ type Node = LooseOptions & {
 type Make = (at: Spot) => unknown;
 
 // A graph whose types no longer matter.
-interface Loose extends Unit {
+type Loose = {
   readonly graph: Graph;
   readonly node: (name: string, tool: Unit, opts: LooseOptions) => Loose;
   readonly each: (name: string, tool: Unit, opts: LooseOptions) => Loose;
   readonly end: (make: Make) => Unit & { readonly graph: Graph };
-}
+} & Unit;
 
 function draw(nodes: readonly Node[]): Graph {
   const used = new Set(nodes.flatMap(({ after = [] }) => after));

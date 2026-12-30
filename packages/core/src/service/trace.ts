@@ -1,10 +1,10 @@
 /** A timed piece of work. Exactly one of `end` and `fail` is called. */
-export interface Span {
+export type Span = {
   /** Ends the span. `data` holds results such as token counts. */
   end(data?: Readonly<Record<string, unknown>>): void;
   /** Ends the span with the error that stopped it. */
   fail(error: unknown): void;
-}
+};
 
 /**
  * Receives a span for every tool, agent, workflow and model call.
@@ -16,7 +16,7 @@ export interface Span {
  * };
  * ```
  */
-export interface Tracer {
+export type Tracer = {
   start(opts: {
     name: string;
     kind: 'tool' | 'model';
@@ -25,4 +25,4 @@ export interface Tracer {
     parent: Span | undefined;
     data: Readonly<Record<string, unknown>>;
   }): Span;
-}
+};

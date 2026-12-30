@@ -10,7 +10,7 @@ import type { Schema } from '#src/tool/schema';
  * Know-how that an agent loads only when it needs it. Create one with the
  * `skill` function of a kit.
  */
-export interface Skill<TDeps, TKey extends keyof TDeps> extends Part {
+export type Skill<TDeps, TKey extends keyof TDeps> = {
   /** What people see. */
   readonly name: string;
   /** Tells the model when to load the skill. It always sees this. */
@@ -20,7 +20,7 @@ export interface Skill<TDeps, TKey extends keyof TDeps> extends Part {
   /** What the model can call once it has loaded the skill. */
   readonly tools: Tools<TDeps>;
   readonly needs: readonly TKey[];
-}
+} & Part;
 
 /** Skills by the name the model loads them under. */
 export type Skills<TDeps> = Readonly<Record<string, Skill<TDeps, keyof TDeps>>>;
@@ -29,7 +29,7 @@ export type Skills<TDeps> = Readonly<Record<string, Skill<TDeps, keyof TDeps>>>;
 export type Taught<TSkills extends Skills<never>> = TSkills[keyof TSkills]['needs'][number];
 
 /** What the `skill` function of a kit takes. */
-export interface SkillOptions<TDeps, TTools extends Tools<TDeps>, TKey extends keyof TDeps> {
+export type SkillOptions<TDeps, TTools extends Tools<TDeps>, TKey extends keyof TDeps> = {
   /** Names it in errors. No two things in an app can share one. */
   readonly id: string;
   /** What people see. */
@@ -42,7 +42,7 @@ export interface SkillOptions<TDeps, TTools extends Tools<TDeps>, TKey extends k
   readonly tools?: TTools;
   /** What `instructions` needs, if it is a function. The needs of the tools are added. */
   readonly needs?: readonly TKey[];
-}
+};
 
 export function teach<TDeps, TTools extends Tools<TDeps>, TKey extends keyof TDeps>(
   opts: SkillOptions<TDeps, TTools, TKey>,
@@ -86,12 +86,12 @@ function names(skills: Skills<Bag>): Schema<{ name: string }> {
 }
 
 /** The part of the loading tool that is the same for every run. */
-export interface Lesson {
+export type Lesson = {
   readonly id: string;
   readonly name: string;
   readonly description: string;
   readonly input: Schema<{ name: string }>;
-}
+};
 
 export function lesson(skills: Skills<Bag>): Lesson {
   const list = Object.entries(skills).map(([name, { description }]) => `- ${name}: ${description}`);

@@ -20,7 +20,7 @@ import type { Bag } from '#src/tool/exec';
  * const waiting = (await app.runs()).filter(({ status }) => status === "paused");
  * ```
  */
-export interface Control {
+export type Control = {
   /**
    * Stops a run that is active in this process, and resolves once it has ended
    * and its progress is saved. The run rejects with a {@link StoppedError}.
@@ -64,39 +64,39 @@ export interface Control {
    * ```
    */
   drop: (id: string) => Promise<void>;
-}
+};
 
 /** One call of a tool by an app. */
-export interface Call {
+export type Call = {
   readonly name: string;
   readonly input: unknown;
   readonly context: Bag | undefined;
   /** The saved run this one goes on from. */
   readonly old?: Saved;
-}
+};
 
 type Work = (call: Call, scope: Scope) => Promise<unknown>;
 
 // A run that is active in this process.
-interface Live {
+type Live = {
   readonly stop: AbortController;
   readonly inbox: Message[];
   readonly ended: Promise<boolean>;
-}
+};
 
 /** The runs of one app, active and saved. */
-export interface Tracker extends Control {
+export type Tracker = {
   readonly go: Work;
   /** Reads a run to go on with. */
   readonly load: (name: string, id: string) => Promise<Saved>;
-}
+} & Control;
 
 // The record of one run while it is active.
-interface Entry {
+type Entry = {
   readonly save: (state: unknown) => Promise<void>;
   readonly finish: () => Promise<void>;
   readonly fail: (error: unknown, stopped: boolean) => Promise<void>;
-}
+};
 
 function entry(
   saved: Records,

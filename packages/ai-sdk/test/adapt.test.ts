@@ -23,10 +23,10 @@ function finish(unified: 'stop' | 'tool-calls'): LanguageModelV4StreamPart {
 }
 
 // A provider that sends scripted parts, and records what it is asked.
-interface Fake {
+type Fake = {
   readonly source: LanguageModelV4;
   readonly doStream: Mock<LanguageModelV4['doStream']>;
-}
+};
 
 function fake(...turns: readonly LanguageModelV4StreamPart[][]): Fake {
   const doStream = vi.fn<LanguageModelV4['doStream']>();

@@ -8,7 +8,7 @@ import type { Bag, Unit } from '#src/tool/exec';
 import type { Schema } from '#src/tool/schema';
 
 /** What an agent returns. */
-export interface Reply<TData> {
+export type Reply<TData> = {
   /** The answer: the structured output if the agent has an `output` schema, or the text. */
   readonly data: TData;
   readonly text: string;
@@ -18,19 +18,19 @@ export interface Reply<TData> {
   /** How many times the model was asked. */
   readonly steps: number;
   readonly reason: Reason;
-}
+};
 
 /** What a step may change before the model is asked. */
-export interface Plan {
+export type Plan = {
   readonly messages?: readonly Message[];
   readonly model?: Model;
   /** The keys of the tools to offer. */
   readonly tools?: readonly string[];
   readonly choice?: Choice;
   readonly settings?: Settings;
-}
+};
 
-export interface Job {
+export type Job = {
   readonly id: string;
   readonly models: readonly Model[];
   /** The instructions, and what the agent remembers. */
@@ -50,17 +50,17 @@ export interface Job {
   readonly deps: Bag;
   readonly guards: Fence;
   readonly scope: Scope;
-}
+};
 
 /** How far a run is. */
-export interface Progress {
+export type Progress = {
   /** The number of finished steps. */
   readonly steps: number;
   readonly messages: readonly Message[];
   readonly usage: Usage;
-}
+};
 
-export interface State extends Progress {
+export type State = {
   /** When the run began. */
   readonly time: number;
   /** What the agent was given, once its guards have checked it. */
@@ -71,4 +71,4 @@ export interface State extends Progress {
   readonly calls?: unknown;
   /** What was used before a limit was reached. Continuing the run gives it a new allowance. */
   readonly spent?: { readonly steps: number; readonly tokens: number };
-}
+} & Progress;

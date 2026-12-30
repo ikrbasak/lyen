@@ -37,7 +37,7 @@ export type Event = Happening & { readonly path: readonly string[] };
  * run: async ({ input, deps, scope }) => user.run({ input, deps, scope }),
  * ```
  */
-export interface Scope {
+export type Scope = {
   readonly id: string;
   readonly path: readonly string[];
   readonly signal: AbortSignal;
@@ -56,18 +56,18 @@ export interface Scope {
   readonly answer: { readonly value: unknown } | undefined;
   /** Takes the messages sent with `app.nudge` since the last call. Only the outermost agent reads them. */
   readonly inbox: (() => readonly Message[]) | undefined;
-}
+};
 
 /** Which run a function is called in. */
-export interface Run {
+export type Run = {
   /** Stays the same when a paused run continues. */
   readonly id: string;
   /** The keys from the tool that was run down to this one. */
   readonly path: readonly string[];
-}
+};
 
 /** What a tool's `run` gets besides `input` and `deps`. */
-export interface Context {
+export type Context = {
   readonly run: Run;
   /** Aborts when the run is cancelled or the tool times out. */
   readonly signal: AbortSignal;
@@ -111,7 +111,7 @@ export interface Context {
    * ```
    */
   readonly sleep: (delay: number) => Promise<void>;
-}
+};
 
 export function root(opts: Partial<Scope> = {}): Scope {
   return {
@@ -154,9 +154,9 @@ export async function wait(delay: number, signal: AbortSignal): Promise<void> {
 }
 
 // Each `ask`, `step` and `sleep` leaves one entry, in the order they were called.
-interface Done<TData> {
+type Done<TData> = {
   readonly value: TData;
-}
+};
 
 // Does not look for `value`, because JSON drops it when it is `undefined`.
 

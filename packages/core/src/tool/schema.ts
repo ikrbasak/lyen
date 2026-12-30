@@ -10,10 +10,10 @@ import { ValidationError } from '#src/run/error';
  * const input: Schema = z.object({ id: z.string() });
  * ```
  */
-export interface Schema<TInput = unknown, TOutput = TInput> {
+export type Schema<TInput = unknown, TOutput = TInput> = {
   readonly '~standard': StandardSchemaV1.Props<TInput, TOutput> &
     StandardJSONSchemaV1.Props<TInput, TOutput>;
-}
+};
 
 /** The type a schema accepts. */
 export type In<TSchema extends Schema> = StandardSchemaV1.InferInput<TSchema>;

@@ -13,10 +13,10 @@ const embedder: Embedder = {
   embed: async (list) => list.map((text) => [text.split('cat').length, text.split('dog').length]),
 };
 
-interface Setup {
+type Setup = {
   readonly memory: Memory;
   readonly run: (input: Prompt) => Promise<unknown>;
-}
+};
 
 function setup(model: MockModel, opts: Omit<MemoryOptions, 'store'> = {}): Setup {
   const memory = createMemory({ store: createStore(), ...opts });

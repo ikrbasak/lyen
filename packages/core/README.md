@@ -37,7 +37,7 @@ const app = start({ agents: { support }, deps: { db }, log: pino() });
 const { text } = await app.run('support', 'Who is user 1?');
 ```
 
-Get a `model` from [`@lyen/ai-sdk`](https://www.npmjs.com/package/@lyen/ai-sdk), which works with any AI SDK provider, or write one with the `Model` interface.
+Get a `model` from [`@lyen/ai-sdk`](https://www.npmjs.com/package/@lyen/ai-sdk), which works with any AI SDK provider, or write one with the `Model` type.
 
 ## What you build with
 

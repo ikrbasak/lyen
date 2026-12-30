@@ -1,8 +1,8 @@
 /** Writes one line, with or without data. */
-export interface Write {
+export type Write = {
   (data: object, text?: string): void;
   (text: string): void;
-}
+};
 
 /**
  * The part of a [Pino](https://getpino.io) logger that Lyen uses. Create and
@@ -14,14 +14,14 @@ export interface Write {
  * const app = start({ tools: { user }, deps: { db }, log: pino({ level: "debug" }) });
  * ```
  */
-export interface Logger {
+export type Logger = {
   readonly debug: Write;
   readonly info: Write;
   readonly warn: Write;
   readonly error: Write;
   /** Creates a logger that adds `data` to every line. */
   child(data: Record<string, unknown>): Logger;
-}
+};
 
 function skip(): void {
   // Without a logger, nothing is written.

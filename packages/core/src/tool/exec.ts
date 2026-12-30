@@ -19,13 +19,13 @@ export type Bag = Readonly<Record<string, unknown>>;
 /** Any tool, once its types no longer matter. */
 export type Unit = Tool<Bag, string, Schema, unknown>;
 
-export interface Job {
+export type Job = {
   readonly name: string;
   readonly tool: Unit;
   readonly deps: Bag;
   readonly input: unknown;
   readonly scope: Scope;
-}
+};
 
 export function find(tools: Readonly<Record<string, Unit>>, name: string): Unit {
   // A model can make up any name, including one like `constructor`.
@@ -38,10 +38,10 @@ export function find(tools: Readonly<Record<string, Unit>>, name: string): Unit 
 
 // Wraps the progress of a tool that needs approval. Saying whether the approval
 // is still open keeps an answer to the tool's own question from approving it.
-interface Gate {
+type Gate = {
   readonly approved: boolean;
   readonly state?: unknown;
-}
+};
 
 function isgate(state: unknown): state is Gate {
   return typeof state === 'object' && state !== null && 'approved' in state;

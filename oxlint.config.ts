@@ -38,6 +38,7 @@ export default defineConfig({
     // Type imports are erased, so they couple nothing at run time.
     'import/max-dependencies': ['error', { max: 10, ignoreTypeImports: true }],
     'max-params': ['error', 4],
+    'typescript/consistent-type-definitions': ['error', 'type'],
     'max-statements': ['error', 20],
     'typescript/explicit-member-accessibility': ['error', { accessibility: 'no-public' }],
 
@@ -64,8 +65,6 @@ export default defineConfig({
     // Contradicts the house style in `lyen-style`.
     // The reference `Tool` shape has a `run` method.
     'typescript/method-signature-style': 'off',
-    // Shapes are interfaces, `Deps` is a type.
-    'typescript/consistent-type-definitions': 'off',
     // Exports sit next to their TSDoc.
     'import/exports-last': 'off',
     // Exports sit next to their TSDoc.

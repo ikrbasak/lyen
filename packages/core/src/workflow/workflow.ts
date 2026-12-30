@@ -23,14 +23,14 @@ type FitsAll<TData, TSteps extends Tools<never>> = {
 export type Item<TData> = TData extends readonly (infer TItem)[] ? TItem : never;
 
 /** What the `workflow` function of a kit takes. */
-export interface WorkflowOptions<TSchema extends Schema> extends Options {
+export type WorkflowOptions<TSchema extends Schema> = {
   readonly input: TSchema;
   /** Asks a person before a run: always, or when the function returns true. */
   readonly approve?: Approve<Out<TSchema>, Record<never, never>>;
-}
+} & Options;
 
 /** The methods that add stages to a {@link Workflow}. */
-export interface Stages<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TData> {
+export type Stages<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TData> = {
   /** The shape of the workflow. Draw it with {@link mermaid}. */
   readonly graph: Graph;
   /** Runs a tool with the data so far. Its result is the data of the next stage. */
@@ -74,7 +74,7 @@ export interface Stages<TDeps, TKey extends keyof TDeps, TSchema extends Schema,
     question: (at: Point<TData, Out<TSchema>>) => unknown,
     schema: TAnswer,
   ): Workflow<TDeps, TKey, TSchema, { readonly data: TData; readonly answer: Out<TAnswer> }>;
-}
+};
 
 /**
  * Tools in a fixed order. Each method returns a new workflow with one more
@@ -95,8 +95,6 @@ export interface Stages<TDeps, TKey extends keyof TDeps, TSchema extends Schema,
  *   .branch(({ data }) => (data.vip ? "call" : "mail"), { call, mail });
  * ```
  */
-// Not an interface that extends `Tool`: only the exact `Tool` type lets the
-// compiler see that a tool with fewer needs fits where more are allowed.
 export type Workflow<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TData> = Tool<
   TDeps,
   TKey,
@@ -105,13 +103,13 @@ export type Workflow<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TD
 > &
   Stages<TDeps, TKey, TSchema, TData>;
 
-interface State {
+type State = {
   /** The position of the stage to run next. */
   readonly at: number;
   readonly data: unknown;
   /** The stage's own progress, if it was stopped inside. */
   readonly inner?: { readonly state?: unknown } | undefined;
-}
+};
 
 function isstate(value: unknown): value is State {
   return typeof value === 'object' && value !== null && 'at' in value;
@@ -139,7 +137,7 @@ async function play(
 }
 
 // A workflow whose types no longer matter.
-interface Loose extends Unit {
+type Loose = {
   readonly graph: Graph;
   readonly step: (tool: Unit) => Loose;
   readonly map: (change: Pure<unknown>) => Loose;
@@ -149,7 +147,7 @@ interface Loose extends Unit {
   readonly each: (tool: Unit, opts?: { readonly limit?: number }) => Loose;
   readonly sleep: (delay: number) => Loose;
   readonly ask: (question: Pure<unknown>, schema: Schema) => Loose;
-}
+} & Unit;
 
 function chain(opts: WorkflowOptions<Schema>, stages: readonly Stage[]): Loose {
   function add(stage: Stage): Loose {

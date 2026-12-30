@@ -2,11 +2,11 @@ import type { Block } from '#src/agent/message';
 import type { Model, ModelPart, ModelRequest, Reason, Usage } from '#src/agent/model';
 import type { Scope } from '#src/run/scope';
 
-export interface Step {
+export type Step = {
   readonly blocks: readonly Block[];
   readonly reason: Reason;
   readonly usage: Usage;
-}
+};
 
 export const nothing: Usage = { input: 0, output: 0, cached: 0 };
 

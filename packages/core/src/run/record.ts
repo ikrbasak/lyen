@@ -8,7 +8,7 @@ import type { Store } from '#src/service/store';
 export type Status = 'running' | 'paused' | 'stopped' | 'failed';
 
 /** A saved run, as listed by `app.runs`. */
-export interface RunInfo {
+export type RunInfo = {
   readonly id: string;
   /** The key the tool is registered under. */
   readonly name: string;
@@ -17,15 +17,15 @@ export interface RunInfo {
   readonly time: number;
   /** What a paused run is waiting for. */
   readonly question: unknown;
-}
+};
 
 /** Everything needed to continue a run. */
-export interface Saved extends RunInfo {
+export type Saved = {
   readonly input: unknown;
   readonly state: unknown;
   /** Nudges that the run has not read yet. */
   readonly inbox: readonly Message[];
-}
+} & RunInfo;
 
 const prefix = 'run/';
 
@@ -39,12 +39,12 @@ function issaved(value: unknown): value is Saved {
 }
 
 /** The saved runs of one app. */
-export interface Records {
+export type Records = {
   read(id: string): Promise<Saved | undefined>;
   write(run: Saved): Promise<void>;
   drop(id: string): Promise<void>;
   list(): Promise<readonly RunInfo[]>;
-}
+};
 
 export function records(store: Store): Records {
   const res: Records = {

@@ -11,7 +11,7 @@ import type { Bag } from '#src/tool/exec';
 export type Side = 'input' | 'output' | 'result';
 
 /** What a guard gets. */
-export interface Checked<TDeps> {
+export type Checked<TDeps> = {
   readonly text: string;
   readonly on: Side;
   readonly deps: TDeps;
@@ -19,13 +19,13 @@ export interface Checked<TDeps> {
   readonly signal: AbortSignal;
   /** The run, for a guard that asks a model. */
   readonly scope: Scope;
-}
+};
 
 /** What a guard decides. Nothing lets the text pass as it is. */
 export type Verdict = { readonly block: string } | { readonly text: string } | undefined;
 
 /** What the `guard` function of a kit takes. */
-export interface GuardOptions<TDeps, TKey extends keyof TDeps> {
+export type GuardOptions<TDeps, TKey extends keyof TDeps> = {
   /** Names it in errors and logs. */
   readonly id: string;
   /** What people see. */
@@ -37,7 +37,7 @@ export interface GuardOptions<TDeps, TKey extends keyof TDeps> {
   readonly needs: readonly TKey[];
   /** Returns a reason to block the text, another text to use instead, or nothing. */
   check(ctx: Checked<Pick<TDeps, TKey>>): Verdict | Promise<Verdict>;
-}
+};
 
 /**
  * A rule for the text that goes in and out of an agent. Create one with the
@@ -55,7 +55,7 @@ export function protect<TDeps, TKey extends keyof TDeps>(
 }
 
 /** The guards of one run. */
-export interface Fence {
+export type Fence = {
   /** Whether any guard looks at this side. */
   readonly has: (on: Side) => boolean;
   /** Returns the messages with the texts of people checked. */
@@ -64,7 +64,7 @@ export interface Fence {
   readonly output: (blocks: readonly Block[]) => Promise<readonly Block[]>;
   /** Returns what a tool returned, checked. */
   readonly result: (block: ResultBlock) => Promise<ResultBlock>;
-}
+};
 
 /**
  * Puts guards around one run. Each guard gets the text that the one before it

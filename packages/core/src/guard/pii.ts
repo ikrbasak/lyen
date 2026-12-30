@@ -4,14 +4,14 @@ import type { Guard, Side, Verdict } from '#src/guard/guard';
 export type Personal = 'email' | 'phone' | 'card' | 'iban' | 'ip' | 'secret';
 
 /** What {@link pii} takes. */
-export interface PiiOptions {
+export type PiiOptions = {
   /** What to look for. Everything by default. */
   readonly find?: readonly Personal[];
   /** Whether to refuse the text instead of hiding the data. */
   readonly block?: boolean;
   /** Where to look. Everywhere by default. */
   readonly on?: readonly Side[];
-}
+};
 
 // The check digit of card numbers, so that other long numbers are left alone.
 // Every second digit counts double, as the sum of its own digits.

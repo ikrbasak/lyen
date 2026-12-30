@@ -1,30 +1,30 @@
 /** One box of a {@link Graph}. */
-export interface GraphNode {
+export type GraphNode = {
   readonly id: string;
   readonly kind: 'start' | 'end' | 'step' | 'map' | 'choice' | 'loop' | 'each' | 'sleep' | 'ask';
   readonly label: string;
-}
+};
 
 /** An arrow between two boxes. */
-export interface GraphEdge {
+export type GraphEdge = {
   readonly from: string;
   readonly to: string;
   readonly label?: string;
-}
+};
 
 /** The shape of a workflow, for drawing it. */
-export interface Graph {
+export type Graph = {
   readonly nodes: readonly GraphNode[];
   readonly edges: readonly GraphEdge[];
-}
+};
 
 /** How one stage of a workflow is drawn. */
-export interface Drawing {
+export type Drawing = {
   readonly kind: GraphNode['kind'];
   readonly label: string;
   /** The tools that run side by side, or of which one is chosen. */
   readonly inner?: readonly string[];
-}
+};
 
 export function draw(stages: readonly Drawing[]): Graph {
   const nodes: GraphNode[] = [];

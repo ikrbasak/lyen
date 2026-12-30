@@ -24,16 +24,16 @@ export type More<TContext, TOptions = RunOptions> = [keyof TContext] extends [ne
   : [opts: TOptions & { readonly context: TContext }];
 
 /** Settings for one run. */
-export interface RunOptions {
+export type RunOptions = {
   /** Cancels the run when it aborts. */
   readonly signal?: AbortSignal;
-}
+};
 
 /** Settings for a new run. */
-export interface NewRunOptions extends RunOptions {
+export type NewRunOptions = {
   /** A unique id for the run. A random one by default. */
   readonly id?: string;
-}
+} & RunOptions;
 
 /**
  * A set of tools with their dependencies filled in. Returned by the `start`
@@ -45,7 +45,7 @@ export interface NewRunOptions extends RunOptions {
  * const data = await app.run("user", { id: "1" });
  * ```
  */
-export interface App<TTools extends Tools<never>, TContext = Record<never, never>> extends Control {
+export type App<TTools extends Tools<never>, TContext = Record<never, never>> = {
   /**
    * Runs the tool registered under `name`. Validates `input` first, then passes
    * the tool only the dependencies it declared. Rejects with a
@@ -110,13 +110,13 @@ export interface App<TTools extends Tools<never>, TContext = Record<never, never
     id: string,
     ...more: More<Own<TContext, TTools[TName]>>
   ) => Promise<Data<TTools[TName]>>;
-}
+} & Control;
 
-interface LooseOptions extends NewRunOptions {
+type LooseOptions = {
   readonly context?: Bag;
-}
+} & NewRunOptions;
 
-interface Runner extends Control {
+type Runner = {
   readonly run: (name: string, input: unknown, opts?: LooseOptions) => Promise<unknown>;
   readonly stream: (name: string, input: unknown, opts?: LooseOptions) => Stream<unknown>;
   readonly resume: (
@@ -126,7 +126,7 @@ interface Runner extends Control {
     opts?: LooseOptions,
   ) => Promise<unknown>;
   readonly continue: (name: string, id: string, opts?: LooseOptions) => Promise<unknown>;
-}
+} & Control;
 
 async function pipe(work: Promise<unknown>, close: () => void): Promise<unknown> {
   try {
@@ -136,12 +136,12 @@ async function pipe(work: Promise<unknown>, close: () => void): Promise<unknown>
   }
 }
 
-interface LooseStart extends Services {
+type LooseStart = {
   readonly agents?: Tools<Bag>;
   readonly workflows?: Tools<Bag>;
   readonly tools?: Tools<Bag>;
   readonly deps?: Bag;
-}
+} & Services;
 
 // Two things with one id could not be told apart in logs and traces.
 function unique(parts: readonly Part[], seen = new Map<string, Part>()): void {

@@ -3,10 +3,10 @@ import type { Store } from '#src/service/store';
 import type { Schema } from '#src/tool/schema';
 
 /** Facts that an agent keeps by itself. */
-export interface Notebook {
+export type Notebook = {
   readonly read: (owner: Owner) => Promise<Pick<Remembered, 'facts' | 'tools'>>;
   readonly drop: (owner: Owner) => Promise<void>;
-}
+};
 
 // Written by hand, because core does not depend on a validator.
 function schema(): Record<string, unknown> {

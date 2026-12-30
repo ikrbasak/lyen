@@ -6,14 +6,14 @@ import type { Tracer } from '#src/service/trace';
 import type { Graph } from '#src/workflow/draw';
 
 /** The services an app uses, besides `deps`. */
-export interface Services {
+export type Services = {
   /** Where paused runs and conversations are kept. In memory by default. */
   readonly store?: Store;
   /** Your Pino logger. For no output, pass `pino({ enabled: false })`. */
   readonly log: Logger;
   /** Off by default. */
   readonly trace?: Tracer;
-}
+};
 
 /** Agents by the key they are registered under. */
 export type Agents<TDeps> = Readonly<Record<string, Agent<TDeps, keyof TDeps, unknown>>>;
@@ -53,13 +53,13 @@ export type Given<TDeps, TKey extends keyof TDeps> = [TKey] extends [never]
     };
 
 /** What the `start` function of a kit takes, besides {@link Given}. */
-export interface StartOptions<
+export type StartOptions<
   TDeps,
   TTools extends Tools<TDeps>,
   TAgents extends Agents<TDeps>,
   TFlows extends Workflows<TDeps>,
   TLate extends keyof TDeps,
-> extends Services {
+> = {
   readonly agents?: TAgents;
   /** Workflows and graphs. */
   readonly workflows?: TFlows;
@@ -67,4 +67,4 @@ export interface StartOptions<
   readonly tools?: TTools;
   /** The dependencies that differ per run, such as the signed-in user. Pass them with each run. */
   readonly context?: readonly TLate[];
-}
+} & Services;

@@ -12,20 +12,20 @@ import type { Event } from '#src/run/scope';
  * const data = await stream.result;
  * ```
  */
-export interface Stream<TData> extends AsyncIterable<Event> {
+export type Stream<TData> = {
   /** The id of the run. */
   readonly id: string;
   /** What the tool returns. */
   readonly result: Promise<TData>;
   /** Only the text that the tool itself writes, without nested tools. */
   text(): AsyncIterable<string>;
-}
+} & AsyncIterable<Event>;
 
-export interface Feed {
+export type Feed = {
   readonly events: AsyncIterable<Event>;
   readonly push: (event: Event) => void;
   readonly close: () => void;
-}
+};
 
 export function feed(): Feed {
   const state = { items: [] as Event[], open: true, wake: Promise.withResolvers<boolean>() };

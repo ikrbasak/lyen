@@ -3,7 +3,7 @@ import { ask } from '#src/agent/step';
 import type { Guard, Side, Verdict } from '#src/guard/guard';
 
 /** What {@link judge} takes. */
-export interface JudgeOptions {
+export type JudgeOptions = {
   /** Names it in errors and logs. */
   readonly id: string;
   /** What people see. */
@@ -14,7 +14,7 @@ export interface JudgeOptions {
   readonly model: Model | readonly Model[];
   /** Where to look. What people send by default. */
   readonly on?: readonly Side[];
-}
+};
 
 const format = {
   type: 'object',

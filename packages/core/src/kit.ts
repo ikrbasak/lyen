@@ -25,7 +25,7 @@ import type { Workflow, WorkflowOptions } from '#src/workflow/workflow';
  * const { tool }: Kit<Deps> = createKit<Deps>();
  * ```
  */
-export interface Kit<TDeps> {
+export type Kit<TDeps> = {
   /**
    * Defines a tool. The types of `input` and `deps` come from the schema and
    * from `needs`; using a dependency that is not in `needs` is a compile error.
@@ -191,7 +191,7 @@ export interface Kit<TDeps> {
       Given<TDeps, Exclude<Needs<TTools> | Needs<TAgents> | Needs<TFlows>, TLate>> &
       Checked<TTools, TAgents, TFlows>,
   ) => App<NoInfer<Merge<TTools, TAgents, TFlows>>, Pick<TDeps, TLate>>;
-}
+};
 
 /**
  * Creates the functions for one set of dependency types. It holds no clients

@@ -5,9 +5,7 @@ import { router } from '#src/index';
 
 // Written like the providers of the AI SDK: known ids, and any other text.
 type Id = 'small' | 'large' | (string & Record<never, never>);
-interface Known extends ProviderV4 {
-  (id: Id): LanguageModelV4;
-}
+type Known = ((id: Id) => LanguageModelV4) & ProviderV4;
 
 declare const openai: Known;
 declare const gateway: ProviderV4;

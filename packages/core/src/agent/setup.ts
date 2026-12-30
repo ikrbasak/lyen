@@ -3,13 +3,13 @@ import type { Run } from '#src/run/scope';
 import type { Bag } from '#src/tool/exec';
 
 /** What the functions of an agent get. */
-export interface Setup<TDeps> {
+export type Setup<TDeps> = {
   readonly input: Turns;
   /** Only the dependencies in the agent's own `needs`. */
   readonly deps: TDeps;
   readonly signal: AbortSignal;
   readonly run: Run;
-}
+};
 
 /** A value, or a function that makes it for each run. */
 export type Dynamic<TDeps, TValue> = TValue | ((ctx: Setup<TDeps>) => TValue | Promise<TValue>);

@@ -10,7 +10,7 @@ import type { Embedder, Vectors } from '#src/service/vectors';
 import type { Schema } from '#src/tool/schema';
 
 /** What {@link createMemory} takes. */
-export interface MemoryOptions {
+export type MemoryOptions = {
   /** Where conversations are kept. Usually the store of the app. */
   readonly store: Store;
   /** How many of the last turns the model sees. 20 by default. A turn is one run. */
@@ -37,18 +37,18 @@ export interface MemoryOptions {
     /** How many of the last turns are kept word for word. 4 by default. */
     readonly keep?: number;
   };
-}
+};
 
-interface Summary {
+type Summary = {
   readonly text: string;
   /** The key of the last turn it covers. */
   readonly until: string;
-}
+};
 
-interface Kept {
+type Kept = {
   readonly key: string;
   readonly messages: readonly Message[];
-}
+};
 
 const defaults = { last: 20, top: 3, score: 0.3, keep: 4 } as const;
 // Roughly right for English, and only used to decide when to sum up.
@@ -116,19 +116,19 @@ async function shorten(model: Model, text: string, scope: Scope): Promise<string
   return textof({ role: 'assistant', content: step.blocks });
 }
 
-interface Recent {
+type Recent = {
   readonly summary?: Summary;
   readonly list: readonly Kept[];
-}
+};
 
 // The conversations of one store.
-interface Threads {
+type Threads = {
   /** The turns after the summary, or the last ones. */
   readonly recent: (thread: string) => Promise<Recent>;
   readonly add: (thread: string, turn: Turn, scope: Scope) => Promise<string>;
   readonly shorten: (thread: string, scope: Scope) => Promise<void>;
   readonly drop: (thread: string) => Promise<void>;
-}
+};
 
 function threads({ store, last = defaults.last, compact }: MemoryOptions): Threads {
   const res: Threads = {

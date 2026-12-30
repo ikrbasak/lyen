@@ -2,29 +2,29 @@ import { SuspendedError } from '#src/run/error';
 import { nest } from '#src/run/nest';
 import type { Scope } from '#src/run/scope';
 
-interface State {
+type State = {
   /** Finished results by position, wrapped so that JSON keeps an `undefined` one. */
   readonly done: Readonly<Record<string, { readonly value?: unknown }>>;
   /** The progress of unfinished parts by position. */
   readonly open: Readonly<Record<string, unknown>>;
   /** The part that the next answer is for. */
   readonly next?: number | undefined;
-}
+};
 
-interface Pause {
+type Pause = {
   readonly at: number;
   readonly error: SuspendedError;
-}
+};
 
 function isstate(value: unknown): value is State {
   return typeof value === 'object' && value !== null && 'done' in value && 'open' in value;
 }
 
 // Hands out each part once, when all that it waits for is done.
-interface Queue {
+type Queue = {
   readonly first: readonly number[];
   readonly freed: (at: number) => readonly number[];
-}
+};
 
 function queue({ count, after = [] }: Plan, done: Readonly<Record<string, unknown>>): Queue {
   const all = Array.from({ length: count }, (_item, at) => at);
@@ -59,13 +59,13 @@ function pause(parts: readonly Pause[], state: State): SuspendedError | undefine
 }
 
 /** How the parts of {@link many} run. */
-export interface Plan {
+export type Plan = {
   readonly count: number;
   /** How many may run at once. Only for parts that do not wait for others. */
   readonly limit?: number | undefined;
   /** The positions of the parts that must finish before the one at `at`. */
   readonly after?: readonly (readonly number[])[];
-}
+};
 
 type Work = (at: number, scope: Scope, result: (at: number) => unknown) => Promise<unknown>;
 

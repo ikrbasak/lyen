@@ -1,6 +1,6 @@
 import { NotFoundError, SuspendedError } from '#src/run/error';
-import { exec } from '#src/tool/exec';
-import type { Bag, Unit } from '#src/tool/exec';
+import { exec, find } from '#src/tool/exec';
+import type { Bag } from '#src/tool/exec';
 import type { Logger } from '#src/service/log';
 import type { In, Schema } from '#src/tool/schema';
 import { root } from '#src/run/scope';
@@ -118,15 +118,6 @@ interface Runner {
     answer: unknown,
     opts?: RunOptions,
   ) => Promise<unknown>;
-}
-
-export function find(tools: Tools<Bag>, name: string): Unit {
-  // A model can make up any name, including one like `constructor`.
-  const tool = Object.hasOwn(tools, name) ? tools[name] : undefined;
-  if (!tool) {
-    throw new NotFoundError('tool', name);
-  }
-  return tool;
 }
 
 async function pipe(work: Promise<unknown>, close: () => void): Promise<unknown> {

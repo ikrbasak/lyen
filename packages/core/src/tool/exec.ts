@@ -1,4 +1,4 @@
-import { DeclinedError, SuspendedError, ValidationError } from '#src/run/error';
+import { DeclinedError, NotFoundError, SuspendedError, ValidationError } from '#src/run/error';
 import { parse } from '#src/tool/schema';
 import type { Schema } from '#src/tool/schema';
 import { wait } from '#src/run/scope';
@@ -17,6 +17,15 @@ export interface Job {
   readonly deps: Bag;
   readonly input: unknown;
   readonly scope: Scope;
+}
+
+export function find(tools: Readonly<Record<string, Unit>>, name: string): Unit {
+  // A model can make up any name, including one like `constructor`.
+  const tool = Object.hasOwn(tools, name) ? tools[name] : undefined;
+  if (!tool) {
+    throw new NotFoundError('tool', name);
+  }
+  return tool;
 }
 
 // A tool that needs approval wraps the progress of the tool itself.

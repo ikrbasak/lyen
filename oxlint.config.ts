@@ -22,6 +22,7 @@ export default defineConfig({
       },
     ],
     'vitest/require-top-level-describe': ['error', { maxNumberOfTopLevelDescribes: 1 }],
+    'vitest/max-expects': ['error', { max: 10 }],
     'vitest/consistent-test-it': ['error', { fn: 'test', withinDescribe: 'test' }],
     'func-style': ['error', 'declaration', { allowArrowFunctions: true }],
     'max-lines-per-function': ['error', 80],
@@ -54,6 +55,9 @@ export default defineConfig({
 
     // `typescript/strict-boolean-expressions` asks for explicit comparisons.
     'no-undefined': 'off',
+
+    // `Record<never, never>` is the honest type for an agent without tools.
+    'typescript/no-generated-empty-object-type': 'off',
 
     // Contradicts the house style in `lyen-style`.
     // The reference `Tool` shape has a `run` method.

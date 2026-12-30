@@ -1,0 +1,129 @@
+import type { Message } from '#src/agent/message';
+
+/** Token counts of one or more model calls. */
+export interface Usage {
+  readonly input: number;
+  readonly output: number;
+  /** The part of `input` that was read from a cache. */
+  readonly cached: number;
+}
+
+/** Why a model stopped. */
+export type Reason = 'stop' | 'length' | 'filter' | 'calls' | 'error' | 'other';
+
+/** A tool as a model sees it. */
+export interface ToolSpec {
+  readonly name: string;
+  readonly description: string | undefined;
+  /** JSON Schema, draft 7. */
+  readonly input: Readonly<Record<string, unknown>>;
+}
+
+/** Which tools a model may call. */
+export type Choice = 'auto' | 'none' | 'required' | { readonly tool: string };
+
+/** Settings that most models understand. */
+export interface Settings {
+  readonly temperature?: number;
+  /** The most tokens to write in one step. */
+  readonly tokens?: number;
+  readonly stop?: readonly string[];
+  readonly seed?: number;
+  readonly reasoning?: 'none' | 'low' | 'medium' | 'high';
+  /** Settings for one provider, passed on as they are. */
+  readonly extra?: Readonly<Record<string, unknown>>;
+}
+
+/** Everything a model gets for one step. */
+export interface ModelRequest {
+  readonly messages: readonly Message[];
+  readonly tools: readonly ToolSpec[];
+  readonly choice: Choice;
+  /** The JSON Schema that the answer must follow. */
+  readonly format: Readonly<Record<string, unknown>> | undefined;
+  readonly settings: Settings;
+  readonly signal: AbortSignal;
+}
+
+/** A piece of a model's answer, in the order it was written. */
+export type ModelPart =
+  | { readonly type: 'text'; readonly text: string; readonly meta?: unknown }
+  | { readonly type: 'reasoning'; readonly text: string; readonly meta?: unknown }
+  | {
+      readonly type: 'call';
+      readonly id: string;
+      readonly name: string;
+      readonly input: unknown;
+      readonly meta?: unknown;
+    }
+  | { readonly type: 'finish'; readonly reason: Reason; readonly usage: Usage };
+
+/**
+ * A language model. An adapter package provides these. `stream` must end with a
+ * `finish` part, and throws if the provider fails.
+ *
+ * @example
+ * ```ts
+ * const echo: Model = {
+ *   id: "echo",
+ *   async *stream({ messages }) {
+ *     yield { type: "text", text: `${messages.length} messages` };
+ *     yield { type: "finish", reason: "stop", usage: { input: 0, output: 0, cached: 0 } };
+ *   },
+ * };
+ * ```
+ */
+export interface Model {
+  readonly id: string;
+  stream(req: ModelRequest): AsyncIterable<ModelPart>;
+}
+
+/** One scripted answer of a {@link mockModel}: a text, or the tools to call. */
+export type Turn = string | readonly { readonly name: string; readonly input: unknown }[];
+
+/** A model for tests. `requests` holds what it was asked, in order. */
+export interface MockModel extends Model {
+  readonly requests: readonly ModelRequest[];
+}
+
+/**
+ * Creates a model that gives scripted answers, for testing agents without a
+ * provider. Each step takes the next turn, and running out of turns throws.
+ *
+ * @param turns - The answers, or a function that makes one from the request.
+ * @returns A model that records its requests.
+ *
+ * @example
+ * ```ts
+ * const model = mockModel([[{ name: "user", input: { id: "1" } }], "Ada is user 1."]);
+ * ```
+ */
+export function mockModel(turns: readonly (Turn | ((req: ModelRequest) => Turn))[]): MockModel {
+  const requests: ModelRequest[] = [];
+  const model: MockModel = {
+    id: 'mock',
+    requests,
+    async *stream(req) {
+      const script = turns[requests.length];
+      requests.push(req);
+      if (script === undefined) {
+        throw new Error(`The mock model has no turn ${requests.length}`);
+      }
+      const turn = typeof script === 'function' ? script(req) : script;
+      const usage: Usage = { input: 10, output: 5, cached: 0 };
+      if (typeof turn === 'string') {
+        // In words, so that tests see more than one part.
+        for (const text of turn.split(/(?<= )/u)) {
+          yield { type: 'text', text };
+        }
+        yield { type: 'finish', reason: 'stop', usage };
+        return;
+      }
+      for (const [at, call] of turn.entries()) {
+        yield { type: 'call', id: `${requests.length}-${at}`, ...call };
+      }
+      yield { type: 'finish', reason: 'calls', usage };
+    },
+  };
+  return model;
+}

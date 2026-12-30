@@ -1,20 +1,13 @@
 import { type } from 'arktype';
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { DeclinedError, NotFoundError, SuspendedError, createKit, createStore } from '#src/index';
+import { DeclinedError, NotFoundError, createKit, createStore } from '#src/index';
 import type { Event, Tracer } from '#src/index';
+import { paused } from '#test/pause';
 
 type Deps = { mail: { send(to: string): Promise<string> } };
 
 const { tool, start } = createKit<Deps>();
-
-async function paused(run: Promise<unknown>): Promise<SuspendedError> {
-  const [res] = await Promise.allSettled([run]);
-  if (res.status === 'rejected' && res.reason instanceof SuspendedError) {
-    return res.reason;
-  }
-  throw new Error('The run did not pause');
-}
 
 describe('runs', () => {
   test('a name from Object.prototype is not a tool', async () => {

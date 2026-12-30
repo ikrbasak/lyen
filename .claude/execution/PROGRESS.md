@@ -144,4 +144,14 @@ Owner decisions: Zod and ArkType are the supported validators (both describe the
 - **Result:** done.
 - **Decisions:** see ADR 0001 and 0002. Core is split by concept: `tool`, `run` and `service`, and the tests mirror it.
 
-Next: target 11, models and agents.
+## Target 11: models and agents
+
+- **Goal:** agents with typed needs, structured output, subagents, model fallback, limits, streaming and approval.
+- **Proof:** type tests that `start` asks for the deps of a tool two agents down; a runtime test that an approval two agents down pauses, resumes and repeats no model or tool call.
+- **Result:** done.
+- **Decisions:**
+  - A model has one method, `stream`. There is one code path, and adapters stay small.
+  - Tool errors go back to the model as failed results, so it can correct itself. Reaching a limit throws `LimitError`, so a cut-off answer is never mistaken for a full one.
+  - `mockModel` ships in core, so users can test agents without a provider.
+
+Next: target 12, workflows.

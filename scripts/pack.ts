@@ -1,12 +1,12 @@
 // Installs the packed @lyen/core in a project outside the workspace, then
 // typechecks and runs it with the official compiler, as a user of it would.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import path from "node:path";
 
-const root = join(import.meta.dirname, "..");
-const dir = mkdtempSync(join(tmpdir(), "lyen-pack-"));
+const root = path.join(import.meta.dirname, "..");
+const dir = mkdtempSync(path.join(tmpdir(), "lyen-pack-"));
 const versions = { typescript: "7.1.2", zod: "4.6.7" };
 
 const source = `
@@ -48,16 +48,13 @@ function run(cmd: string, args: string[], cwd: string): void {
 }
 
 try {
-  run("pnpm", ["--filter", "@lyen/core", "pack", "--pack-destination", dir], root);
-  const file = readdirSync(dir).find((name) => name.endsWith(".tgz"));
-  if (!file) throw new Error("pnpm pack wrote no tarball");
-
-  const deps = { "@lyen/core": `file:./${file}`, ...versions };
+  run("pnpm", ["--filter", "@lyen/core", "pack", "--out", path.join(dir, "core.tgz")], root);
+  const deps = { "@lyen/core": "file:./core.tgz", ...versions };
   writeFileSync(
-    join(dir, "package.json"),
+    path.join(dir, "package.json"),
     JSON.stringify({ name: "consumer", private: true, type: "module", dependencies: deps }),
   );
-  writeFileSync(join(dir, "main.ts"), source);
+  writeFileSync(path.join(dir, "main.ts"), source);
   run("npm", ["install", "--no-audit", "--no-fund"], dir);
 
   const flags = ["--strict", "--target", "esnext", "--skipLibCheck", "false", "--types", ""];

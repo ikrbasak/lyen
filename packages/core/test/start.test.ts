@@ -31,8 +31,14 @@ describe("start", () => {
   test("passes only the declared deps", async () => {
     const app = start({ tools: { user, cache }, deps: { db, redis } });
 
-    expect((await app.run("user", { id: "7" })).deps).toStrictEqual({ db });
-    expect((await app.run("cache", "a")).deps).toStrictEqual({ redis });
+    await expect(app.run("user", { id: "7" })).resolves.toStrictEqual({
+      name: "user 7",
+      deps: { db },
+    });
+    await expect(app.run("cache", "a")).resolves.toStrictEqual({
+      value: "value a",
+      deps: { redis },
+    });
   });
 
   test("rejects with the error a tool throws", async () => {

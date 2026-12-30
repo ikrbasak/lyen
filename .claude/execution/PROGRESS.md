@@ -20,7 +20,7 @@ How this file works: each target gets a goal, a proof, a result and the decision
 - **Decisions:**
   - Changed on request: the real files live in `.claude/skills/`, and `.agents/skills` is a single symlink to it, so the two cannot drift. The skills CLI was tested through the link and still installs correctly.
   - Changed on request: this file lives in `.claude/execution/`, not at the root.
-  - Known mistakes in the installed skills, left unedited so `skills-lock.json` hashes stay valid: the `vitest` skill uses `tsc` and a `vitest typecheck` command (use `tsrs` and `--typecheck.only`), and the `pnpm` skill's CI examples pin old versions.
+  - Known mistakes in the installed skills, left uncorrected: the `vitest` skill uses `tsc` and a `vitest typecheck` command (use `tsrs` and `--typecheck.only`), and the `pnpm` skill's CI examples pin old versions.
   - `turborepo` only points to the docs bundled in `node_modules/turbo/docs`. Read those for the installed version.
 
 ## Target 3: workspace
@@ -81,8 +81,17 @@ How this file works: each target gets a goal, a proof, a result and the decision
 - **Proof:** the example runs against `dist`; `pnpm check:pack` packs core, installs it with npm in a temporary folder, typechecks it with the official `typescript` package and runs it.
 - **Result:** done. The consumer project typechecks with `skipLibCheck` off, under both `bundler` and `nodenext` resolution, and also emits declarations.
 - **Decisions:**
-  - Added on request: tool configs are TypeScript where the tool supports it (oxlint, oxfmt, tsdown, Vitest). Turborepo and Changesets only read JSON. mise and pnpm use TOML and YAML.
+  - Added on request: tool configs are TypeScript where the tool supports it (oxlint, tsdown, Vitest). Turborepo and Changesets only read JSON. mise and pnpm use TOML and YAML.
   - `scripts/pack.ts` pins the official `typescript` itself, because that package must stay out of the workspace.
   - The package license is `UNLICENSED` until the owner picks one.
 
-Next: strict lint rules, then target 9.
+## Strict lint and formatting (added on request)
+
+- **Goal:** lint as strictly as possible, and format every file.
+- **Proof:** `oxlint` passes with every category at `error`; a cached `format:check` covers the whole repository.
+- **Result:** done.
+- **Decisions:**
+  - All six oxlint categories are on, with eight plugins. `oxlint.config.ts` gives a reason for each rule that is off: it contradicts another rule, contradicts `lyen-style`, bans a language feature this codebase uses, or cannot be met.
+  - oxfmt runs with its defaults and no config file. The third-party skills are formatted too, so their text no longer matches the hashes in `skills-lock.json`. After updating a skill, run `pnpm format`.
+
+Next: target 9.

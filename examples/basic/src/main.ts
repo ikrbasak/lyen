@@ -6,7 +6,7 @@ const app = start({
   tools: { user, greet },
   deps: {
     db: new Map([["1", { name: "Ada" }]]),
-    clock: { now: () => new Date(2026, 0, 1, 9) },
+    clock: { now: () => new Date("2026-01-01T09:00:00Z") },
   },
 });
 
@@ -16,6 +16,8 @@ console.log(await app.run("greet", { name: found?.name ?? "stranger" }));
 try {
   await app.run("greet", { name: " " });
 } catch (error) {
-  if (!(error instanceof ValidationError)) throw error;
+  if (!(error instanceof ValidationError)) {
+    throw error;
+  }
   console.log(error.message);
 }

@@ -74,14 +74,14 @@ The virtual store (`.pnpm` in `node_modules`) contains hard links to the global 
 
 ```yaml title="pnpm-workspace.yaml"
 virtualStoreDir: node_modules/.pnpm
-virtualStoreDirMaxLength: 60   # lower this for long-path issues on Windows
-nodeLinker: hoisted            # alternative flat layout
+virtualStoreDirMaxLength: 60 # lower this for long-path issues on Windows
+nodeLinker: hoisted # alternative flat layout
 ```
 
 ### Store index format (v12.13+)
 
 ```yaml title="~/.config/pnpm/config.yaml"
-storeIndexFormat: sqlite   # default: one index.db, local disk only
+storeIndexFormat: sqlite # default: one index.db, local disk only
 # storeIndexFormat: files  # one file per package in <store>/index; lock-free, for network stores shared by CI jobs
 ```
 
@@ -108,7 +108,7 @@ du -sh --apparent-size node_modules  # With hard links counted
 With `virtualStoreType: global`, projects skip the per-project `node_modules/.pnpm` directory entirely; their `node_modules` contains only symlinks into one shared virtual store at `<store-path>/links/`, keyed by dependency-graph hash. It is the default for global installs (`pnpm add -g`) only; `pnpm dlx`/`pnx` does NOT use it (each dlx cache entry keeps its own virtual store); for project installs it is still opt-in/experimental. Each project's `node_modules/.pnpm` still holds its current lockfile and hidden hoisted deps. Location: `<store-path>/links`, or set `globalVirtualStoreDir` (wins) or `virtualStoreDir`. Only applies with `nodeLinker: isolated`. Spawned processes get `NODE_PATH` plus a `NODE_OPTIONS --import` hook so hoisted lookups work in ESM too. It is no longer auto-disabled in CI. See `features-global-virtual-store` for details and the git-worktrees multi-agent workflow.
 
 ```yaml title="pnpm-workspace.yaml"
-virtualStoreType: global    # canonical spelling
+virtualStoreType: global # canonical spelling
 # enableGlobalVirtualStore: true   # equivalent, still works (virtualStoreType wins if both set)
 ```
 
@@ -117,7 +117,7 @@ virtualStoreType: global    # canonical spelling
 Configure how `node_modules` is structured (`nodeLinker` in `pnpm-workspace.yaml`):
 
 ```yaml title="pnpm-workspace.yaml"
-nodeLinker: isolated   # default: symlinked virtual store (strict, no phantom deps)
+nodeLinker: isolated # default: symlinked virtual store (strict, no phantom deps)
 # nodeLinker: hoisted  # flat node_modules (npm-like) for tools that dislike symlinks
 # nodeLinker: pnp      # Plug'n'Play, no node_modules (set `symlink: false` too)
 # nodeLinker: { type: loaded, excluded: [vitest] }   # experimental store loader, see below
@@ -142,7 +142,7 @@ nodeLinker: isolated   # default: symlinked virtual store (strict, no phantom de
 ```yaml title="pnpm-workspace.yaml"
 nodeLinker:
   type: loaded
-  excluded:       # exact names; all versions + their full dep trees are materialized as normal GVS packages
+  excluded: # exact names; all versions + their full dep trees are materialized as normal GVS packages
     - vitest
 ```
 
@@ -156,7 +156,7 @@ nodeLinker:
 
 ```yaml title="pnpm-workspace.yaml"
 nodePackageMap:
-  mode: off          # off (default) | write-only (write node_modules/.package-map.json) | load (also add --experimental-package-map to NODE_OPTIONS)
+  mode: off # off (default) | write-only (write node_modules/.package-map.json) | load (also add --experimental-package-map to NODE_OPTIONS)
   # type: loose
 ```
 
@@ -168,7 +168,7 @@ Cache build outputs for native modules (enabled by default):
 
 ```yaml title="pnpm-workspace.yaml"
 sideEffectsCache: true
-sideEffectsCacheReadonly: false   # only read the cache, don't create it
+sideEffectsCacheReadonly: false # only read the cache, don't create it
 ```
 
 ## Read-only / Frozen Store
@@ -204,6 +204,7 @@ For CI/CD, you can share the store:
 ## Troubleshooting
 
 ### Store corruption
+
 ```bash
 # Verify and fix store
 pnpm store status
@@ -211,16 +212,18 @@ pnpm store prune
 ```
 
 ### Hard link issues (network drives, Docker)
+
 ```yaml title="pnpm-workspace.yaml"
 # auto (default): on Linux (v12) tries hardlink -> clone -> copy; macOS is clone-first (APFS)
-packageImportMethod: copy       # copy | clone | clone-or-copy | hardlink
+packageImportMethod: copy # copy | clone | clone-or-copy | hardlink
 ```
 
 Cloning shares data with the store until written (safe to edit). A package a lifecycle script or patch will write is imported with `clone-or-copy` under `auto`/`hardlink`/`clone`. On macOS pnpm writes with 4 threads; on machines with Endpoint Security software try `PNPM_MACOS_LINK_THREADS=0`.
 
-> v12 change: on Linux `packageImportMethod: auto` hardlinks before reflinking (roughly halves materialize time on btrfs). Use `clone` (or `clone-or-copy`) if you edit files inside `node_modules`, since a hardlinked file *is* the store's file.
+> v12 change: on Linux `packageImportMethod: auto` hardlinks before reflinking (roughly halves materialize time on btrfs). Use `clone` (or `clone-or-copy`) if you edit files inside `node_modules`, since a hardlinked file _is_ the store's file.
 
 ### Permission issues
+
 ```bash
 # Fix store permissions (find the path with `pnpm store path`)
 chmod -R u+w "$(pnpm store path)"

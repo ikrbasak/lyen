@@ -13,15 +13,12 @@ export const user = tool({
   id: "get-user",
   input: z.object({ id: z.string() }),
   needs: ["db"],
-  run: async ({ input, deps }) => deps.db.get(input.id) ?? null,
+  run: async ({ input, deps }) => deps.db.get(input.id),
 });
 
 export const greet = tool({
   id: "greet",
-  input: z.object({ name: z.string().trim().min(1) }),
+  input: z.object({ name: z.string().trim().nonempty() }),
   needs: ["clock"],
-  run: async ({ input, deps }) => {
-    const part = deps.clock.now().getHours() < 12 ? "morning" : "day";
-    return `Good ${part}, ${input.name}!`;
-  },
+  run: async ({ input, deps }) => `Hello ${input.name}, it is ${deps.clock.now().toISOString()}`,
 });

@@ -67,7 +67,7 @@ pnpm add --save-build crate:cc   # as a Cargo build dependency
 
 ```toml title="rust-toolchain.toml"
 [toolchain]
-channel = "1.95.0"          # version, stable, beta, nightly, nightly-YYYY-MM-DD
+channel = "1.95.0" # version, stable, beta, nightly, nightly-YYYY-MM-DD
 components = ["rust-src"]
 targets = ["wasm32-unknown-unknown"]
 ```

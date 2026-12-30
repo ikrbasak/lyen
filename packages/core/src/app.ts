@@ -50,11 +50,15 @@ export function launch({ tools, deps }: { tools: Tools<Bag>; deps: Bag }): {
   run: (name: string, input: unknown) => Promise<unknown>;
 } {
   return {
-    run: async (name, input) => {
+    run: async (name, input): Promise<unknown> => {
       const tool = tools[name];
-      if (!tool) throw new Error(`Unknown tool: ${name}`);
+      if (!tool) {
+        throw new Error(`Unknown tool: ${name}`);
+      }
       const res = await tool.input["~standard"].validate(input);
-      if (res.issues) throw new ValidationError(tool.id, res.issues);
+      if (res.issues) {
+        throw new ValidationError(tool.id, res.issues);
+      }
       const own = Object.fromEntries(tool.needs.map((key) => [key, deps[key]]));
       return tool.run({ input: res.value, deps: own });
     },

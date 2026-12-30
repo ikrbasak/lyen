@@ -28,6 +28,7 @@ describe("tool types", () => {
       needs: ["db"],
       run: async ({ deps }) => {
         expectTypeOf(deps).toEqualTypeOf<Pick<Deps, "db">>();
+
         // @ts-expect-error redis is not in needs
         return deps.redis;
       },
@@ -52,6 +53,7 @@ describe("tool types", () => {
       needs: [],
       run: async ({ deps }) => {
         expectTypeOf<keyof typeof deps>().toEqualTypeOf<never>();
+
         // @ts-expect-error nothing is in needs
         return deps.db;
       },
@@ -64,8 +66,9 @@ describe("tool types", () => {
       input,
       // @ts-expect-error mail is not a key of Deps
       needs: ["mail"],
-      run: async () => null,
+      run: async () => "ok",
     });
+
     expectTypeOf(bad.id).toEqualTypeOf<string>();
   });
 
@@ -75,8 +78,9 @@ describe("tool types", () => {
       // @ts-expect-error a plain object is not a schema
       input: { id: "string" },
       needs: [],
-      run: async () => null,
+      run: async () => "ok",
     });
+
     expectTypeOf(bad.id).toEqualTypeOf<string>();
   });
 
@@ -92,6 +96,7 @@ describe("tool types", () => {
     expectTypeOf(user.run({ input: { id: "1", limit: 1 }, deps: { db } })).toEqualTypeOf<
       Promise<{ name: string }>
     >();
+
     // @ts-expect-error db is needed
     void user.run({ input: { id: "1", limit: 1 }, deps: {} });
     // @ts-expect-error id must be a string

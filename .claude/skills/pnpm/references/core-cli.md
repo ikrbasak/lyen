@@ -8,6 +8,7 @@ description: Essential pnpm commands for package management, running scripts, wo
 pnpm provides a comprehensive CLI. Commands resemble npm/yarn but with unique features.
 
 > **pnpm v12 is a Rust rewrite** of v11, stable, keeping v11's commands, flags, settings, and lockfile format. A few behaviors differ (see best-practices-migration).
+
 ## Installation Commands
 
 ```bash

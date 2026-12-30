@@ -17,20 +17,20 @@ export const hooks = {
   afterAllResolved,
   updateConfig,
   beforePacking,
-}
+};
 ```
 
 ## Hook reference
 
-| Hook | When | Use |
-|------|------|-----|
-| `readPackage(pkg, ctx)` | after a dependency manifest is parsed | mutate a dependency's `package.json` (affects resolution) |
-| `afterAllResolved(lockfile, ctx)` | after resolution | mutate the lockfile before it's written |
-| `updateConfig(config)` | before install | mutate pnpm's settings (great with config dependencies) |
-| `beforePacking(pkg, dir, context)` | before `pnpm pack`/`publish` tarball | customize the **published** manifest only |
-| `preResolution(opts, logger)` | after reading lockfiles, before resolution | mutate `opts.wantedLockfile`/`currentLockfile` in place |
-| `importPackage(dir, opts)` | when writing to node_modules | **removed (v12.0.0)** - ignored with a warning; use `packageImportMethod` |
-| `filterLog(log)` | per log entry | **deprecated/ignored (v12.0.0)** — use `loglevel` instead |
+| Hook                               | When                                       | Use                                                                       |
+| ---------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------- |
+| `readPackage(pkg, ctx)`            | after a dependency manifest is parsed      | mutate a dependency's `package.json` (affects resolution)                 |
+| `afterAllResolved(lockfile, ctx)`  | after resolution                           | mutate the lockfile before it's written                                   |
+| `updateConfig(config)`             | before install                             | mutate pnpm's settings (great with config dependencies)                   |
+| `beforePacking(pkg, dir, context)` | before `pnpm pack`/`publish` tarball       | customize the **published** manifest only                                 |
+| `preResolution(opts, logger)`      | after reading lockfiles, before resolution | mutate `opts.wantedLockfile`/`currentLockfile` in place                   |
+| `importPackage(dir, opts)`         | when writing to node_modules               | **removed (v12.0.0)** - ignored with a warning; use `packageImportMethod` |
+| `filterLog(log)`                   | per log entry                              | **deprecated/ignored (v12.0.0)** — use `loglevel` instead                 |
 
 ## readPackage
 
@@ -39,22 +39,22 @@ Called for every package before resolution. Common uses:
 ```js title=".pnpmfile.mjs"
 function readPackage(pkg, context) {
   // Add a missing peer dependency
-  if (pkg.name === 'some-broken-package') {
-    pkg.peerDependencies = { ...pkg.peerDependencies, react: '*' }
+  if (pkg.name === "some-broken-package") {
+    pkg.peerDependencies = { ...pkg.peerDependencies, react: "*" };
   }
   // Pin a transitive version
-  if (pkg.dependencies?.lodash) pkg.dependencies.lodash = '^4.17.21'
+  if (pkg.dependencies?.lodash) pkg.dependencies.lodash = "^4.17.21";
   // Drop a problematic optional dep
-  delete pkg.optionalDependencies?.fsevents
+  delete pkg.optionalDependencies?.fsevents;
   // Replace a deprecated dep
-  if (pkg.dependencies?.['old-pkg']) {
-    pkg.dependencies['new-pkg'] = pkg.dependencies['old-pkg']
-    delete pkg.dependencies['old-pkg']
+  if (pkg.dependencies?.["old-pkg"]) {
+    pkg.dependencies["new-pkg"] = pkg.dependencies["old-pkg"];
+    delete pkg.dependencies["old-pkg"];
   }
-  return pkg
+  return pkg;
 }
 
-export const hooks = { readPackage }
+export const hooks = { readPackage };
 ```
 
 > Mutations are not written to disk; they only affect resolution. pnpm records a checksum of the pnpmfile in the lockfile and re-resolves affected dependencies when it changes. Guard fields with `?.` (e.g. `pkg.version?.startsWith`). Removing `scripts` here does **not** stop a build — use the `allowBuilds` setting instead. To persist a change to a dependency's files, use `pnpm patch`.
@@ -69,22 +69,22 @@ export const hooks = {
     return Object.assign(config, {
       enablePrePostScripts: false,
       optimisticRepeatInstall: true,
-      resolutionMode: 'lowest-direct',
-      verifyDepsBeforeRun: 'install',
-    })
-  }
-}
+      resolutionMode: "lowest-direct",
+      verifyDepsBeforeRun: "install",
+    });
+  },
+};
 ```
 
 ```js
 // Add a catalog entry from a plugin
 export const hooks = {
   updateConfig(config) {
-    config.catalogs.default ??= {}
-    config.catalogs.default['is-odd'] = '1.0.0'
-    return config
-  }
-}
+    config.catalogs.default ??= {};
+    config.catalogs.default["is-odd"] = "1.0.0";
+    return config;
+  },
+};
 ```
 
 > Since v12.4.1, `config` is the **resolved** configuration (every setting pnpm will act on, from `.npmrc`, CLI, and defaults; unset keys are absent, not `null`). It also carries `registriesByScope` (scope → registry URL; rewrite to redirect fetches) and `configByUri` (registry URI → credentials). Since v12.3.0 the pnpmfile is loaded by many more commands (`run`, `exec`, `rebuild`, script shortcuts, `link`, `outdated`, `import`, `pack`, `publish`, `stage publish`), so `updateConfig` settings like `extraEnv`/`extraBinPaths` reach spawned processes and hook-provided catalogs resolve at pack time.
@@ -99,12 +99,13 @@ Customize the manifest that ends up in the published tarball without touching yo
 
 ```js title=".pnpmfile.mjs"
 export const hooks = {
-  beforePacking(pkg, dir, context) {   // dir: project being packed; context.log(msg) for debug log
-    delete pkg.devDependencies
-    pkg.main = './dist/index.js'
-    return pkg
-  }
-}
+  beforePacking(pkg, dir, context) {
+    // dir: project being packed; context.log(msg) for debug log
+    delete pkg.devDependencies;
+    pkg.main = "./dist/index.js";
+    return pkg;
+  },
+};
 ```
 
 ## preResolution
@@ -114,10 +115,10 @@ Only in-place changes to `options.wantedLockfile`/`currentLockfile` count; the r
 ```js title=".pnpmfile.mjs"
 export const hooks = {
   preResolution({ wantedLockfile }, logger) {
-    delete wantedLockfile.importers?.['.']   // re-resolve root deps
-    logger.info('Dropped locked root dependencies')
+    delete wantedLockfile.importers?.["."]; // re-resolve root deps
+    logger.info("Dropped locked root dependencies");
   },
-}
+};
 ```
 
 ## afterAllResolved
@@ -125,10 +126,10 @@ export const hooks = {
 ```js title=".pnpmfile.mjs"
 export const hooks = {
   afterAllResolved(lockfile, context) {
-    context.log(`Resolved ${Object.keys(lockfile.packages || {}).length} packages`)
-    return lockfile
-  }
-}
+    context.log(`Resolved ${Object.keys(lockfile.packages || {}).length} packages`);
+    return lockfile;
+  },
+};
 ```
 
 ## Finders (pnpm list / why)
@@ -137,8 +138,8 @@ Custom predicates used via `--find-by`:
 
 ```js title=".pnpmfile.mjs"
 export const finders = {
-  react17: (ctx) => ctx.readManifest().peerDependencies?.react === '^17.0.0'
-}
+  react17: (ctx) => ctx.readManifest().peerDependencies?.react === "^17.0.0",
+};
 ```
 
 ```bash
@@ -152,18 +153,18 @@ Register top-level `resolvers`/`fetchers` to support new package schemes (e.g. `
 
 ```js title=".pnpmfile.cjs"
 const resolver = {
-  canResolve: (dep) => dep.alias.startsWith('@company/'),
+  canResolve: (dep) => dep.alias.startsWith("@company/"),
   resolve: async (dep) => ({
     id: `${dep.alias}@${dep.bareSpecifier}`,
-    resolution: { type: 'custom:cdn', cdnUrl: '...' },
+    resolution: { type: "custom:cdn", cdnUrl: "..." },
   }),
-}
+};
 const fetcher = {
-  canFetch: (id, res) => res.type === 'custom:cdn',
+  canFetch: (id, res) => res.type === "custom:cdn",
   fetch: (cafs, res, opts, fetchers) =>
     fetchers.remoteTarball(cafs, { tarball: res.cdnUrl, integrity: res.integrity }, opts),
-}
-module.exports = { resolvers: [resolver], fetchers: [fetcher] }
+};
+module.exports = { resolvers: [resolver], fetchers: [fetcher] };
 ```
 
 Built-in fetchers: `localTarball`, `remoteTarball`, `gitHostedTarball`, `git`, `directory`, `binary` (runtime archives like Node.js). A result from a built-in fetcher must be returned unchanged (changed `filesMap` is rejected; changed `manifest`/`requiresBuild` ignored) - return a `{ delegate }` envelope to install different files.
@@ -177,7 +178,7 @@ Instead of fetching itself, a custom fetcher can return a `{ delegate }` envelop
 ```js
 fetch: (cafs, resolution) => ({
   delegate: { tarball: resolution.customUrl, integrity: resolution.integrity },
-})
+});
 ```
 
 > The envelope works for every resolution in every pnpm version. In pnpm 12, `cafs` is a handle (with `storeDir` and `tempDir()`) to pass to the built-in `fetchers`.
@@ -185,18 +186,18 @@ fetch: (cafs, resolution) => ({
 ## Related settings
 
 ```yaml title="pnpm-workspace.yaml"
-ignorePnpmfile: false                  # ignore the pnpmfile entirely
-pnpmfile: ['.pnpmfile.mjs']            # local pnpmfile location(s); default falls back to .pnpmfile.cjs if no .mjs
+ignorePnpmfile: false # ignore the pnpmfile entirely
+pnpmfile: [".pnpmfile.mjs"] # local pnpmfile location(s); default falls back to .pnpmfile.cjs if no .mjs
 globalPnpmfile: ~/.pnpm/global_pnpmfile.mjs
 ```
 
 ## Hooks vs Overrides
 
-| | Hooks (.pnpmfile) | Overrides (pnpm-workspace.yaml) |
-|--|-------------------|---------------------------------|
-| Logic | JavaScript | declarative |
-| Scope | any manifest field, config, lockfile, packing | versions |
-| Use when | conditional/complex fixes | simple version pins |
+|          | Hooks (.pnpmfile)                             | Overrides (pnpm-workspace.yaml) |
+| -------- | --------------------------------------------- | ------------------------------- |
+| Logic    | JavaScript                                    | declarative                     |
+| Scope    | any manifest field, config, lockfile, packing | versions                        |
+| Use when | conditional/complex fixes                     | simple version pins             |
 
 Prefer `overrides`/`packageExtensions` for simple cases; use hooks for conditional logic, config sharing, or packing tweaks.
 

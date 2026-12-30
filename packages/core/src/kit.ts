@@ -50,6 +50,8 @@ export interface Kit<TDeps> {
  * Creates the functions for one set of dependency types. It holds no clients
  * and has no side effects, so it is safe to call at the top of a module.
  *
+ * @returns The `tool` and `start` functions, typed for `TDeps`.
+ *
  * @example
  * ```ts
  * type Deps = { db: Pool; redis: Redis };

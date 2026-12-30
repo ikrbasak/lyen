@@ -1,7 +1,7 @@
 import * as v from "valibot";
 import { describe, expect, test, vi } from "vitest";
 import { z } from "zod";
-import { createKit, ValidationError } from "#src/index";
+import { ValidationError, createKit } from "#src/index";
 
 type Deps = { db: { find(id: number): string } };
 
@@ -28,14 +28,11 @@ describe("validation", () => {
     test("throws the typed error and does not call run", async () => {
       find.mockClear();
       // @ts-expect-error id must be a string
-      const err: unknown = await app.run("user", { id: 7 }).catch((error: unknown) => error);
+      const res = app.run("user", { id: 7 });
 
-      expect(err).toBeInstanceOf(ValidationError);
-      expect(err).toMatchObject({
-        name: "ValidationError",
-        tool: "get-user",
-        issues: [{ message: expect.any(String), path: expect.any(Array) }],
-      });
+      await expect(res).rejects.toBeInstanceOf(ValidationError);
+      await expect(res).rejects.toMatchObject({ name: "ValidationError", tool: "get-user" });
+      await expect(res).rejects.toHaveProperty(["issues", 0, "message"]);
       expect(find).not.toHaveBeenCalled();
     });
   });

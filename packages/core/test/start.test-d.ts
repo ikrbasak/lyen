@@ -35,29 +35,34 @@ const echo = tool({
 describe("start types", () => {
   test("start passes with exactly the union of needs", () => {
     const app = start({ tools: { user, cache, echo }, deps: { db, redis } });
+
     expectTypeOf(app.run).toBeFunction();
   });
 
   test("start fails when a needed dep is missing", () => {
     // @ts-expect-error cache needs redis
     const app = start({ tools: { user, cache }, deps: { db } });
+
     expectTypeOf(app.run).toBeFunction();
   });
 
   test("start fails when a dep has the wrong type", () => {
     // @ts-expect-error redis is not a Db
     const app = start({ tools: { user }, deps: { db: redis } });
+
     expectTypeOf(app.run).toBeFunction();
   });
 
   test("start fails when an unneeded dep is passed", () => {
     // @ts-expect-error no tool needs mail
     const app = start({ tools: { user }, deps: { db, mail } });
+
     expectTypeOf(app.run).toBeFunction();
   });
 
   test("tools without needs take empty deps", () => {
     const app = start({ tools: { echo }, deps: {} });
+
     expectTypeOf(app.run).toBeFunction();
   });
 
@@ -66,10 +71,11 @@ describe("start types", () => {
       id: "push",
       input: z.string(),
       needs: ["queue"],
-      run: async () => null,
+      run: async () => "ok",
     });
     // @ts-expect-error queue is not a key of Deps
     const app = start({ tools: { other }, deps: {} });
+
     expectTypeOf(app.run).toBeFunction();
   });
 
@@ -78,6 +84,7 @@ describe("start types", () => {
 
     expectTypeOf(app.run("user", { id: "1" })).toEqualTypeOf<Promise<{ name: string }>>();
     expectTypeOf(app.run("cache", { key: "a" })).toEqualTypeOf<Promise<string | null>>();
+
     // @ts-expect-error id is a string before the schema transforms it
     void app.run("user", { id: 1 });
     // @ts-expect-error input of another tool

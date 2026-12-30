@@ -14,6 +14,7 @@ pnpm add <alias>@npm:<package>@<version>
 ```
 
 In `package.json`:
+
 ```json
 {
   "dependencies": {
@@ -40,9 +41,10 @@ Install different versions side by side:
 ```
 
 Usage:
+
 ```js
-import lodash3 from 'lodash3'
-import lodash4 from 'lodash4'
+import lodash3 from "lodash3";
+import lodash4 from "lodash4";
 ```
 
 ### Replace Package with Fork
@@ -152,13 +154,13 @@ Aliases work with any valid pnpm specifier:
 
 ## Registry Aliases (registries `prefix`)
 
-Distinct from package aliases: a registry `prefix` selects *which registry* a package is fetched from. `namedRegistries` is deprecated (still read, only for prefixes `registries` does not declare); declare `prefix` in `registries` instead.
+Distinct from package aliases: a registry `prefix` selects _which registry_ a package is fetched from. `namedRegistries` is deprecated (still read, only for prefixes `registries` does not declare); declare `prefix` in `registries` instead.
 
 ```yaml title="pnpm-workspace.yaml"
 registries:
   https://npm.work.example.com/:
     prefix: work
-    scopes: ["@corp"]   # optional: also route the scope here
+    scopes: ["@corp"] # optional: also route the scope here
 ```
 
 ```bash
@@ -172,6 +174,7 @@ Packages from a prefixed registry get registry-qualified lockfile keys (`foo@wor
 ## Best Practices
 
 1. **Clear naming**: Use descriptive alias names that indicate purpose
+
    ```json
    "lodash-legacy": "npm:lodash@3"
    "lodash-modern": "npm:lodash@4"
@@ -189,4 +192,3 @@ Source references:
 - https://pnpm.io/settings#namedregistries
 - https://pnpm.io/registries
 -->
-

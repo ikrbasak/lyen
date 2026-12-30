@@ -99,13 +99,14 @@ pnpm patch-commit <path>
 ```bash
 pnpm patch-remove <pkg>@<version>
 
-# Example  
+# Example
 pnpm patch-remove express@4.18.2
 ```
 
 `patch-remove` with no args lists recorded patches and prompts. It deletes the patch files, removes the keys, and deletes an empty patches dir. Errors: `ERR_PNPM_NO_PATCHES_TO_REMOVE`, `ERR_PNPM_PATCH_NOT_FOUND`.
 
 Or manually:
+
 1. Delete the patch file from `patches/`
 2. Remove the entry from `patchedDependencies` in `pnpm-workspace.yaml`
 3. Run `pnpm install`
@@ -120,7 +121,7 @@ Patches are shared across the whole workspace from the root `pnpm-workspace.yaml
 patchedDependencies:
   express@4.18.2: patches/express@4.18.2.patch
   lodash@4.17.21: patches/lodash@4.17.21.patch
-  '@types/node@20.10.0': patches/@types__node@20.10.0.patch
+  "@types/node@20.10.0": patches/@types__node@20.10.0.patch
 ```
 
 A version-less key (`express:`) patches every installed version. All workspace packages using a matching version get the patch.
@@ -131,7 +132,7 @@ Patch files can live inside a shared config dependency and be referenced by path
 
 ```yaml title="pnpm-workspace.yaml"
 configDependencies:
-  my-patches: '1.0.0'
+  my-patches: "1.0.0"
 patchedDependencies:
   react: node_modules/.pnpm-config/my-patches/react.patch
 ```
@@ -139,7 +140,7 @@ patchedDependencies:
 ### allowUnusedPatches
 
 ```yaml title="pnpm-workspace.yaml"
-allowUnusedPatches: true   # don't fail when a listed patch wasn't applied
+allowUnusedPatches: true # don't fail when a listed patch wasn't applied
 ```
 
 > `ignorePatchFailures` was **removed** in v11. A patch that fails to apply now always throws. When several patches are grouped, all errors are reported together at the end.
@@ -149,6 +150,7 @@ allowUnusedPatches: true   # don't fail when a listed patch wasn't applied
 1. **Version specificity**: Patches are tied to exact versions. Update patches when upgrading dependencies.
 
 2. **Document patches**: Add comments explaining why the patch exists:
+
    ```bash
    # In patches/README.md
    ## express@4.18.2.patch
@@ -170,6 +172,7 @@ ERR_PNPM_PATCH_FAILED  Cannot apply patch
 ```
 
 The package version changed. Recreate the patch:
+
 ```bash
 pnpm patch-remove express@4.18.2
 pnpm patch express@4.18.2
@@ -180,6 +183,7 @@ pnpm patch-commit <path>
 ### Patch not applied
 
 Ensure:
+
 1. Version in `patchedDependencies` matches installed version exactly
 2. Run `pnpm install` after adding patch configuration
 

@@ -1,7 +1,7 @@
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import * as v from "valibot";
 import { describe, expectTypeOf, test } from "vitest";
-import { createKit, ValidationError } from "#src/index";
+import { ValidationError, createKit } from "#src/index";
 
 const { tool, start } = createKit<{ db: { find(id: number): string } }>();
 
@@ -15,6 +15,7 @@ describe("validation types", () => {
   test("issues must have a message", () => {
     // @ts-expect-error message is missing
     const err = new ValidationError("get-user", [{}]);
+
     expectTypeOf(err).toEqualTypeOf<ValidationError>();
   });
 
@@ -25,12 +26,14 @@ describe("validation types", () => {
       needs: ["db"],
       run: async ({ input, deps }) => {
         expectTypeOf(input).toEqualTypeOf<{ id: number }>();
+
         return deps.db.find(input.id);
       },
     });
     const app = start({ tools: { user }, deps: { db: { find: String } } });
 
     expectTypeOf(app.run("user", { id: "1" })).toEqualTypeOf<Promise<string>>();
+
     // @ts-expect-error id is a string before the schema transforms it
     void app.run("user", { id: 1 });
   });

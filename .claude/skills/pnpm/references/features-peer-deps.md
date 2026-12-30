@@ -20,7 +20,7 @@ autoInstallPeers: true
 On conflicting requirements (e.g. one dep needs `react@^16`, another `react@^17`), pnpm installs nothing and prints a warning - resolve it manually, or opt in to joining the ranges:
 
 ```yaml title="pnpm-workspace.yaml"
-autoInstallPeersFromHighestMatch: true   # default false; joins ranges with ||, installs the highest match (react@17)
+autoInstallPeersFromHighestMatch: true # default false; joins ranges with ||, installs the highest match (react@17)
 ```
 
 This also lets pnpm resolve missing required/optional peers from compatible versions elsewhere in the workspace (even with `autoInstallPeers: false`). A missing optional peer is only resolved if the workspace already has a satisfying version (e.g. from another project's devDependencies). To disable workspace-wide peer reuse, set both `autoInstallPeers` and `dedupePeerDependents` to `false`. Resolved peers are not added to your declared deps: if scripts run a peer's binary, declare it directly.
@@ -28,7 +28,7 @@ This also lets pnpm resolve missing required/optional peers from compatible vers
 ## Strict Peer Dependencies
 
 ```yaml title="pnpm-workspace.yaml"
-strictPeerDependencies: true   # default false
+strictPeerDependencies: true # default false
 ```
 
 When strict, commands fail on a missing or invalid peer dependency in the tree.
@@ -36,15 +36,15 @@ When strict, commands fail on a missing or invalid peer dependency in the tree.
 ## Resolve from workspace root
 
 ```yaml title="pnpm-workspace.yaml"
-resolvePeersFromWorkspaceRoot: true   # default; install shared peers once at the root
+resolvePeersFromWorkspaceRoot: true # default; install shared peers once at the root
 ```
 
 ## Deduplicate peers
 
 ```yaml title="pnpm-workspace.yaml"
-dedupePeerDependents: true   # default; share package instances across projects when peers match
-dedupePeers: false           # version-only peer suffixes (name@version), fewer instances
-addMissingPeerTypes: false   # v12.12+: every peer `foo` also gets optional peer `@types/foo` (@babel/core -> @types/babel__core)
+dedupePeerDependents: true # default; share package instances across projects when peers match
+dedupePeers: false # version-only peer suffixes (name@version), fewer instances
+addMissingPeerTypes: false # v12.12+: every peer `foo` also gets optional peer `@types/foo` (@babel/core -> @types/babel__core)
 ```
 
 `addMissingPeerTypes` helps with `enableGlobalVirtualStore`, where types installed in your project are otherwise not found next to the package. It changes the lockfile.
@@ -55,20 +55,20 @@ addMissingPeerTypes: false   # v12.12+: every peer `foo` also gets optional peer
 
 ```yaml title="pnpm-workspace.yaml"
 overrides:
-  'react:peer': '-'                  # remove the peer declaration (and its peerDependenciesMeta)
-  'button@2>react:peer': '16 || 17'  # widen the declared peer range
-  '@babel/*:peer': '*'
+  "react:peer": "-" # remove the peer declaration (and its peerDependenciesMeta)
+  "button@2>react:peer": "16 || 17" # widen the declared peer range
+  "@babel/*:peer": "*"
 ```
 
 ```yaml title="pnpm-workspace.yaml"
 peerDependencyRules:
   ignoreMissing:
-    - '@babel/*'
+    - "@babel/*"
     - eslint
   allowedVersions:
-    react: '17 || 18'
+    react: "17 || 18"
   allowAny:
-    - '@types/*'
+    - "@types/*"
 ```
 
 ### ignoreMissing
@@ -78,7 +78,7 @@ Suppress warnings for missing peer dependencies. Patterns: exact name (`react`),
 ```yaml title="pnpm-workspace.yaml"
 peerDependencyRules:
   ignoreMissing:
-    - '@babel/*'
+    - "@babel/*"
     - eslint
     - webpack
 ```
@@ -90,8 +90,8 @@ Allow specific versions that would otherwise warn. Target a specific parent with
 ```yaml title="pnpm-workspace.yaml"
 peerDependencyRules:
   allowedVersions:
-    react: '17'
-    'button@2>react': '17'   # only when react is a peer of button@2
+    react: "17"
+    "button@2>react": "17" # only when react is a peer of button@2
 ```
 
 ### allowAny
@@ -101,7 +101,7 @@ Resolve matching peers from any version, ignoring the declared range. Name or gl
 ```yaml title="pnpm-workspace.yaml"
 peerDependencyRules:
   allowAny:
-    - '@types/*'
+    - "@types/*"
     - eslint
 ```
 
@@ -113,7 +113,7 @@ Declaratively add a missing peer dependency without JS:
 packageExtensions:
   problematic-package:
     peerDependencies:
-      react: '*'
+      react: "*"
 ```
 
 For conditional logic, use a `readPackage` hook in `.pnpmfile.mjs` instead.
@@ -131,7 +131,7 @@ Workspace packages can satisfy peer dependencies:
   }
 }
 
-// packages/components/package.json  
+// packages/components/package.json
 {
   "peerDependencies": {
     "react": "^17.0.0 || ^18.0.0"
@@ -177,7 +177,7 @@ catalog:
 peerDependencyRules:
   ignoreMissing:
     - eslint
-    - '@typescript-eslint/parser'
+    - "@typescript-eslint/parser"
 ```
 
 ### Allow Multiple Major Versions
@@ -185,8 +185,8 @@ peerDependencyRules:
 ```yaml title="pnpm-workspace.yaml"
 peerDependencyRules:
   allowedVersions:
-    webpack: '4 || 5'
-    postcss: '7 || 8'
+    webpack: "4 || 5"
+    postcss: "7 || 8"
 ```
 
 ## Debugging Peer Dependencies
@@ -216,4 +216,3 @@ Source references:
 - https://pnpm.io/settings#autoinstallpeers
 - https://pnpm.io/cli/peers
 -->
-

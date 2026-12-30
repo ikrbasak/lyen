@@ -29,6 +29,7 @@ const data = await app.run('user', { id: '1' });
 - `start` asks for exactly what its tools need. A missing dependency is a compile error.
 - Invalid input throws a `ValidationError` with the schema's issues, and the tool does not run.
 - Models come from any AI SDK provider or gateway, through [`@lyen/ai-sdk`](packages/ai-sdk).
+- Paused runs, queued work, memory and cache live in memory, or in one file with [`@lyen/sqlite`](packages/sqlite).
 - [Zod](https://zod.dev) and [ArkType](https://arktype.io) are the supported validators.
 
 Agents and workflows are tools too, so they nest freely, and their needs add up:

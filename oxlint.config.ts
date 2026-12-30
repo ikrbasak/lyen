@@ -104,6 +104,22 @@ export default defineConfig({
       },
     },
     {
+      // Test cases that are shared by several packages.
+      files: ['tooling/contract/**'],
+      rules: {
+        'import/no-nodejs-modules': 'off',
+        'no-magic-numbers': 'off',
+        'typescript/explicit-function-return-type': 'off',
+        // A store has to keep null.
+        'unicorn/no-null': 'off',
+      },
+    },
+    {
+      // Built on a module of Node itself.
+      files: ['packages/sqlite/**'],
+      rules: { 'import/no-nodejs-modules': 'off' },
+    },
+    {
       // A line under `@ts-expect-error` has an error type on purpose.
       files: ['**/*.test-d.ts'],
       rules: { 'typescript/no-unsafe-return': 'off' },

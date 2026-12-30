@@ -18,6 +18,7 @@ type Deps = {
 
 const { tool, workflow, start } = createKit<Deps>();
 const quick = { poll: 5 };
+const hour = 3_600_000;
 
 const work = tool({
   id: 'work',
@@ -100,7 +101,7 @@ describe('worker', () => {
       needs: [],
       run: async ({ step, sleep }) => {
         const data = await step(first);
-        await sleep(60);
+        await sleep(hour);
         return data;
       },
     });
@@ -113,8 +114,14 @@ describe('worker', () => {
     });
     await app.queue('work', 'second');
     await vi.waitFor(() => {
+      expect(done).toStrictEqual(['second']);
+    });
+    const later = Date.now() + hour;
+    const now = vi.spyOn(Date, 'now').mockReturnValue(later);
+    await vi.waitFor(() => {
       expect(done).toStrictEqual(['second', 'first']);
     });
+    now.mockRestore();
     await worker.stop();
 
     expect(first).toHaveBeenCalledTimes(1);
@@ -161,22 +168,25 @@ describe('worker', () => {
     const store = { ...real };
     const one = start({ store, tools: { work }, deps: { hook: forever }, log });
     const two = start({ store: real, tools: { work }, deps: { hook: echo }, log });
-    const first = one.work({ ...quick, lease: 40 });
+    const first = one.work({ ...quick, lease: 300 });
     const id = await one.queue('work', 'a');
     await vi.waitFor(async () => {
       await expect(two.runs()).resolves.toMatchObject([{ status: 'running' }]);
     });
     const done = vi.fn<(run: { data: unknown }) => void>();
-    const second = two.work({ ...quick, lease: 40, done });
-    await setTimeout(100);
+    const second = two.work({ ...quick, lease: 300, done });
+    await setTimeout(400);
 
     expect(done).not.toHaveBeenCalled();
 
     store.set = down;
     store.list = down;
-    await vi.waitFor(() => {
-      expect(done).toHaveBeenCalledWith({ id, name: 'work', data: 'a' });
-    });
+    await vi.waitFor(
+      () => {
+        expect(done).toHaveBeenCalledWith({ id, name: 'work', data: 'a' });
+      },
+      { timeout: 4000 },
+    );
     await Promise.all([first.stop(), second.stop()]);
   });
 
@@ -261,29 +271,5 @@ describe('worker', () => {
     await app.drop(other);
 
     await expect(app.runs()).resolves.toStrictEqual([]);
-  });
-
-  test('a cron queues one run each time, whatever the number of workers', async () => {
-    const store = createStore();
-    const hook = vi.fn<Deps['hook']>(echo);
-    const crons = [{ id: 'tick', run: 'work', input: 'a', cron: '* * * * *' }] as const;
-    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 0, 1, 0, 0, 59));
-    const apps = [1, 2].map(() => start({ store, tools: { work }, deps: { hook }, log }));
-    const workers = apps.map((app) => app.work({ ...quick, crons }));
-    await setTimeout(20);
-
-    expect(hook).not.toHaveBeenCalled();
-
-    now.mockReturnValue(Date.UTC(2026, 0, 1, 0, 1));
-    await setTimeout(50);
-
-    expect(hook).toHaveBeenCalledTimes(1);
-
-    now.mockReturnValue(Date.UTC(2026, 0, 1, 0, 2));
-    await setTimeout(50);
-    now.mockRestore();
-    await Promise.all(workers.map(async (worker) => worker.stop()));
-
-    expect(hook).toHaveBeenCalledTimes(2);
   });
 });

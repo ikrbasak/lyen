@@ -55,6 +55,7 @@ const provider = `
 import { anthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
 import { router } from "@lyen/ai-sdk";
+import { sqlite } from "@lyen/sqlite";
 import { createKit } from "@lyen/core";
 import type { Logger } from "@lyen/core";
 
@@ -83,7 +84,7 @@ const chat = agent({
   model: model("openai/gpt-5"),
   instructions: "Be brief.",
 });
-const res = await start({ agents: { chat }, log }).run("chat", "Hi");
+const res = await start({ agents: { chat }, store: sqlite(":memory:").store, log }).run("chat", "Hi");
 if (res.text !== "Hello" || res.usage.input !== 3) throw new Error(JSON.stringify(res));
 `;
 
@@ -93,7 +94,7 @@ function run(cmd: string, args: string[], cwd: string): void {
 }
 
 try {
-  for (const name of ['core', 'ai-sdk']) {
+  for (const name of ['core', 'ai-sdk', 'sqlite']) {
     run(
       'pnpm',
       ['--filter', `@lyen/${name}`, 'pack', '--out', path.join(dir, `${name}.tgz`)],
@@ -103,6 +104,7 @@ try {
   const deps = {
     '@lyen/core': 'file:./core.tgz',
     '@lyen/ai-sdk': 'file:./ai-sdk.tgz',
+    '@lyen/sqlite': 'file:./sqlite.tgz',
     ...versions,
   };
   writeFileSync(

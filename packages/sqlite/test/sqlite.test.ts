@@ -1,0 +1,70 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { cache, store, vectors } from '@lyen/contract';
+import { createKit } from '@lyen/core';
+import { pino } from 'pino';
+import { describe, expect, test, vi } from 'vitest';
+import { z } from 'zod';
+import { sqlite } from '#src/index';
+
+const log = pino({ enabled: false });
+const { tool, start } = createKit<Record<never, never>>();
+
+describe('the services in SQLite', () => {
+  test.each(store)('store: $name', async ({ run, expected }) => {
+    await expect(run(sqlite(':memory:').store)).resolves.toStrictEqual(expected);
+  });
+
+  test.each(cache)('cache: $name', async ({ run, expected }) => {
+    await expect(run(sqlite(':memory:').cache)).resolves.toStrictEqual(expected);
+  });
+
+  test.each(vectors)('vectors: $name', async ({ run, expected }) => {
+    await expect(run(sqlite(':memory:').vectors)).resolves.toStrictEqual(expected);
+  });
+
+  test('vectors of another length are an error', async () => {
+    const db = sqlite(':memory:');
+    await db.vectors.set([{ id: 'a', vector: [1, 0], data: {} }]);
+
+    await expect(db.vectors.find({ vector: [1], top: 1 })).rejects.toThrow('cannot be compared');
+  });
+
+  test('workers with their own connections share a file, and data outlives them', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'lyen-sqlite-'));
+    const file = path.join(dir, 'app.db');
+    const seen: string[] = [];
+    const work = tool({
+      id: 'work',
+      name: 'Work',
+      description: 'Works',
+      input: z.string(),
+      needs: [],
+      run: async ({ input, sleep }) => {
+        await sleep(5);
+        seen.push(input);
+      },
+    });
+    const dbs = [sqlite(file), sqlite(file), sqlite(file)];
+    const [first, ...others] = dbs.map((db) => start({ tools: { work }, store: db.store, log }));
+    const inputs = ['a', 'b', 'c', 'd', 'e', 'f'];
+    await Promise.all(inputs.map(async (input) => first?.queue('work', input)));
+    const workers = others.map((app) => app.work({ poll: 5 }));
+    await vi.waitFor(async () => {
+      await expect(first?.runs()).resolves.toStrictEqual([]);
+    });
+    await Promise.all(workers.map(async (worker) => worker.stop()));
+    await dbs[0]?.store.set('kept', 1);
+    for (const db of dbs) {
+      db.close();
+    }
+    const again = sqlite(file);
+    const kept = await again.store.get('kept');
+    again.close();
+    await rm(dir, { recursive: true });
+
+    expect(seen.toSorted()).toStrictEqual(inputs);
+    expect(kept).toBe(1);
+  });
+});

@@ -1,6 +1,6 @@
 import { mockModel } from '@lyen/core';
 import { describe, expectTypeOf, test } from 'vitest';
-import { calls, equal, evaluate, faithful } from '#src/index';
+import { calls, equal, evaluate, faithful, includes } from '#src/index';
 import type { Report } from '#src/index';
 
 const model = mockModel([]);
@@ -43,5 +43,17 @@ describe('evaluate types', () => {
     expectTypeOf(evaluate({ ...base, scorers: [calls({ tools: [] })] })).not.toBeAny();
     // @ts-expect-error there is no such scorer
     expectTypeOf(evaluate({ ...base, scorers: [equal()], min: { other: 1 } })).not.toBeAny();
+  });
+
+  test('an inline run is typed next to scorers that are ready', async () => {
+    const reply = { text: 'a', messages: [{ role: 'assistant', content: 'a' }] };
+    const report = await evaluate({
+      id: 'a',
+      cases: [{ input: 'a', expected: 'a' }],
+      run: async ({ input }) => ({ ...reply, input }),
+      scorers: [includes(), calls({ tools: [] })],
+    });
+
+    expectTypeOf(report.scores).toEqualTypeOf<Readonly<Record<'includes' | 'calls', number>>>();
   });
 });

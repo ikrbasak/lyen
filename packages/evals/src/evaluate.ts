@@ -14,7 +14,7 @@ export type EvaluateOptions<
   readonly cases: readonly TCase[];
   /** Does the work that is measured. */
   readonly run: (sample: NoInfer<TCase> & { readonly signal: AbortSignal }) => Promise<TData>;
-  readonly scorers: readonly Scorer<NoInfer<TCase & { readonly data: TData }>, TId>[];
+  readonly scorers: readonly Scorer<NoInfer<TCase> & { readonly data: TData }, TId>[];
   /** The lowest average for the report to pass, by the id of a scorer. */
   readonly min?: Readonly<Partial<Record<NoInfer<TId>, number>>>;
   /** How often to run each case, since a model does not always say the same. Once by default. */

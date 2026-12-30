@@ -6,19 +6,19 @@ packages:
 catalogMode: strict
 
 # `typescript` is an alias of `tsrs`, for tools that look for that name.
-# Always upgrade both together.
+# Always upgrade both together, on the same exact version.
 catalog:
-  "@standard-schema/spec": 1.1.0
-  "@types/node": 26.6.12
-  oxfmt: 0.85.0
-  oxlint: 1.100.0
-  tsdown: 0.23.13
+  "@standard-schema/spec": ^1.1.0
+  "@types/node": ^26.6.12
+  oxfmt: ^0.85.0
+  oxlint: ^1.100.0
+  tsdown: ^0.23.13
   tsrs: 7.1.0
-  turbo: 2.11.18
+  turbo: ^2.11.18
   typescript: npm:tsrs@7.1.0
-  valibot: 1.6.0
-  vitest: 5.1.2
-  zod: 4.6.7
+  valibot: ^1.6.0
+  vitest: ^5.1.2
+  zod: ^4.6.7
 
 # Skills come only from `skills-lock.json`, never from dependencies.
 skills:

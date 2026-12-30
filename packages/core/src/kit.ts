@@ -5,6 +5,8 @@ import type { App, Needs, StartOptions, Tools } from '#src/app';
 import type { Out, Schema } from '#src/tool/schema';
 import { define } from '#src/tool/tool';
 import type { Definition, Tool } from '#src/tool/tool';
+import { open } from '#src/workflow/graph';
+import type { GraphTool } from '#src/workflow/graph';
 import { begin } from '#src/workflow/workflow';
 import type { Workflow, WorkflowOptions } from '#src/workflow/workflow';
 
@@ -71,6 +73,26 @@ export interface Kit<TDeps> {
     opts: WorkflowOptions<TSchema>,
   ) => Workflow<TDeps, never, TSchema, Out<TSchema>>;
   /**
+   * Begins a graph: named tools that each run as soon as the ones they wait for
+   * have finished. Use it when work does not follow one line; use `workflow`
+   * when it does.
+   *
+   * @example
+   * ```ts
+   * const report = graph({ id: "report", input: z.object({ id: z.string() }) })
+   *   .node("user", user, { with: ({ input }) => input })
+   *   .node("orders", orders, { with: ({ input }) => input.id })
+   *   .node("mail", mail, {
+   *     after: ["user", "orders"],
+   *     when: ({ results }) => results.orders.length > 0,
+   *     with: ({ results }) => ({ to: results.user.mail, orders: results.orders }),
+   *   });
+   * ```
+   */
+  graph: <TSchema extends Schema>(
+    opts: WorkflowOptions<TSchema>,
+  ) => GraphTool<TDeps, never, TSchema, Record<never, never>>;
+  /**
    * Starts an app from a set of tools. `deps` must hold exactly what the tools
    * need together; a missing dependency is a compile error. Nothing runs until
    * the app is used.
@@ -90,7 +112,7 @@ export interface Kit<TDeps> {
  * Creates the functions for one set of dependency types. It holds no clients
  * and has no side effects, so it is safe to call at the top of a module.
  *
- * @returns The `tool`, `agent`, `workflow` and `start` functions, typed for `TDeps`.
+ * @returns The `tool`, `agent`, `workflow`, `graph` and `start` functions, typed for `TDeps`.
  *
  * @example
  * ```ts
@@ -99,5 +121,5 @@ export interface Kit<TDeps> {
  * ```
  */
 export function createKit<TDeps>(): Kit<TDeps> {
-  return { tool: define, agent: build, workflow: begin, start: launch };
+  return { tool: define, agent: build, workflow: begin, graph: open, start: launch };
 }

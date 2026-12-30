@@ -5,7 +5,7 @@ import type { Run, Scope } from '#src/run/scope';
 import { exec, find } from '#src/tool/exec';
 import type { Bag, Unit } from '#src/tool/exec';
 import type { Schema } from '#src/tool/schema';
-import type { Drawing } from '#src/workflow/graph';
+import type { Drawing } from '#src/workflow/draw';
 
 /** What the functions of a workflow get. */
 export interface Point<TData, TInput> {
@@ -134,6 +134,7 @@ export function loop(
         if (await until({ data, count: count + 1, run: details(scope) })) {
           return data;
         }
+        await scope.save?.({ count: count + 1, data, state: undefined } satisfies Round);
       }
     },
   };

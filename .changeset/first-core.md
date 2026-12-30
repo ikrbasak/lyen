@@ -4,9 +4,10 @@
 
 First release: tools, agents and workflows that declare the clients they need, and get them fully typed.
 
-- **Typed dependencies.** `createKit<Deps>()` gives you `tool`, `agent`, `workflow` and `start`. A tool lists what it `needs` and receives only that. `start` asks for exactly what everything you registered needs, however deeply it is nested, so a missing client is a compile error.
+- **Typed dependencies.** `createKit<Deps>()` gives you `tool`, `agent`, `workflow`, `graph` and `start`. A tool lists what it `needs` and receives only that. `start` asks for exactly what everything you registered needs, however deeply it is nested, so a missing client is a compile error.
 - **Agents.** Structured output, streaming, model fallback, and limits on steps and tokens. An agent is a tool, so a subagent is an agent in another agent's `tools`.
 - **Workflows.** Steps, parallel work, branches, loops, lists, waits and questions, with the data typed from one stage to the next. `mermaid` draws them. A workflow is a tool too.
+- **Graphs.** `graph` runs named tools, each as soon as the ones it waits for are done, with fan-out and conditions. Waiting for a node that does not exist, or reading a result you did not wait for, is a compile error.
 - **Per-run context.** List a dependency such as the signed-in user in `context`, and each run that needs it must pass it. Instructions, model choice, approval and every tool see the input, the dependencies and the run's id and path.
 - **People in the loop.** `ask` pauses a run until someone answers, and `approve` asks before a tool runs, always or depending on the input. `app.resume` continues the run, even in another process that shares the store.
 - **Control over running work.** `app.nudge` sends a message to an agent while it works, `app.stop` ends a run and keeps its progress, and `app.continue` goes on after a stop, a failure, a limit or a crash without repeating what finished.

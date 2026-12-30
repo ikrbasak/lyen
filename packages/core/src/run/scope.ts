@@ -157,8 +157,10 @@ interface Done<TData> {
   readonly value: TData;
 }
 
+// Does not look for `value`, because JSON drops it when it is `undefined`.
+
 function isdone<TData>(item: unknown): item is Done<TData> {
-  return typeof item === 'object' && item !== null && 'value' in item;
+  return typeof item === 'object' && item !== null;
 }
 
 function saved({ state, answer }: Scope): unknown[] {

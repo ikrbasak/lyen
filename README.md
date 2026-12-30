@@ -30,13 +30,28 @@ const data = await app.run('user', { id: '1' });
 Agents and workflows are tools too, so they nest freely, and their needs add up:
 
 ```ts
-const { agent, workflow } = createKit<Deps>();
+const { agent, workflow, graph } = createKit<Deps>();
 
 const helper = agent({ id: 'helper', model, instructions: 'Help the user.', tools: { user } });
 const flow = workflow({ id: 'greet', input: z.object({ id: z.string() }) })
   .step(user)
   .map(({ data }) => `Hello, ${data.name}`);
 ```
+
+When work does not follow one line, use a `graph`. Each node runs as soon as the ones it waits for are done, and sees only their results:
+
+```ts
+const report = graph({ id: 'report', input: z.object({ id: z.string() }) })
+  .node('user', user, { with: ({ input }) => input })
+  .each('items', item, { after: ['user'], with: ({ results }) => results.user.items })
+  .node('mail', mail, {
+    after: ['user', 'items'],
+    when: ({ results }) => results.items.length > 0,
+    with: ({ results }) => ({ to: results.user.mail, items: results.items }),
+  });
+```
+
+`mermaid(report.graph)` draws it.
 
 Dependencies that differ per run, such as the signed-in user, are typed as well. List them in `context` and pass them with each run:
 

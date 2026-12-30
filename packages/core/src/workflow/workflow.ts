@@ -5,12 +5,13 @@ import type { Run, Scope } from '#src/run/scope';
 import type { Bag, Unit } from '#src/tool/exec';
 import type { In, Out, Schema } from '#src/tool/schema';
 import type { Approve, Options, Tool } from '#src/tool/tool';
-import { draw } from '#src/workflow/graph';
-import type { Graph } from '#src/workflow/graph';
+import { draw } from '#src/workflow/draw';
+import type { Graph } from '#src/workflow/draw';
 import { ask, branch, each, loop, map, parallel, sleep, step } from '#src/workflow/stage';
 import type { Point, Pure, Stage } from '#src/workflow/stage';
 
-type AnyTool<TDeps> = Tools<TDeps>[string];
+/** Any tool of a kit. */
+export type AnyTool<TDeps> = Tools<TDeps>[string];
 
 /** Adds an error to a tool that cannot take the data that reaches it. */
 export type Fits<TData, TStep extends AnyTool<never>> = [TData] extends [In<TStep['input']>]
@@ -107,18 +108,18 @@ interface State {
   readonly at: number;
   readonly data: unknown;
   /** The stage's own progress, if it was stopped inside. */
-  readonly inner: { readonly state: unknown } | undefined;
+  readonly inner?: { readonly state?: unknown } | undefined;
 }
 
 function isstate(value: unknown): value is State {
-  return typeof value === 'object' && value !== null && 'at' in value && 'inner' in value;
+  return typeof value === 'object' && value !== null && 'at' in value;
 }
 
 async function play(
   stages: readonly Stage[],
   { input, deps, scope }: { input: unknown; deps: Bag; scope: Scope },
 ): Promise<unknown> {
-  const old: State = isstate(scope.state) ? scope.state : { at: 0, data: input, inner: undefined };
+  const old: State = isstate(scope.state) ? scope.state : { at: 0, data: input };
   let { data } = old;
   for (const [place, stage] of stages.slice(old.at).entries()) {
     scope.signal.throwIfAborted();
@@ -126,11 +127,11 @@ async function play(
     const before = data;
     data = await nest(
       scope,
-      place === 0 ? old.inner : undefined,
+      place === 0 && old.inner ? { state: old.inner.state } : undefined,
       (state): State => ({ at, data: before, inner: { state } }),
       async (own) => stage.run({ data: before, input, deps, scope: own }),
     );
-    await scope.save?.({ at: at + 1, data, inner: undefined } satisfies State);
+    await scope.save?.({ at: at + 1, data } satisfies State);
   }
   return data;
 }

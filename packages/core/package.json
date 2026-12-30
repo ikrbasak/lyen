@@ -34,11 +34,11 @@
   "devDependencies": {
     "@lyen/tsconfig": "workspace:*",
     "@types/node": "catalog:",
+    "arktype": "catalog:",
     "oxlint": "catalog:",
     "tsdown": "catalog:",
     "tsrs": "catalog:",
     "typescript": "catalog:",
-    "valibot": "catalog:",
     "vitest": "catalog:",
     "zod": "catalog:"
   },

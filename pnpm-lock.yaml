@@ -192,6 +192,9 @@ catalogs:
     '@types/node':
       specifier: ^26.6.12
       version: 26.6.12
+    arktype:
+      specifier: ^3.0.11
+      version: 3.0.11
     oxfmt:
       specifier: ^0.85.0
       version: 0.85.0
@@ -210,9 +213,6 @@ catalogs:
     typescript:
       specifier: npm:tsrs@7.1.0
       version: 7.1.0
-    valibot:
-      specifier: ^1.6.0
-      version: 1.6.0
     vitest:
       specifier: ^5.1.2
       version: 5.1.2
@@ -286,6 +286,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      arktype:
+        specifier: 'catalog:'
+        version: 3.0.11
       oxlint:
         specifier: 'catalog:'
         version: 1.100.0
@@ -298,9 +301,6 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: tsrs@7.1.0
-      valibot:
-        specifier: 'catalog:'
-        version: 1.6.0(tsrs@7.1.0)
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1))
@@ -902,6 +902,10 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  arktype@3.0.11:
+    resolution: {integrity: sha512-mkhguHJrbhTv6QOT4uJR4u/kvrSS33kpyU5ams9ZOTIQN6Nnv8OP3OjDFNjMd1PJJHsM+UYNqII0CO6t1TEknQ==}
+    hasBin: true
+
   assertion-error@2.0.1:
     resolution: {integrity: sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==}
     engines: {node: '>=12'}
@@ -1240,14 +1244,6 @@ packages:
 
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
-
-  valibot@1.6.0:
-    resolution: {integrity: sha512-r8Cpu38zehdfONp8KbtWDDAFR3S3sklmSm0hAn61yC5WUKJvMr4LTds+c3kQqkjw4bKliHlo29doqZk0mbiTXQ==}
-    peerDependencies:
-      typescript: '>=5'
-    peerDependenciesMeta:
-      typescript:
-        optional: true
 
   verkit@0.5.0:
     resolution: {integrity: sha512-u4J1hr6Y+C/hit34GwL3eIcUf3wngT8TlYUjK7tk0jxydKLAq3sYvifjdTDA6U3KCKRcQCQDGf/srjxfZF3l7g==}
@@ -1763,6 +1759,8 @@ snapshots:
   '@yuku-toolchain/win32-x64@0.30.2':
     optional: true
 
+  arktype@3.0.11: {}
+
   assertion-error@2.0.1: {}
 
   cac@7.1.1: {}
@@ -2051,10 +2049,6 @@ snapshots:
       quansync: 1.0.0
 
   undici-types@8.9.0: {}
-
-  valibot@1.6.0(tsrs@7.1.0):
-    optionalDependencies:
-      typescript: tsrs@7.1.0
 
   verkit@0.5.0: {}
 

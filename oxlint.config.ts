@@ -24,14 +24,18 @@ export default defineConfig({
     'vitest/require-top-level-describe': ['error', { maxNumberOfTopLevelDescribes: 1 }],
     'vitest/consistent-test-it': ['error', { fn: 'test', withinDescribe: 'test' }],
     'func-style': ['error', 'declaration', { allowArrowFunctions: true }],
+    'max-lines-per-function': ['error', 80],
     'one-var': ['error', 'never'],
     'no-void': ['error', { allowAsStatement: true }],
     'no-duplicate-imports': ['error', { allowSeparateTypeImports: true }],
     'sort-imports': ['error', { ignoreDeclarationSort: true }],
     'capitalized-comments': ['error', 'always', { ignoreConsecutiveComments: true }],
-    // Zod and Valibot are written as `z` and `v` in their own docs.
-    'id-length': ['error', { exceptions: ['v', 'z'] }],
-    'import/no-namespace': ['error', { ignore: ['valibot'] }],
+    // Zod is written as `z` in its own docs.
+    'id-length': ['error', { exceptions: ['z'] }],
+    'no-magic-numbers': ['error', { ignore: [-1, 0, 1] }],
+    'max-classes-per-file': ['error', 10],
+    'max-params': ['error', 4],
+    'max-statements': ['error', 20],
     'typescript/explicit-member-accessibility': ['error', { accessibility: 'no-public' }],
 
     // Contradicts a rule that is on, or another part of the setup.
@@ -41,10 +45,15 @@ export default defineConfig({
     'import/prefer-default-export': 'off',
     // `vitest/prefer-importing-vitest-globals` is on.
     'vitest/no-importing-vitest-globals': 'off',
+    // `vitest/prefer-called-times` is on.
+    'vitest/prefer-called-once': 'off',
     // `typescript/promise-function-async` is on.
     'require-await': 'off',
     // `typescript/promise-function-async` is on.
     'typescript/require-await': 'off',
+
+    // `typescript/strict-boolean-expressions` asks for explicit comparisons.
+    'no-undefined': 'off',
 
     // Contradicts the house style in `lyen-style`.
     // The reference `Tool` shape has a `run` method.
@@ -64,8 +73,12 @@ export default defineConfig({
     'oxc/no-rest-spread-properties': 'off',
     'no-ternary': 'off',
 
+    // Agents, workflows and retries run their steps in order.
+    'no-await-in-loop': 'off',
+
     // TypeScript already states the type.
     'jsdoc/require-returns-type': 'off',
+    'jsdoc/require-param-type': 'off',
     // Cannot be met with types from libraries, or repeats a Vitest default.
     'typescript/prefer-readonly-parameter-types': 'off',
     'vitest/prefer-expect-assertions': 'off',
@@ -74,7 +87,7 @@ export default defineConfig({
   overrides: [
     {
       files: ['**/*.config.ts'],
-      rules: { 'import/no-default-export': 'off' },
+      rules: { 'import/no-default-export': 'off', 'no-magic-numbers': 'off' },
     },
     {
       files: ['**/test/**'],

@@ -1,5 +1,12 @@
-export type { App } from '#src/app';
-export { ValidationError } from '#src/error';
+export type { App, RunOptions, Services } from '#src/app';
+export { DeclinedError, NotFoundError, SuspendedError, ValidationError } from '#src/run/error';
 export { createKit } from '#src/kit';
 export type { Kit } from '#src/kit';
-export type { Tool } from '#src/tool';
+export type { Logger } from '#src/service/log';
+export type { Context, Event, Scope } from '#src/run/scope';
+export { createStore } from '#src/service/store';
+export type { Entry, Store } from '#src/service/store';
+export type { Stream } from '#src/run/stream';
+export type { Schema } from '#src/tool/schema';
+export type { Tool } from '#src/tool/tool';
+export type { Span, Tracer } from '#src/service/trace';

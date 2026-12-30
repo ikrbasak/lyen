@@ -1,0 +1,95 @@
+import type { StandardSchemaV1 } from '@standard-schema/spec';
+
+/**
+ * Thrown when the input for a tool does not match its schema. The tool's `run`
+ * has not been called. `tool` is the tool's id and `issues` are the problems
+ * the schema reported.
+ *
+ * @example
+ * ```ts
+ * try {
+ *   await app.run("user", input);
+ * } catch (error) {
+ *   if (error instanceof ValidationError) console.error(error.issues);
+ * }
+ * ```
+ */
+export class ValidationError extends Error {
+  override readonly name = 'ValidationError';
+  readonly tool: string;
+  readonly issues: readonly StandardSchemaV1.Issue[];
+
+  constructor(tool: string, issues: readonly StandardSchemaV1.Issue[]) {
+    super(`Invalid input for tool "${tool}": ${issues.map((issue) => issue.message).join('; ')}`);
+    this.tool = tool;
+    this.issues = issues;
+  }
+}
+
+/**
+ * Thrown when a name, or the id of a paused run, matches nothing.
+ *
+ * @example
+ * ```ts
+ * if (error instanceof NotFoundError) console.error(error.key);
+ * ```
+ */
+export class NotFoundError extends Error {
+  override readonly name = 'NotFoundError';
+  /** The name or id that was looked up. */
+  readonly key: string;
+
+  constructor(kind: 'tool' | 'run', key: string) {
+    super(`Unknown ${kind}: ${key}`);
+    this.key = key;
+  }
+}
+
+/**
+ * Thrown when a person declines a tool that needs approval. The tool's `run`
+ * has not been called.
+ *
+ * @example
+ * ```ts
+ * if (error instanceof DeclinedError) console.log(`${error.tool} was declined`);
+ * ```
+ */
+export class DeclinedError extends Error {
+  override readonly name = 'DeclinedError';
+  /** The id of the tool. */
+  readonly tool: string;
+
+  constructor(tool: string) {
+    super(`Tool "${tool}" was declined`);
+    this.tool = tool;
+  }
+}
+
+/**
+ * Thrown when a run pauses to wait for an answer. The run is saved: pass `id`
+ * and the answer to `app.resume` to continue it.
+ *
+ * @example
+ * ```ts
+ * if (error instanceof SuspendedError) await app.resume("refund", error.id, true);
+ * ```
+ */
+export class SuspendedError extends Error {
+  override readonly name = 'SuspendedError';
+  /** The id of the paused run. */
+  readonly id: string;
+  /** What the run is waiting for, as passed to `ask`. */
+  readonly question: unknown;
+  /** The progress to continue from. */
+  readonly state: unknown;
+  /** When the run continues by itself, in milliseconds since 1970, if it sleeps. */
+  readonly until: number | undefined;
+
+  constructor(opts: { id: string; question: unknown; state: unknown; until?: number | undefined }) {
+    super(`Run ${opts.id} is waiting${opts.until === undefined ? ' for an answer' : ''}`);
+    this.id = opts.id;
+    this.question = opts.question;
+    this.state = opts.state;
+    this.until = opts.until;
+  }
+}

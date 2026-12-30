@@ -118,3 +118,30 @@ All six steps passed on macOS arm64, from a fresh clone of `d9f1699`:
 6. `pnpm check:pack`: the packed tarball is valid.
 
 Not proven yet: the CI workflow passes actionlint but has never run, because the repository has no remote. Linux is untested.
+
+# Feature parity with Mastra
+
+Goal, set by the owner: everything Mastra offers, with a better developer experience, better quality and faster execution. A feature-by-feature comparison follows once the pieces exist.
+
+| #   | Target                                                                                     | Package     |
+| --- | ------------------------------------------------------------------------------------------ | ----------- |
+| 10  | Tool context, typed errors, retries, timeouts, events, streaming, stores, pause and resume | core        |
+| 11  | Models, agents, structured output, subagents                                               | core        |
+| 12  | Workflows and their graph                                                                  | core        |
+| 13  | Memory, skills, guardrails                                                                 | core        |
+| 14  | Model adapter for AI SDK providers                                                         | ai-sdk      |
+| 15  | Pino logging, OpenTelemetry tracing                                                        | pino, otel  |
+| 16  | Evals                                                                                      | evals       |
+| 17  | SQLite storage and vectors, RAG                                                            | sqlite, rag |
+| 18  | MCP client and server, HTTP server                                                         | mcp, server |
+
+Owner decisions: Zod and ArkType are the supported validators (both describe themselves as JSON Schema); durable execution is built in; every package has a README and full TSDoc.
+
+## Target 10: running tools
+
+- **Goal:** the shared base for tools, agents and workflows: context, cancellation, retries, timeouts, approval, events, streaming, storage, tracing, pause and resume.
+- **Proof:** runtime tests for each, including a paused run that continues in a second app with the same store and does not repeat a finished `step`.
+- **Result:** done.
+- **Decisions:** see ADR 0001 and 0002. Core is split by concept: `tool`, `run` and `service`, and the tests mirror it.
+
+Next: target 11, models and agents.

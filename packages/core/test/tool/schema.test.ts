@@ -1,4 +1,4 @@
-import * as v from 'valibot';
+import { type } from 'arktype';
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { ValidationError, createKit } from '#src/index';
@@ -10,7 +10,7 @@ const { tool, start } = createKit<Deps>();
 describe('validation', () => {
   describe.each([
     { name: 'zod', input: z.object({ id: z.string().transform(Number) }) },
-    { name: 'valibot', input: v.object({ id: v.pipe(v.string(), v.transform(Number)) }) },
+    { name: 'arktype', input: type({ id: type('string').pipe(Number) }) },
   ])('with $name', ({ input }) => {
     const find = vi.fn<Deps['db']['find']>((id) => `user ${id}`);
     const user = tool({

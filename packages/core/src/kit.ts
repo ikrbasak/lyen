@@ -1,7 +1,8 @@
-import type { StandardSchemaV1 } from '@standard-schema/spec';
 import { launch } from '#src/app';
-import type { App, Needs, Tools } from '#src/app';
-import type { Tool } from '#src/tool';
+import type { App, Needs, Services, Tools } from '#src/app';
+import type { Schema } from '#src/tool/schema';
+import { define } from '#src/tool/tool';
+import type { Definition, Tool } from '#src/tool/tool';
 
 /**
  * The functions that share one set of dependency types. Returned by
@@ -27,8 +28,8 @@ export interface Kit<TDeps> {
    * });
    * ```
    */
-  tool: <TKey extends keyof TDeps, TSchema extends StandardSchemaV1, TData>(
-    def: Tool<TDeps, TKey, TSchema, TData>,
+  tool: <TKey extends keyof TDeps, TSchema extends Schema, TData>(
+    def: Definition<TDeps, TKey, TSchema, TData>,
   ) => Tool<TDeps, TKey, TSchema, TData>;
   /**
    * Starts an app from a set of tools. `deps` must hold exactly what the tools
@@ -40,10 +41,9 @@ export interface Kit<TDeps> {
    * const app = start({ tools: { user }, deps: { db } });
    * ```
    */
-  start: <TTools extends Tools<TDeps>>(opts: {
-    tools: TTools;
-    deps: Pick<TDeps, Needs<TTools>>;
-  }) => App<TTools>;
+  start: <TTools extends Tools<TDeps>>(
+    opts: { tools: TTools; deps: Pick<TDeps, Needs<TTools>> } & Services,
+  ) => App<TTools>;
 }
 
 /**
@@ -59,5 +59,5 @@ export interface Kit<TDeps> {
  * ```
  */
 export function createKit<TDeps>(): Kit<TDeps> {
-  return { tool: (def) => def, start: launch };
+  return { tool: define, start: launch };
 }

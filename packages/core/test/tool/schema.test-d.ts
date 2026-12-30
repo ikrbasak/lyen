@@ -1,5 +1,5 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec';
-import * as v from 'valibot';
+import { type } from 'arktype';
 import { describe, expectTypeOf, test } from 'vitest';
 import { ValidationError, createKit } from '#src/index';
 
@@ -19,10 +19,10 @@ describe('validation types', () => {
     expectTypeOf(err).toEqualTypeOf<ValidationError>();
   });
 
-  test('a valibot schema is inferred', () => {
+  test('a arktype schema is inferred', () => {
     const user = tool({
       id: 'get-user',
-      input: v.object({ id: v.pipe(v.string(), v.transform(Number)) }),
+      input: type({ id: type('string').pipe(Number) }),
       needs: ['db'],
       run: async ({ input, deps }) => {
         expectTypeOf(input).toEqualTypeOf<{ id: number }>();

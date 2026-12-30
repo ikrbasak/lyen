@@ -4,9 +4,13 @@
   "type": "module",
   "scripts": {
     "format": "oxfmt",
-    "format:check": "oxfmt --check"
+    "format:check": "oxfmt --check",
+    "typecheck": "tsrs --noEmit",
+    "lint": "oxlint --deny-warnings *.config.ts"
   },
   "devDependencies": {
+    "@lyen/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "tsrs": "catalog:",

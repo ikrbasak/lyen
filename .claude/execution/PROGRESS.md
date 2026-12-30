@@ -45,4 +45,14 @@ How this file works: each target gets a goal, a proof, a result and the decision
   - No package needs an install script, so there is no `allowBuilds`.
   - Vitest prints "Testing types with tsc and vue-tsc is an experimental feature". The text is fixed; the checker it runs is `tsrs`.
 
-Next: target 5, `tool()`.
+## Target 5: `tool()`
+
+- **Goal:** `createKit<Deps>()` returns `tool`, with `input` and `deps` inferred from the schema and `needs`.
+- **Proof:** type tests for inference, narrowed deps, empty `needs`, unknown keys and non-schema input; a runtime test that runs a tool alone with fake deps; one expected type broken on purpose fails `test:types`.
+- **Result:** done. Tests were seen failing before the implementation.
+- **Decisions:**
+  - `tool` returns its definition unchanged, so a tool is a plain object.
+  - `run` called directly takes the schema's output type and does not validate. Validation belongs to the app.
+  - `@standard-schema/spec` is a regular dependency, not a dev one, because the published types import it.
+
+Next: target 6, `start()`.

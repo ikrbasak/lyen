@@ -24,6 +24,9 @@
     "test:types": "vitest run --typecheck.only",
     "lint": "oxlint --deny-warnings ."
   },
+  "dependencies": {
+    "@standard-schema/spec": "catalog:"
+  },
   "devDependencies": {
     "@lyen/tsconfig": "workspace:*",
     "@types/node": "catalog:",
@@ -31,7 +34,8 @@
     "tsdown": "catalog:",
     "tsrs": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "zod": "catalog:"
   },
   "engines": {
     "node": ">=26"

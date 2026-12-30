@@ -1,0 +1,180 @@
+import type { Mark, Scorer } from '#src/scorer';
+
+const cfg = { limit: 5, digits: 2 } as const;
+
+/** What {@link evaluate} takes. */
+export type EvaluateOptions<
+  TCase extends { readonly input: unknown },
+  TData,
+  TId extends string,
+> = {
+  /** Names it in the report. */
+  readonly id: string;
+  /** What to try. Each case has an `input`, and any other fields that the scorers need. */
+  readonly cases: readonly TCase[];
+  /** Does the work that is measured. */
+  readonly run: (sample: NoInfer<TCase> & { readonly signal: AbortSignal }) => Promise<TData>;
+  readonly scorers: readonly Scorer<NoInfer<TCase & { readonly data: TData }>, TId>[];
+  /** The lowest average for the report to pass, by the id of a scorer. */
+  readonly min?: Readonly<Partial<Record<NoInfer<TId>, number>>>;
+  /** How often to run each case, since a model does not always say the same. Once by default. */
+  readonly repeat?: number;
+  /** How many cases run at once. 5 by default. */
+  readonly limit?: number;
+  readonly signal?: AbortSignal;
+};
+
+/** One run of a case. */
+export type Row<TCase, TData, TId extends string> = {
+  /** The position of the case. */
+  readonly at: number;
+  readonly case: TCase;
+  /** Missing if the run failed. */
+  readonly data?: TData;
+  /** Why the run failed. All its scores are 0. */
+  readonly error?: string;
+  readonly scores: Readonly<Record<TId, { readonly score: number; readonly reason?: string }>>;
+  /** Milliseconds that the run took. */
+  readonly time: number;
+};
+
+/** The outcome of {@link evaluate}, as plain data that can be saved and compared. */
+export type Report<TCase = unknown, TData = unknown, TId extends string = string> = {
+  readonly id: string;
+  readonly rows: readonly Row<TCase, TData, TId>[];
+  /** The average of each scorer, by its id. */
+  readonly scores: Readonly<Record<TId, number>>;
+  /** Whether every run and scorer worked, and every average reached its `min`. */
+  readonly passed: boolean;
+  /** What went wrong, in words. */
+  readonly problems: readonly string[];
+};
+
+function explain(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function normal(mark: Mark): { readonly score: number; readonly reason?: string } {
+  const res = typeof mark === 'object' ? mark : { score: Number(mark) };
+  if (!(res.score >= 0 && res.score <= 1)) {
+    throw new Error(`A score must be from 0 to 1, not ${res.score}`);
+  }
+  return res;
+}
+
+function average(list: readonly number[]): number {
+  return list.reduce((sum, value) => sum + value, 0) / list.length;
+}
+
+// Built from a list of all ids, so every id has a value.
+function byid<TId extends string, TValue>(
+  ids: readonly TId[],
+  value: (id: TId) => TValue,
+): Record<TId, TValue>;
+function byid(ids: readonly string[], value: (id: string) => unknown): Record<string, unknown> {
+  return Object.fromEntries(ids.map((id) => [id, value(id)]));
+}
+
+async function pool(
+  count: number,
+  limit: number,
+  work: (at: number) => Promise<void>,
+): Promise<void> {
+  const todo = Array.from({ length: count }, (_item, at) => at).values();
+  async function worker(): Promise<void> {
+    for (const at of todo) {
+      await work(at);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, count) }, async () => worker()));
+}
+
+/**
+ * Runs something on a list of cases and scores the results. A run or a scorer
+ * that fails counts as 0 and is listed in `problems`, so one failure does not
+ * lose the rest. Rejects if there are no cases, two scorers share an id, or the
+ * signal aborts.
+ *
+ * @param opts - The cases, the work and the scorers.
+ * @returns Every result with its scores, and the averages.
+ *
+ * @example
+ * ```ts
+ * const report = await evaluate({
+ *   id: "capitals",
+ *   cases: [{ input: "France", expected: "Paris" }],
+ *   run: async ({ input }) => app.run("chat", `The capital of ${input}?`),
+ *   scorers: [includes(), judge({ id: "polite", rule: "The answer is polite", model })],
+ *   min: { includes: 0.9 },
+ * });
+ * console.log(table(report));
+ * ```
+ */
+export async function evaluate<
+  const TCase extends { readonly input: unknown },
+  TData,
+  const TId extends string,
+>(opts: EvaluateOptions<TCase, TData, TId>): Promise<Report<TCase, TData, TId>> {
+  const { id, cases, run, scorers, repeat = 1, limit = cfg.limit } = opts;
+  const { signal = new AbortController().signal } = opts;
+  const ids = scorers.map((scorer) => scorer.id);
+  if (new Set(ids).size < ids.length) {
+    throw new Error('Two scorers have the same id');
+  }
+  if (cases.length === 0) {
+    throw new Error('There are no cases');
+  }
+  const problems: string[] = [];
+  const rows: Row<TCase, TData, TId>[] = [];
+
+  async function score(
+    scorer: Scorer<TCase & { readonly data: TData }, TId>,
+    sample: TCase & { readonly data: TData; readonly signal: AbortSignal },
+    at: number,
+  ): Promise<readonly [TId, ReturnType<typeof normal>]> {
+    try {
+      return [scorer.id, normal(await scorer.score(sample))];
+    } catch (error) {
+      const reason = `Scorer "${scorer.id}" failed on case ${at}: ${explain(error)}`;
+      problems.push(reason);
+      return [scorer.id, { score: 0, reason }];
+    }
+  }
+
+  async function one(turn: number): Promise<void> {
+    signal.throwIfAborted();
+    const at = turn % cases.length;
+    const [item] = cases.slice(at, at + 1);
+    if (!item) {
+      return;
+    }
+    const began = performance.now();
+    try {
+      const data = await run({ ...item, signal });
+      const time = performance.now() - began;
+      const marks = new Map(
+        await Promise.all(
+          scorers.map(async (scorer) => score(scorer, { ...item, data, signal }, at)),
+        ),
+      );
+      const scores = byid(ids, (key) => marks.get(key) ?? { score: 0 });
+      rows[turn] = { at, case: item, data, scores, time };
+    } catch (error) {
+      const reason = explain(error);
+      problems.push(`Case ${at} failed: ${reason}`);
+      const scores = byid(ids, () => ({ score: 0 }));
+      rows[turn] = { at, case: item, error: reason, scores, time: performance.now() - began };
+    }
+  }
+
+  await pool(cases.length * repeat, limit, one);
+  signal.throwIfAborted();
+  const scores = byid(ids, (key) => average(rows.map((row) => row.scores[key].score)));
+  for (const key of ids) {
+    const least = opts.min?.[key] ?? 0;
+    if (scores[key] < least) {
+      problems.push(`"${key}" is ${scores[key].toFixed(cfg.digits)}, below ${least}`);
+    }
+  }
+  return { id, rows, scores, passed: problems.length === 0, problems };
+}

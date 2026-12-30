@@ -1,0 +1,192 @@
+import { mockModel } from '@lyen/core';
+import type { Embedder } from '@lyen/core';
+import { describe, expect, test } from 'vitest';
+import {
+  calls,
+  close,
+  compare,
+  equal,
+  evaluate,
+  faithful,
+  includes,
+  judge,
+  relevant,
+  similar,
+  table,
+} from '#src/index';
+import type { Scorer } from '#src/index';
+
+const cases = [
+  { input: 'France', expected: 'Paris' },
+  { input: 'Italy', expected: 'Rome' },
+];
+
+async function right({ input }: { input: string }): Promise<string> {
+  return input === 'France' ? 'Paris' : 'Milan';
+}
+
+async function shaky({ input }: { input: string }): Promise<string> {
+  if (input === 'Italy') {
+    throw new Error('offline');
+  }
+  return 'Paris';
+}
+
+const short: Scorer<{ data: string }, 'short'> = {
+  id: 'short',
+  score: ({ data }) => data.length < 9,
+};
+const odd: Scorer<unknown, 'odd'> = { id: 'odd', score: () => 7 };
+
+const grade = JSON.stringify({ reason: 'Fine', score: 7 });
+
+describe('evals', () => {
+  test('scores each case and averages them', async () => {
+    const report = await evaluate({
+      id: 'capitals',
+      cases,
+      run: right,
+      scorers: [equal(), short],
+      min: { equal: 0.6 },
+    });
+
+    expect(report.scores).toStrictEqual({ equal: 0.5, short: 1 });
+    expect(report).toHaveProperty('passed', false);
+    expect(report.problems).toStrictEqual(['"equal" is 0.50, below 0.6']);
+    expect(report.rows.map(({ data, scores }) => [data, scores.equal.score])).toStrictEqual([
+      ['Paris', 1],
+      ['Milan', 0],
+    ]);
+  });
+
+  test('a failed run or scorer counts as 0 and does not lose the rest', async () => {
+    const report = await evaluate({
+      id: 'capitals',
+      cases,
+      run: shaky,
+      scorers: [equal(), odd],
+    });
+
+    expect(report.scores).toStrictEqual({ equal: 0.5, odd: 0 });
+    expect(report.rows[1]?.error).toBe('offline');
+    expect(report.problems.toSorted()).toStrictEqual([
+      'Case 1 failed: offline',
+      'Scorer "odd" failed on case 0: A score must be from 0 to 1, not 7',
+    ]);
+  });
+
+  test('cases can repeat, and only so many run at once', async () => {
+    const now = { active: 0, most: 0, count: 0 };
+    const report = await evaluate({
+      id: 'load',
+      cases,
+      repeat: 3,
+      limit: 2,
+      run: async () => {
+        now.active += 1;
+        now.count += 1;
+        now.most = Math.max(now.most, now.active);
+        await Promise.resolve();
+        now.active -= 1;
+        return now.count;
+      },
+      scorers: [],
+    });
+
+    expect(now).toStrictEqual({ active: 0, most: 2, count: 6 });
+    expect(report.rows.map(({ at }) => at)).toStrictEqual([0, 1, 0, 1, 0, 1]);
+  });
+
+  test('stops when the signal aborts', async () => {
+    const signal = AbortSignal.abort(new Error('enough'));
+
+    await expect(evaluate({ id: 'a', cases, run: right, scorers: [], signal })).rejects.toThrow(
+      'enough',
+    );
+  });
+
+  test('the texts of answers are compared in several ways', async () => {
+    const embedder: Embedder = {
+      id: 'fake',
+      embed: async () => [
+        [1, 0],
+        [1, 1],
+      ],
+    };
+    const { rows } = await evaluate({
+      id: 'texts',
+      cases: [{ input: 'a', expected: 'Kitten' }],
+      run: async () => ({ text: 'sitten' }),
+      scorers: [includes(), similar(), close(embedder)],
+    });
+
+    expect(rows[0]?.scores.includes).toStrictEqual({ score: 0, reason: 'Missing: Kitten' });
+    expect(rows[0]?.scores.similar.score).toBeCloseTo(5 / 6);
+    expect(rows[0]?.scores.close.score).toBeCloseTo(Math.SQRT1_2);
+  });
+
+  test('the tool calls of an agent are checked, in order or not', async () => {
+    const content = ['mail', 'find'].map((name) => ({ type: 'call', id: name, name, input: {} }));
+    const data = { text: 'Done', messages: [{ role: 'assistant', content }] };
+    const tools = ['find', 'mail'];
+    const any = await evaluate({
+      id: 'any',
+      cases: [{ input: 'a' }],
+      run: async () => data,
+      scorers: [calls({ tools })],
+    });
+    const ordered = await evaluate({
+      id: 'ordered',
+      cases: [{ input: 'a' }],
+      run: async () => data,
+      scorers: [calls({ tools, ordered: true })],
+    });
+
+    expect([any.scores.calls, ordered.scores.calls]).toStrictEqual([1, 0.5]);
+  });
+
+  test('a model judges, and sees the sources', async () => {
+    const models = [mockModel([grade]), mockModel([grade]), mockModel(['no idea'])] as const;
+    const report = await evaluate({
+      id: 'judged',
+      cases: [{ input: 'Who?', sources: ['Ada did it.'] }],
+      run: async () => 'Ada',
+      scorers: [
+        faithful(models[0]),
+        relevant(models[1]),
+        judge({ id: 'kind', rule: 'It is kind', model: models[2] }),
+      ],
+    });
+
+    expect(report.scores).toStrictEqual({ faithful: 0.7, relevant: 0.7, kind: 0 });
+    expect(report.rows[0]?.scores.faithful.reason).toBe('Fine');
+    expect(report.problems).toHaveLength(1);
+    expect(models[0].requests[0]?.messages[1]?.content).toContain('Ada did it.');
+  });
+
+  test('two reports are compared, also after saving', async () => {
+    const opts = { id: 'capitals', cases, scorers: [equal()] };
+    const before = await evaluate({ ...opts, run: right });
+    const after = await evaluate({ ...opts, run: async () => 'Rome' });
+    const res = compare(before, after);
+
+    expect(res.scores).toStrictEqual({ equal: { before: 0.5, after: 0.5 } });
+    expect(res.worse).toStrictEqual([{ at: 0, scorer: 'equal', before: 1, after: 0 }]);
+  });
+
+  test('a report prints as a table', async () => {
+    const report = await evaluate({ id: 'capitals', cases, run: right, scorers: [equal()] });
+
+    expect(table(report)).toBe(
+      [
+        'capitals: passed',
+        '',
+        '| input | equal |',
+        '| --- | ---: |',
+        '| France | 1.00 |',
+        '| Italy | 0.00 |',
+        '| **average** | **0.50** |',
+      ].join('\n'),
+    );
+  });
+});

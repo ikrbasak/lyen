@@ -115,8 +115,8 @@ export default defineConfig({
       },
     },
     {
-      // Built on a module of Node itself.
-      files: ['packages/sqlite/**'],
+      // These use what Node itself offers instead of a dependency.
+      files: ['packages/evals/**', 'packages/sqlite/**'],
       rules: { 'import/no-nodejs-modules': 'off' },
     },
     {

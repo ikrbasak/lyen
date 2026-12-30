@@ -55,6 +55,7 @@ const provider = `
 import { anthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
 import { router } from "@lyen/ai-sdk";
+import { calls, evaluate, includes } from "@lyen/evals";
 import { sqlite } from "@lyen/sqlite";
 import { createKit } from "@lyen/core";
 import type { Logger } from "@lyen/core";
@@ -84,8 +85,16 @@ const chat = agent({
   model: model("openai/gpt-5"),
   instructions: "Be brief.",
 });
-const res = await start({ agents: { chat }, store: sqlite(":memory:").store, log }).run("chat", "Hi");
+const app = start({ agents: { chat }, store: sqlite(":memory:").store, log });
+const res = await app.run("chat", "Hi");
 if (res.text !== "Hello" || res.usage.input !== 3) throw new Error(JSON.stringify(res));
+const report = await evaluate({
+  id: "greeting",
+  cases: [{ input: "Hi", expected: "hello" }],
+  run: async ({ input }) => app.run("chat", input),
+  scorers: [includes(), calls({ tools: [] })],
+});
+if (!report.passed || report.scores.includes !== 1) throw new Error(JSON.stringify(report));
 `;
 
 function run(cmd: string, args: string[], cwd: string): void {
@@ -94,7 +103,7 @@ function run(cmd: string, args: string[], cwd: string): void {
 }
 
 try {
-  for (const name of ['core', 'ai-sdk', 'sqlite']) {
+  for (const name of ['core', 'ai-sdk', 'sqlite', 'evals']) {
     run(
       'pnpm',
       ['--filter', `@lyen/${name}`, 'pack', '--out', path.join(dir, `${name}.tgz`)],
@@ -105,6 +114,7 @@ try {
     '@lyen/core': 'file:./core.tgz',
     '@lyen/ai-sdk': 'file:./ai-sdk.tgz',
     '@lyen/sqlite': 'file:./sqlite.tgz',
+    '@lyen/evals': 'file:./evals.tgz',
     ...versions,
   };
   writeFileSync(

@@ -1,0 +1,16 @@
+{
+  "name": "@lyen/root",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.31.0",
+  "devDependencies": {
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "tsrs": "catalog:",
+    "turbo": "catalog:",
+    "typescript": "catalog:"
+  }
+}

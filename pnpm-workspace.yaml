@@ -1,0 +1,15 @@
+packages:
+  - packages/*
+  - tooling/*
+  - examples/*
+
+catalogMode: strict
+
+# `typescript` is an alias of `tsrs`, for tools that look for that name.
+# Always upgrade both together.
+catalog:
+  oxfmt: 0.85.0
+  oxlint: 1.100.0
+  tsrs: 7.1.0
+  turbo: 2.11.18
+  typescript: npm:tsrs@7.1.0

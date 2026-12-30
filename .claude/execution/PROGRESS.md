@@ -23,4 +23,14 @@ How this file works: each target gets a goal, a proof, a result and the decision
   - Known mistakes in the installed skills, left unedited so `skills-lock.json` hashes stay valid: the `vitest` skill uses `tsc` and a `vitest typecheck` command (use `tsrs` and `--typecheck.only`), and the `pnpm` skill's CI examples pin old versions.
   - `turborepo` only points to the docs bundled in `node_modules/turbo/docs`. Read those for the installed version.
 
-Next: target 3, workspace.
+## Target 3: workspace
+
+- **Goal:** pnpm workspace with strict catalogs, Turborepo and a shared TypeScript base config.
+- **Proof:** `pnpm install --frozen-lockfile` succeeds; a dependency missing from the catalog is rejected; `typescript` resolves to `tsrs` in `pnpm-lock.yaml`.
+- **Result:** done. `"valibot": "catalog:"` without an entry fails with `ERR_PNPM_CATALOG_ENTRY_NOT_FOUND_FOR_SPEC`, and adding a version other than the catalog's fails with `ERR_PNPM_CATALOG_VERSION_MISMATCH`. The lockfile has `typescript` at `tsrs@7.1.0`.
+- **Decisions:**
+  - pnpm is pinned with `packageManager`, which takes an exact version.
+  - Known gap: `catalogMode: strict` does not reject a version typed by hand into a `package.json`, and `pnpm add` of a new package adds it to the catalog. Review `package.json` changes for anything that is not `catalog:` or `workspace:`.
+  - `tsrs --version` reports TypeScript 7.1.2 (tsrs 7.1.0).
+
+Next: target 4, an almost empty core.

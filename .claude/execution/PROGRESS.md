@@ -18,6 +18,8 @@ How this file works: each target gets a goal, a proof, a result and the decision
 - **Proof:** six folders in `.agents/skills/`, and every link in `.claude/skills/` resolves to a `SKILL.md`.
 - **Result:** done. Every installed file was read. None asks for secrets, hides instructions or strays from its purpose, so none was removed.
 - **Decisions:**
+  - Changed on request: the real files live in `.claude/skills/`, and `.agents/skills` is a single symlink to it, so the two cannot drift. The skills CLI was tested through the link and still installs correctly.
+  - Changed on request: this file lives in `.claude/execution/`, not at the root.
   - Known mistakes in the installed skills, left unedited so `skills-lock.json` hashes stay valid: the `vitest` skill uses `tsc` and a `vitest typecheck` command (use `tsrs` and `--typecheck.only`), and the `pnpm` skill's CI examples pin old versions.
   - `turborepo` only points to the docs bundled in `node_modules/turbo/docs`. Read those for the installed version.
 

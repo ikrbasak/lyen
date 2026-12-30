@@ -104,3 +104,18 @@ How this file works: each target gets a goal, a proof, a result and the decision
   - `CLAUDE.md` is a symlink to `AGENTS.md`, on request.
   - Lefthook is installed by mise, on request, and its `postinstall` hook sets up the Git hooks. On commit: lint with fixes, format and typecheck. On push: every check.
   - Changesets publishes scoped packages as public. The first changeset is a minor bump for core. Nothing has been published.
+
+## Clean clone run
+
+All six steps passed on macOS arm64, from a fresh clone of `d9f1699`:
+
+1. `mise install --locked`: Node 26.15.1 and pnpm 12.31.0. The tools were already in the local mise cache.
+2. `pnpm install --frozen-lockfile`: 100 packages.
+3. Every Turborepo check: 10 of 10 tasks.
+4. The same command again: 10 of 10 cached.
+5. `examples/basic` ran against the built core.
+6. `pnpm check:pack`: the packed tarball is valid.
+
+Not proven yet: the CI workflow passes actionlint but has never run, because the repository has no remote. Linux is untested.
+
+Open for the owner: the license of `@lyen/core`.

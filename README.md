@@ -54,6 +54,14 @@ const flow = workflow({
   .map(({ data }) => `Hello, ${data.name}`);
 ```
 
+Memory works on any store. Pass a `thread` to continue a conversation, and a `user` to remember a person across conversations:
+
+```ts
+const memory = createMemory({ store, notes: true, compact: { model: small, tokens: 20_000 } });
+const chat = agent({ ...rest, memory });
+await app.run('chat', { prompt: 'Hi again', thread: 't1', user: 'ada' });
+```
+
 Guards check what goes in and out of an agent, before anyone sees it:
 
 ```ts

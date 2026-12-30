@@ -2,6 +2,7 @@ import type { Message } from '#src/agent/message';
 import type { Choice, Model, Reason, Settings, ToolSpec, Usage } from '#src/agent/model';
 import type { Skills } from '#src/agent/skill';
 import type { Fence } from '#src/guard/guard';
+import type { Turn } from '#src/memory/memory';
 import type { Scope } from '#src/run/scope';
 import type { Bag, Unit } from '#src/tool/exec';
 import type { Schema } from '#src/tool/schema';
@@ -32,7 +33,12 @@ export interface Plan {
 export interface Job {
   readonly id: string;
   readonly models: readonly Model[];
-  readonly system: string;
+  /** The instructions, and what the agent remembers. */
+  readonly system: readonly string[];
+  /** The conversation before this run. */
+  readonly history: readonly Message[];
+  /** Keeps the conversation once there is an answer. */
+  readonly keep: ((turn: Turn) => Promise<void>) | undefined;
   readonly messages: readonly Message[];
   readonly tools: Readonly<Record<string, Unit>>;
   readonly skills: Skills<Bag>;
@@ -55,6 +61,8 @@ export interface Progress {
 }
 
 export interface State extends Progress {
+  /** When the run began. */
+  readonly time: number;
   /** What the agent was given, once its guards have checked it. */
   readonly input?: readonly Message[];
   /** Why the model stopped last. */

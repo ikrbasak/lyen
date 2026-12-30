@@ -1,0 +1,84 @@
+import type { Owner, Remembered } from '#src/memory/memory';
+import type { Store } from '#src/service/store';
+import type { Schema } from '#src/tool/schema';
+
+/** Facts that an agent keeps by itself. */
+export interface Notebook {
+  readonly read: (owner: Owner) => Promise<Pick<Remembered, 'facts' | 'tools'>>;
+  readonly drop: (owner: Owner) => Promise<void>;
+}
+
+// Written by hand, because core does not depend on a validator.
+function schema(): Record<string, unknown> {
+  return {
+    type: 'object',
+    properties: { notes: { type: 'string', description: 'Everything worth remembering' } },
+    required: ['notes'],
+    additionalProperties: false,
+  };
+}
+
+const plain: Schema<{ notes: string }> = {
+  '~standard': {
+    version: 1,
+    vendor: 'lyen',
+    validate: (value) =>
+      typeof value === 'object' &&
+      value !== null &&
+      'notes' in value &&
+      typeof value.notes === 'string'
+        ? { value: { notes: value.notes } }
+        : { issues: [{ message: 'Expected `notes` as a text' }] },
+    jsonSchema: { input: schema, output: schema },
+  },
+};
+
+function keyof({ user, thread }: Owner): string | undefined {
+  if (user !== undefined) {
+    return `notes/user/${encodeURIComponent(user)}`;
+  }
+  return thread === undefined ? undefined : `notes/thread/${encodeURIComponent(thread)}`;
+}
+
+/**
+ * Lets an agent keep notes in a store, with a tool that replaces them.
+ *
+ * @param store - Where the notes are kept.
+ * @param shape - The shape of the notes, `true` for text, or nothing for no notes.
+ * @returns The notes of every person and conversation.
+ */
+export function notebook(store: Store, shape: true | Schema | undefined): Notebook {
+  const input = shape === true ? plain : shape;
+  const notes: Notebook = {
+    read: async (owner) => {
+      const key = keyof(owner);
+      if (!input || key === undefined) {
+        return { facts: [], tools: {} };
+      }
+      const old = await store.get(key);
+      return {
+        facts: old === undefined ? [] : [`Your notes:\n${JSON.stringify(old)}`],
+        tools: {
+          remember: {
+            id: 'remember',
+            name: 'Remember',
+            description:
+              'Replaces your notes about the user. Call it when you learn something that will matter later. Repeat what is still true.',
+            input,
+            needs: [],
+            approve: () => false,
+            run: async (ctx): Promise<unknown> => {
+              await store.set(key, ctx.input);
+              return 'Remembered';
+            },
+          },
+        },
+      };
+    },
+    drop: async ({ user, thread }) => {
+      const keys = [keyof({ user }), keyof({ thread })];
+      await Promise.all(keys.map(async (key) => key !== undefined && store.delete(key)));
+    },
+  };
+  return notes;
+}

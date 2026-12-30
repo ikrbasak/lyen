@@ -15,11 +15,14 @@ function isstate(value: unknown): value is State {
 
 function request(job: Job, state: State, plan: Plan): ModelRequest {
   const { tools, choice = 'auto', settings, messages } = plan;
-  const system: Message[] = job.system === '' ? [] : [{ role: 'system', content: job.system }];
-  const hidden = locked(job.skills, [...job.messages, ...state.messages]);
+  const system = job.system
+    .filter((content) => content !== '')
+    .map((content): Message => ({ role: 'system', content }));
+  const talk = [...job.history, ...job.messages, ...state.messages];
+  const hidden = locked(job.skills, talk);
   const shown = job.specs.filter(({ name }) => !hidden.has(name));
   return {
-    messages: messages ?? [...system, ...job.messages, ...state.messages],
+    messages: messages ?? [...system, ...talk],
     tools: tools ? shown.filter(({ name }) => tools.includes(name)) : shown,
     choice,
     format: job.output && json(job.output),
@@ -111,7 +114,14 @@ async function begin({ scope, guards, messages }: Job): Promise<State> {
   if (isstate(scope.state)) {
     return scope.state;
   }
-  const empty: State = { messages: [], usage: nothing, steps: 0, reason: 'other' };
+  const empty: State = {
+    // Finer than `Date.now`, so that runs that follow at once keep their order.
+    time: performance.timeOrigin + performance.now(),
+    messages: [],
+    usage: nothing,
+    steps: 0,
+    reason: 'other',
+  };
   if (!guards.has('input')) {
     return empty;
   }
@@ -145,6 +155,7 @@ export async function loop(first: Job): Promise<Reply<unknown>> {
     } else if (state.messages.at(-1)?.role === 'assistant') {
       const res = await answer(job, state);
       if ('data' in res) {
+        await job.keep?.({ time: state.time, messages: [...job.messages, ...res.messages] });
         return res;
       }
       state = res;

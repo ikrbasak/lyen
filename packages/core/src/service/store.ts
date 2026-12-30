@@ -20,8 +20,8 @@ export interface Store {
   set(key: string, value: unknown): Promise<void>;
   /** Removes a value. Does nothing if the key is not there. */
   delete(key: string): Promise<void>;
-  /** Reads the entries whose key starts with `prefix`, sorted by key. `last` keeps only the final ones. */
-  list(prefix: string, opts?: { last?: number }): Promise<readonly Entry[]>;
+  /** Reads the entries whose key starts with `prefix`, sorted by key. `after` leaves out that key and all before it, and `last` keeps only the final ones. */
+  list(prefix: string, opts?: { last?: number; after?: string }): Promise<readonly Entry[]>;
 }
 
 /**
@@ -47,7 +47,10 @@ export function createStore(): Store {
       items.delete(key);
     },
     list: async (prefix, opts) => {
-      const keys = [...items.keys()].filter((key) => key.startsWith(prefix)).toSorted();
+      const after = opts?.after ?? '';
+      const keys = [...items.keys()]
+        .filter((key) => key.startsWith(prefix) && key > after)
+        .toSorted();
       const kept =
         opts?.last === undefined ? keys : keys.slice(Math.max(0, keys.length - opts.last));
       return kept.map((key) => ({ key, value: structuredClone(items.get(key)) }));

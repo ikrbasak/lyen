@@ -4,6 +4,7 @@ import type { prompt } from '#src/agent/prompt';
 import type { Dynamic, Setup } from '#src/agent/setup';
 import type { Skills } from '#src/agent/skill';
 import type { Guards } from '#src/guard/guard';
+import type { Memory } from '#src/memory/memory';
 import type { Schema } from '#src/tool/schema';
 import type { Options, Tool } from '#src/tool/tool';
 import type { Tools } from '#src/tool/tools';
@@ -38,6 +39,11 @@ export interface AgentOptions<
    * run. With a guard on the output, text is streamed step by step instead of word by word.
    */
   readonly guards?: TGuards;
+  /**
+   * What the agent remembers between runs. It is used when a prompt has a `thread` or a `user`, such
+   * as `{ prompt, thread, user }`.
+   */
+  readonly memory?: Memory;
   /** What the agent's own functions need. The needs of its tools, skills and guards are added. */
   readonly needs?: readonly TKey[];
   /** The shape of the answer. The model gets another try if it does not fit. */

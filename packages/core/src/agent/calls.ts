@@ -1,5 +1,6 @@
 import type { Job, State } from '#src/agent/job';
 import type { CallBlock, Message, ResultBlock } from '#src/agent/message';
+import { prompt } from '#src/agent/prompt';
 import { locked } from '#src/agent/skill';
 import { SuspendedError } from '#src/run/error';
 import { many } from '#src/run/many';
@@ -14,6 +15,12 @@ function isresult(value: unknown): value is ResultBlock {
 
 function reason(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+function stranger(input: unknown): unknown {
+  return typeof input === 'object' && input !== null && 'prompt' in input
+    ? { prompt: input.prompt }
+    : input;
 }
 
 function show(tool: Unit, data: unknown): unknown {
@@ -32,7 +39,9 @@ async function runcall(
       throw new Error(`Load the skill "${skill}" before you use "${name}"`);
     }
     const tool = find(job.tools, name);
-    const data = await exec({ name, tool, deps: job.deps, input, scope });
+    // A model must not choose whose memory another agent reads.
+    const own = tool.input === prompt ? stranger(input) : input;
+    const data = await exec({ name, tool, deps: job.deps, input: own, scope });
     const res: ResultBlock = { type: 'result', id, name, data: show(tool, data), failed: false };
     return job.guards.has('result') ? await job.guards.result(res) : res;
   } catch (error) {
@@ -57,7 +66,7 @@ export async function runcalls(
   state: State,
   calls: readonly CallBlock[],
 ): Promise<Message> {
-  const hidden = locked(job.skills, [...job.messages, ...state.messages]);
+  const hidden = locked(job.skills, [...job.history, ...job.messages, ...state.messages]);
   const saved = state.calls === undefined ? undefined : { state: state.calls };
   const results = await nest(
     job.scope,

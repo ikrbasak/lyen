@@ -242,7 +242,3 @@ $RECYCLE.BIN/
 ### Lyen ###
 dist/
 *.tgz
-
-# Local notes
-/docs/
-/.claude/execution/

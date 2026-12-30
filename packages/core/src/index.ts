@@ -24,7 +24,17 @@ export type {
   Usage,
 } from '#src/agent/model';
 export type { Prompt, Turns } from '#src/agent/prompt';
-export type { App, More, NewRunOptions, RunOptions } from '#src/app';
+export type {
+  App,
+  Cron,
+  More,
+  NewRunOptions,
+  QueueOptions,
+  RunOptions,
+  WorkOptions,
+} from '#src/app';
+export type { WorkSettings } from '#src/worker/hub';
+export type { Worker } from '#src/worker/worker';
 export type { Agents, Services, StartOptions, Workflows } from '#src/start';
 export type { Tools } from '#src/tool/tools';
 export {

@@ -67,6 +67,26 @@ A tool pauses with `ask`, or before it starts with `approve`. The run then rejec
 
 Progress is kept in memory unless you pass a `store`. A tool call that a crash cut off runs again, so wrap work that must not repeat in `step`.
 
+## Work in the background
+
+```ts
+const id = await app.queue('report', { month: 5 }, { delay: 60_000 });
+
+const worker = app.work({
+  limit: 20,
+  limits: { report: 2 },
+  crons: [
+    { id: 'daily', run: 'report', input: { month: 5 }, cron: '0 9 * * 1-5', zone: 'Europe/Paris' },
+  ],
+  failed: ({ id, error }) => alert(id, error),
+});
+process.once('SIGTERM', () => worker.stop({ wait: 10_000 }));
+```
+
+Workers can be in any number of processes that share a `store`, and need no other service. A run that sleeps or waits for a person holds no process. One whose process is gone goes on in another worker from its last saved progress, so a tool call may run twice: wrap work that must not repeat in `step`. A run that fails starts again up to 3 times.
+
+`app.answer(id, value)` answers a queued run that waits for a person. The clocks of the processes must roughly agree.
+
 ## Services
 
 Each has a version in memory, and any backend that fits the type can take its place.

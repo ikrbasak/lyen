@@ -1,0 +1,85 @@
+import type { Store } from '#src/service/store';
+
+/** The sole right of one process to work on a run. */
+export type Lease = {
+  /** Aborts when another process may have taken over. */
+  readonly lost: AbortSignal;
+  readonly release: () => Promise<void>;
+};
+
+/** A lease, or when to look again if another process has it. */
+export type Claim =
+  | { readonly lease: Lease; readonly until?: never }
+  | { readonly lease?: never; readonly until: number };
+
+type Holder = {
+  readonly token: string;
+  readonly until: number;
+};
+
+const cfg = { digits: 9, beats: 3 } as const;
+
+function isholder(value: unknown): value is Holder {
+  return typeof value === 'object' && value !== null && 'token' in value && 'until' in value;
+}
+
+/**
+ * Tries to get a lease, and renews it until it is released. Each holder writes
+ * a key with the next number, and a store lets only one process add it, so a
+ * lease that has run out can have only one new holder.
+ *
+ * @param store - Shared by all processes.
+ * @param id - What to lease.
+ * @param ttl - Milliseconds after which others may take over from a process that is gone.
+ * @returns The lease, or when the one of another process runs out.
+ */
+export async function take(store: Store, id: string, ttl: number): Promise<Claim> {
+  const prefix = `lease/${encodeURIComponent(id)}/`;
+  const token = crypto.randomUUID();
+  const [last] = await store.list(prefix, { last: 1 });
+  const other = isholder(last?.value) ? last.value.until : 0;
+  if (other > Date.now()) {
+    return { until: other };
+  }
+  const turn = last ? Number(last.key.slice(prefix.length)) + 1 : 0;
+  const key = prefix + String(turn).padStart(cfg.digits, '0');
+  let until = Date.now() + ttl;
+  if (!(await store.add(key, { token, until } satisfies Holder))) {
+    return { until };
+  }
+  const lost = new AbortController();
+
+  async function renew(): Promise<void> {
+    const [top] = await store.list(prefix, { last: 1 });
+    if (!isholder(top?.value) || top.value.token !== token) {
+      until = 0;
+      return;
+    }
+    const next = Date.now() + ttl;
+    await store.set(key, { token, until: next } satisfies Holder);
+    until = next;
+  }
+  async function beat(): Promise<void> {
+    // A store that fails for a moment is no problem while there is time left.
+    await Promise.allSettled([renew()]);
+    if (until <= Date.now()) {
+      lost.abort(new Error(`Another process took over run ${id}`));
+    }
+  }
+  const timer = setInterval(() => {
+    void beat();
+  }, ttl / cfg.beats);
+  if (last) {
+    await store.delete(last.key);
+  }
+  const lease: Lease = {
+    lost: lost.signal,
+    release: async () => {
+      clearInterval(timer);
+      if (!lost.signal.aborted) {
+        await store.delete(key);
+      }
+    },
+  };
+  return { lease };
+}

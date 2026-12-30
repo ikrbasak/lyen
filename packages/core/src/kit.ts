@@ -2,7 +2,7 @@ import { build } from '#src/agent/agent';
 import type { Agent, AgentOptions } from '#src/agent/options';
 import { teach } from '#src/agent/skill';
 import type { Skill, SkillOptions, Skills, Taught } from '#src/agent/skill';
-import { launch } from '#src/app';
+import { launch } from '#src/launch';
 import type { App } from '#src/app';
 import type { Agents, Checked, Given, Merge, StartOptions, Workflows } from '#src/start';
 import type { Needs, Tools } from '#src/tool/tools';

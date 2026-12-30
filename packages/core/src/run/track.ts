@@ -76,6 +76,8 @@ export type Call = {
   readonly context: Bag | undefined;
   /** The saved run this one goes on from. */
   readonly old?: Saved;
+  /** Aborts when another process has taken over a queued run. */
+  readonly lost?: AbortSignal | undefined;
 };
 
 type Work = (call: Call, scope: Scope) => Promise<unknown>;
@@ -89,6 +91,7 @@ type Live = {
 
 /** The runs of one app, active and saved. */
 export type Tracker = {
+  readonly saved: Records;
   readonly go: Work;
   /** Reads a run to go on with. */
   readonly load: (name: string, id: string) => Promise<Saved>;
@@ -103,14 +106,21 @@ type Entry = {
 
 function entry(
   saved: Records,
-  { name, input, old }: Call,
+  { name, input, old, lost }: Call,
   run: Pick<Scope, 'id' | 'state'> & Pick<Live, 'inbox'>,
 ): Entry {
   const { id, inbox } = run;
   const now = { state: run.state, dirty: false, open: true };
-  async function write(status: Status, question?: unknown): Promise<void> {
-    const { state } = now;
-    await saved.write({ id, name, input, status, time: Date.now(), question, state, inbox });
+  async function write(status: Status, paused?: SuspendedError): Promise<void> {
+    if (lost?.aborted === true) {
+      return;
+    }
+    const record = { id, name, input, status, time: Date.now(), state: now.state, inbox };
+    const question = paused?.question;
+    const until = paused ? paused.until : old?.until;
+    // The answer is part of the progress from here on.
+    const job = old?.job && { ...old.job, answer: undefined };
+    await saved.write({ ...record, question, until, job });
   }
   const flush = series(async () => write('running'));
   const res: Entry = {
@@ -123,7 +133,7 @@ function entry(
     },
     finish: async () => {
       now.open = false;
-      if (now.dirty || old) {
+      if ((now.dirty || old) && lost?.aborted !== true) {
         await saved.drop(id);
       }
     },
@@ -131,7 +141,7 @@ function entry(
       now.open = false;
       if (error instanceof SuspendedError) {
         now.state = error.state;
-        await write('paused', error.question);
+        await write('paused', error);
       } else if (error instanceof DeclinedError) {
         await saved.drop(id);
       } else if (stopped) {
@@ -201,6 +211,7 @@ export function tracker(shared: Shared, work: Work): Tracker {
   }
 
   const res: Tracker = {
+    saved,
     go: async (call, scope) => {
       const { id } = scope;
       free(id);

@@ -1,16 +1,8 @@
-import { tracker } from '#src/run/track';
 import type { Control } from '#src/run/track';
-import { exec, find } from '#src/tool/exec';
-import type { Bag } from '#src/tool/exec';
 import type { In } from '#src/tool/schema';
-import { root } from '#src/run/scope';
-import type { Scope } from '#src/run/scope';
-import { createCache } from '#src/service/cache';
-import { createStore } from '#src/service/store';
-import type { Agents, Checked, Given, Merge, Services, StartOptions, Workflows } from '#src/start';
-import type { Part } from '#src/tool/tool';
-import type { Data, Needs, Tools } from '#src/tool/tools';
-import { feed, texts } from '#src/run/stream';
+import type { Data, Tools } from '#src/tool/tools';
+import type { WorkSettings } from '#src/worker/hub';
+import type { Worker } from '#src/worker/worker';
 import type { Stream } from '#src/run/stream';
 
 // The dependencies of one tool that are given with each run.
@@ -35,6 +27,53 @@ export type NewRunOptions = {
   /** A unique id for the run. A random one by default. */
   readonly id?: string;
 } & RunOptions;
+
+/** Settings for a queued run. */
+export type QueueOptions = {
+  /** A unique id for the run. An id that is already queued is not queued again. A random one by default. */
+  readonly id?: string;
+  /** Milliseconds to wait before it may start. */
+  readonly delay?: number;
+  /**
+   * How often a run that failed starts again, from its last saved progress. The
+   * wait doubles each time and starts at `delay`. 3 times and one second by default.
+   */
+  readonly retry?: { readonly max: number; readonly delay?: number };
+};
+
+// Context is only asked for when the tool needs it.
+type Late<TContext> = [keyof TContext] extends [never]
+  ? { readonly context?: never }
+  : { readonly context: TContext };
+
+/**
+ * Queues a run each time a schedule comes. `cron` has five fields: minute, hour,
+ * day, month and weekday.
+ *
+ * @example
+ * ```ts
+ * app.work({ crons: [{ id: "daily", run: "report", input: {}, cron: "0 9 * * 1-5", zone: "Europe/Paris" }] });
+ * ```
+ */
+export type Cron<TTools extends Tools<never>, TContext> = {
+  readonly [TName in keyof TTools]: {
+    /** A unique id for the schedule. */
+    readonly id: string;
+    /** The key of the tool. */
+    readonly run: TName;
+    readonly input: In<TTools[TName]['input']>;
+    readonly cron: string;
+    /** UTC by default. */
+    readonly zone?: string;
+  } & Late<Own<TContext, TTools[TName]>>;
+}[keyof TTools];
+
+/** What `app.work` takes. */
+export type WorkOptions<TTools extends Tools<never>, TContext> = {
+  /** How many runs of one tool may be active at once in this worker. */
+  readonly limits?: { readonly [TName in keyof TTools]?: number };
+  readonly crons?: readonly Cron<TTools, TContext>[];
+} & WorkSettings;
 
 /**
  * A set of tools with their dependencies filled in. Returned by the `start`
@@ -111,127 +150,42 @@ export type App<TTools extends Tools<never>, TContext = Record<never, never>> = 
     id: string,
     ...more: More<Own<TContext, TTools[TName]>>
   ) => Promise<Data<TTools[TName]>>;
+  /**
+   * Leaves a run to a worker, and resolves to its id once it is saved. The
+   * worker can be in any process that shares the `store`. The input and context
+   * are saved, so they must be plain data. Rejects with a
+   * {@link ValidationError} if `input` is invalid.
+   *
+   * @example
+   * ```ts
+   * const id = await app.queue("report", { month: 5 }, { delay: 60_000 });
+   * ```
+   */
+  queue: <TName extends keyof TTools>(
+    name: TName,
+    input: In<TTools[TName]['input']>,
+    ...more: More<Own<TContext, TTools[TName]>, QueueOptions>
+  ) => Promise<string>;
+  /**
+   * Answers a queued run that waits for a person, and leaves it to a worker. An
+   * answer that turns out to be invalid is logged, and the run waits for another.
+   * Rejects with a {@link NotFoundError} if no queued run with this id waits.
+   *
+   * @example
+   * ```ts
+   * await app.answer(id, true);
+   * ```
+   */
+  answer: (id: string, value: unknown) => Promise<void>;
+  /**
+   * Starts a worker that takes queued runs. A run that sleeps holds no process,
+   * and one whose process is gone goes on in another worker from its last saved
+   * progress. A tool call that was cut off runs again.
+   *
+   * @example
+   * ```ts
+   * const worker = app.work({ limit: 20, limits: { report: 2 } });
+   * ```
+   */
+  work: (opts?: WorkOptions<TTools, TContext>) => Worker;
 } & Control;
-
-type LooseOptions = {
-  readonly context?: Bag;
-} & NewRunOptions;
-
-type Runner = {
-  readonly run: (name: string, input: unknown, opts?: LooseOptions) => Promise<unknown>;
-  readonly stream: (name: string, input: unknown, opts?: LooseOptions) => Stream<unknown>;
-  readonly resume: (
-    name: string,
-    id: string,
-    answer: unknown,
-    opts?: LooseOptions,
-  ) => Promise<unknown>;
-  readonly continue: (name: string, id: string, opts?: LooseOptions) => Promise<unknown>;
-} & Control;
-
-async function pipe(work: Promise<unknown>, close: () => void): Promise<unknown> {
-  try {
-    return await work;
-  } finally {
-    close();
-  }
-}
-
-type LooseStart = {
-  readonly agents?: Tools<Bag>;
-  readonly workflows?: Tools<Bag>;
-  readonly tools?: Tools<Bag>;
-  readonly deps?: Bag;
-} & Services;
-
-// Two things with one id could not be told apart in logs and traces.
-function unique(parts: readonly Part[], seen = new Map<string, Part>()): void {
-  for (const part of parts) {
-    const { id } = part;
-    const old = seen.get(id);
-    if (old && old !== part) {
-      throw new Error(`Two different things have the id "${id}"`);
-    }
-    if (!old) {
-      seen.set(id, part);
-      unique(part.parts ?? [], seen);
-    }
-  }
-}
-
-// Everything that can be run, by name.
-function register({ agents, workflows, tools }: LooseStart): Tools<Bag> {
-  const all = [agents, workflows, tools].flatMap((group) => Object.entries(group ?? {}));
-  const res = Object.fromEntries(all);
-  if (Object.keys(res).length < all.length) {
-    throw new Error('Two entries of `start` have the same name');
-  }
-  unique(Object.values(res));
-  return res;
-}
-
-// No keys, for a group that is left out.
-type None = Record<never, never>;
-
-// Two signatures because the compiler cannot link a tool looked up by key to its
-// own input, deps and result. Callers see the first, which the type tests cover.
-export function launch<
-  TDeps,
-  TTools extends Tools<TDeps> = None,
-  TAgents extends Agents<TDeps> = None,
-  TFlows extends Workflows<TDeps> = None,
-  TLate extends keyof TDeps = never,
->(
-  opts: StartOptions<TDeps, TTools, TAgents, TFlows, TLate> &
-    Given<TDeps, Exclude<Needs<TTools> | Needs<TAgents> | Needs<TFlows>, TLate>> &
-    Checked<TTools, TAgents, TFlows>,
-): App<NoInfer<Merge<TTools, TAgents, TFlows>>, Pick<TDeps, TLate>>;
-export function launch(opts: LooseStart): Control {
-  const { deps = {}, store = createStore(), cache = createCache(), events, log, trace } = opts;
-  const tools = register(opts);
-  const base = { store, cache, trace, log };
-  const active = tracker({ store, events, log }, async ({ name, input, context }, scope) =>
-    exec({
-      name,
-      tool: find(tools, name),
-      deps: context ? { ...deps, ...context } : deps,
-      input,
-      scope,
-    }),
-  );
-  const { go } = active;
-
-  async function again(
-    { name, id, answer }: { name: string; id: string; answer?: Scope['answer'] },
-    { context, ...rest }: LooseOptions = {},
-  ): Promise<unknown> {
-    const old = await active.load(name, id);
-    const { input, state } = old;
-    return go({ name, input, context, old }, root({ ...base, ...rest, id, state, answer }));
-  }
-
-  const app: Runner = {
-    run: async (name, input, { context, ...rest } = {}) =>
-      go({ name, input, context }, root({ ...base, ...rest })),
-    stream: (name, input, { context, ...rest } = {}) => {
-      const { events: heard, push, close } = feed();
-      const scope = root({ ...base, ...rest, emit: push });
-      const result = pipe(go({ name, input, context }, scope), close);
-      // A caller may only read the events, so an unread failure is not a crash.
-      void Promise.allSettled([result]);
-      return {
-        id: scope.id,
-        result,
-        text: () => texts(heard),
-        [Symbol.asyncIterator]: () => heard[Symbol.asyncIterator](),
-      };
-    },
-    resume: async (name, id, answer, more) => again({ name, id, answer: { value: answer } }, more),
-    continue: async (name, id, more) => again({ name, id }, more),
-    stop: active.stop,
-    nudge: active.nudge,
-    runs: active.runs,
-    drop: active.drop,
-  };
-  return app;
-}

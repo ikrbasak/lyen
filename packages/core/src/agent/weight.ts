@@ -11,8 +11,12 @@ function bare(block: ResultBlock): ResultBlock {
 }
 
 function count(message: Message): number {
-  return message.role === 'tool'
-    ? message.content.reduce((sum, { files = [] }) => sum + files.length, 0)
+  if (message.role === 'tool') {
+    return message.content.reduce((sum, { files = [] }) => sum + files.length, 0);
+  }
+  // Those of background calls come in a message.
+  return message.role === 'user' && message.from === 'task' && typeof message.content !== 'string'
+    ? message.content.filter(({ type }) => type === 'file').length
     : 0;
 }
 

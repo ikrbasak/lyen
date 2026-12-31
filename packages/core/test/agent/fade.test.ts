@@ -33,6 +33,18 @@ describe('files in the results of long runs', () => {
     });
   });
 
+  test('count the same when they come from background calls', async () => {
+    const aside = tool({ ...large, id: 'aside', name: 'Aside', background: true });
+    const four = ['a', 'b', 'c', 'd', 'e'].flatMap((input) => shoot(input, 'aside'));
+    const model = mockModel([four, ...steps(4)]);
+    // Five pictures are more than this, and all else is less.
+    const chat = agent({ ...about, model, tools: { load, aside }, compact: { tokens: 7000 } });
+    await start({ agents: { chat }, log }).run('chat', 'Go');
+    const last = JSON.stringify(sent(model, 4));
+
+    expect(last).toContain('Left out to save space: 1 of type image/png');
+  });
+
   test('come with the results of background calls, and are left out there too', async () => {
     const aside = tool({ ...large, id: 'aside', name: 'Aside', background: true });
     const again = [{ name: 'reread', input: { call: '1-1' } }];

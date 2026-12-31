@@ -1,6 +1,6 @@
 import type { LanguageModelV4 } from '@ai-sdk/provider';
 import { attach, createKit } from '@lyen/core';
-import type { FileBlock } from '@lyen/core';
+import type { FileBlock, Message } from '@lyen/core';
 import { pino } from 'pino';
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
@@ -54,6 +54,33 @@ async function after(setup: Setup): Promise<unknown> {
     'Go',
   );
   return doStream.mock.calls[1]?.[0].prompt.slice(3);
+}
+
+// What a provider gets of a message with files, from a background call or a person.
+async function late(
+  files: readonly FileBlock[],
+  opts: AdaptOptions,
+  from: 'task' | 'person' = 'task',
+): Promise<unknown> {
+  const { source, doStream } = fake([
+    { type: 'text-delta', id: 't', delta: 'Nice' },
+    finish('stop'),
+  ]);
+  const content = [{ type: 'text', text: 'Look' } as const, ...files];
+  const messages: readonly Message[] = [
+    { role: 'user', content, ...(from === 'task' && { from }) },
+  ];
+  await Array.fromAsync(
+    adapt(source, opts).stream({
+      messages,
+      tools: [],
+      choice: 'none',
+      format: undefined,
+      settings: {},
+      signal: AbortSignal.timeout(1000),
+    }),
+  );
+  return doStream.mock.calls[0]?.[0].prompt[0]?.content;
 }
 
 function result(output: object): object {
@@ -152,6 +179,38 @@ describe('files in the results of tools', () => {
 
     await expect(after({ provider, files, urls })).resolves.toStrictEqual([
       result({ type: 'content', value: [{ type: 'text', text }, url, sent] }),
+    ]);
+  });
+
+  test('those of background calls follow the same rules, and those of people stay', async () => {
+    const files: readonly FileBlock[] = [
+      png,
+      { ...png, media: 'image/svg+xml' },
+      { ...png, data: 'https://b.example/x.png' },
+      { ...png, media: 'application/pdf' },
+    ];
+    const lines = [
+      '[A file of type image/svg+xml, which you cannot see]',
+      '[A file of type image/png at https://b.example/x.png, which you cannot see]',
+    ].map((text) => ({ type: 'text', text }));
+    const pdf = { ...sent, mediaType: 'application/pdf' };
+    const seen = await Promise.all([
+      late(files, { files: 'result' }),
+      late(files, { files: 'message' }),
+      late(files, { files: 'none' }),
+      late(files, { files: 'none' }, 'person'),
+    ]);
+
+    expect(seen).toMatchObject([
+      [{ type: 'text', text: 'Look' }, sent, ...lines, pdf],
+      [
+        {},
+        sent,
+        ...lines,
+        { type: 'text', text: '[A file of type application/pdf, which you cannot see]' },
+      ],
+      [{}, { type: 'text' }, { type: 'text' }, { type: 'text' }, { type: 'text' }],
+      [{}, { type: 'file' }, { type: 'file' }, { type: 'file' }, { type: 'file' }],
     ]);
   });
 

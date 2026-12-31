@@ -10,7 +10,7 @@ import type {
   SharedV4ProviderOptions,
 } from '@ai-sdk/provider';
 import type { Block, FileBlock, Message, ModelRequest, ResultBlock } from '@lyen/core';
-import { write } from '#src/files';
+import { made, write } from '#src/files';
 import type { Sight } from '#src/files';
 import { readable } from '#src/hosted';
 import type { Vendor } from '#src/hosted';
@@ -58,15 +58,19 @@ function output({ data, failed }: ResultBlock): LanguageModelV4ToolResultPart['o
 type Turn<TRole> = Extract<Message, { role: TRole }>;
 type Written<TRole> = Extract<LanguageModelV4Message, { role: TRole }>;
 
-function user({ content }: Turn<'user'>): Written<'user'> {
+function user({ content, from }: Turn<'user'>, to: Sight): Written<'user'> {
   if (typeof content === 'string') {
     return { role: 'user', content: [{ type: 'text', text: content }] };
   }
   return {
     role: 'user',
-    content: content.map((block) =>
-      block.type === 'file' ? file(block) : { type: 'text', text: block.text },
-    ),
+    content: content.map((block) => {
+      if (block.type === 'text') {
+        return { type: 'text', text: block.text };
+      }
+      // What a background call returned follows the rules for results.
+      return from === 'task' ? made(block, to) : file(block);
+    }),
   };
 }
 
@@ -130,7 +134,7 @@ function message(from: Message, { kept, to }: Reader): readonly LanguageModelV4M
     return [{ role: 'system', content: from.content }];
   }
   if (from.role === 'user') {
-    return [user(from)];
+    return [user(from, to)];
   }
   return from.role === 'assistant' ? assistant(from, kept) : results(from, to);
 }

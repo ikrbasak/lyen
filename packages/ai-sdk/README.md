@@ -56,6 +56,7 @@ const model = router({ openai, anthropic }, { files: 'message' }); // for all of
 - `result` is the default for the message API of Anthropic, the Responses API of OpenAI and Azure, Amazon Bedrock, Google and Mistral. The others would get a picture as a very long text, or not at all. Behind a gateway the default is `message`.
 - Nobody can ask a model whether it takes pictures. One that does not usually rejects the request, and then the next model of the agent gets it. So set `none` for such a model.
 - PNG, JPEG, GIF and WebP are sent, and PDF as part of a `result`. For any other file the model reads a line.
+- Files of a tool in the background always come in a message, and follow the same rules. Files that people send are passed on as they are.
 - An address is passed on only if the provider says that it opens it. Nothing is downloaded.
 
 ## Tools that the provider runs

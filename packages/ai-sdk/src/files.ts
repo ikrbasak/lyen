@@ -90,6 +90,17 @@ function line({ data, media }: FileBlock): string {
   return `[A file of type ${media}${place}, which you cannot see]`;
 }
 
+/**
+ * Writes a file that no person has sent.
+ *
+ * @param block - The file.
+ * @param to - How the model gets it.
+ * @returns The file, or a line that says that there is one.
+ */
+export function made(block: FileBlock, to: Sight): Sent | { type: 'text'; text: string } {
+  return sent(block, to) ?? { type: 'text', text: line(block) };
+}
+
 /** A result with files, the way one model gets it. */
 export type Written = {
   readonly output: LanguageModelV4ToolResultPart['output'];

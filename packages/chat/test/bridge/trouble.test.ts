@@ -43,12 +43,14 @@ describe('when something goes wrong', () => {
 
     // It asks first whether the message is there, because it may have been written, and
     // then makes sure of its text, because a platform can return an older one.
-    expect(mock.calls.map(({ method }) => method)).toStrictEqual([
-      'chat.postMessage',
-      'conversations.history',
-      'chat.postMessage',
-      'chat.update',
-    ]);
+    await vi.waitFor(() => {
+      expect(mock.calls.map(({ method }) => method)).toStrictEqual([
+        'chat.postMessage',
+        'conversations.history',
+        'chat.postMessage',
+        'chat.update',
+      ]);
+    }, wait);
   });
 
   test('gives up what the platform refuses, and goes on with the next message', async () => {

@@ -4,7 +4,7 @@
 
 First release: tools, agents and workflows that declare the clients they need, and get them fully typed.
 
-- **Typed dependencies.** `createKit<Deps>()` gives you `tool`, `agent`, `skill`, `guard`, `workflow`, `graph` and `start`. A tool lists what it `needs` and receives only that. `start` asks for exactly what everything you registered needs, however deeply it is nested, so a missing client is a compile error.
+- **Typed dependencies.** `createKit<Deps>()` gives you `tool`, `agent`, `skill`, `guard`, `workflow`, `graph` `topic` and `start`. A tool lists what it `needs` and receives only that. `start` asks for exactly what everything you registered needs, however deeply it is nested, so a missing client is a compile error.
 - **Agents.** Structured output, streaming, model fallback, and limits on steps and tokens. An agent is a tool, so a subagent is an agent in another agent's `tools`.
 - **Skills.** Instructions with their own tools, which an agent loads only when it needs them. Until then the model sees one line per skill, so prompts stay small.
 - **Guards.** Rules that block or change what people send, what an agent writes and what its tools return. Built in: personal data, prompt injection, moderation, length, hidden characters, and any rule a model can judge.
@@ -16,6 +16,7 @@ First release: tools, agents and workflows that declare the clients they need, a
 - **Control over running work.** `app.nudge` sends a message to an agent while it works, `app.stop` ends a run and keeps its progress, and `app.continue` goes on after a stop, a failure, a limit or a crash without repeating what finished.
 - **Several processes.** With `events`, `app.stop` and `app.nudge` reach a run wherever it is active. `createStore`, `createCache` and `createEvents` live in memory, and any backend can take their place.
 - **Background work, built in.** `app.queue` leaves a run to a worker, and `app.work` starts one, in any process that shares the store. It has delays, schedules, limits per tool, retries with growing waits, sleeps that hold no process, and takes over from a process that is gone. No extra service is needed.
+- **Events.** `topic` defines a typed event and `app.send` sends it. `app.on` runs a tool for each one, and `wait` pauses a tool or workflow until the right one comes.
 - **Reliable runs.** Retries that repeat only what failed, timeouts, cancellation, and `step`, which never repeats finished work after a pause.
 - **Cached results.** Give a tool `cache: { ttl, key }` and it reuses results for a while. The `key` is required, so one user never sees what was fetched for another by accident.
 - **One clear start.** `start` takes `agents`, `workflows`, `tools`, `deps` and your own Pino logger as `log`, and every line carries the tool and the run. Names and ids are unique, and `name` and `description` tell people what a thing is.

@@ -41,15 +41,15 @@ Get a `model` from [`@lyen/ai-sdk`](https://www.npmjs.com/package/@lyen/ai-sdk),
 
 ## What you build with
 
-| Function   | For                                                                                     |
-| ---------- | --------------------------------------------------------------------------------------- |
-| `tool`     | A function with a checked input and typed dependencies                                  |
-| `agent`    | A model that calls tools, workflows and other agents until it has an answer             |
-| `skill`    | Instructions with their own tools, which an agent loads when it needs them              |
-| `guard`    | A rule that blocks or changes the text that goes in and out of an agent                 |
-| `workflow` | Steps in one line: `step`, `map`, `parallel`, `branch`, `loop`, `each`, `sleep`, `ask`  |
-| `graph`    | Named nodes that run as soon as what they wait for is done, with conditions and fan-out |
-| `start`    | Turns them into an app, and asks for exactly what they need                             |
+| Function   | For                                                                                            |
+| ---------- | ---------------------------------------------------------------------------------------------- |
+| `tool`     | A function with a checked input and typed dependencies                                         |
+| `agent`    | A model that calls tools, workflows and other agents until it has an answer                    |
+| `skill`    | Instructions with their own tools, which an agent loads when it needs them                     |
+| `guard`    | A rule that blocks or changes the text that goes in and out of an agent                        |
+| `workflow` | Steps in one line: `step`, `map`, `parallel`, `branch`, `loop`, `each`, `sleep`, `wait`, `ask` |
+| `graph`    | Named nodes that run as soon as what they wait for is done, with conditions and fan-out        |
+| `start`    | Turns them into an app, and asks for exactly what they need                                    |
 
 ## Control a run
 
@@ -94,6 +94,34 @@ process.once('SIGTERM', () => worker.stop({ wait: 10_000 }));
 Workers can be in any number of processes that share a `store`, and need no other service. A run that sleeps or waits for a person holds no process. One whose process is gone goes on in another worker from its last saved progress, so a tool call may run twice: wrap work that must not repeat in `step`. A run that fails starts again up to 3 times.
 
 `app.answer(id, value)` answers a queued run that waits for a person. The clocks of the processes must roughly agree.
+
+## React to events
+
+```ts
+const paid = topic({
+  id: 'order-paid',
+  name: 'Order paid',
+  description: 'A customer paid an order',
+  data: z.object({ order: z.string(), total: z.number() }),
+});
+
+app.on(paid, {
+  id: 'receipt',
+  name: 'Receipt',
+  description: 'Mails a receipt for every order',
+  run: 'mail',
+  input: ({ order }) => ({ order }),
+});
+await app.send(paid, { order: '7', total: 20 });
+```
+
+A tool can also wait for an event, and so can a workflow with `.wait`. It gets `undefined` when the time is over:
+
+```ts
+run: async ({ input, wait }) => wait(paid, { match: { order: input.id }, timeout: 86_400_000 }),
+```
+
+A worker hands out events, so at least one must run. Add the same triggers in every process that starts one. A wait only sees events that are sent after it began.
 
 ## Services
 

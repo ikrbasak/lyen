@@ -1,5 +1,6 @@
 import type { Events } from '#src/service/events';
 import type { Logger } from '#src/service/log';
+import { dispatch } from '#src/worker/dispatch';
 import { topic } from '#src/worker/hub';
 import type { Hub, LooseWork } from '#src/worker/hub';
 import type { Due } from '#src/worker/jobs';
@@ -152,6 +153,7 @@ export function work(hub: Hub, opts: LooseWork): Worker {
     while (now.open) {
       let next = Date.now() + poll;
       try {
+        await dispatch(hub);
         next = Math.min(await tick(), await look());
       } catch (error) {
         log.error({ err: error }, 'The worker could not read the queue');

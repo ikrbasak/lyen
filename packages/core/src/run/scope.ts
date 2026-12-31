@@ -1,10 +1,9 @@
 import type { Message } from '#src/agent/message';
-import { SuspendedError } from '#src/run/error';
 import { silent } from '#src/service/log';
 import type { Logger } from '#src/service/log';
-import { parse } from '#src/tool/schema';
 import type { Out, Schema } from '#src/tool/schema';
 import type { Cache } from '#src/service/cache';
+import type { Topic, WaitOptions } from '#src/run/topic';
 import type { Store } from '#src/service/store';
 import type { Span, Tracer } from '#src/service/trace';
 
@@ -113,6 +112,20 @@ export type Context = {
    * ```
    */
   readonly sleep: (delay: number) => Promise<void>;
+  /**
+   * Waits for an event that is sent from now on, and returns its data, or
+   * `undefined` when the time is over. Needs a worker in some process. A run
+   * that was queued holds no process while it waits.
+   *
+   * @example
+   * ```ts
+   * const order = await wait(paid, { match: { order: input.id }, timeout: 86_400_000 });
+   * ```
+   */
+  readonly wait: <TSchema extends Schema>(
+    topic: Topic<TSchema>,
+    opts?: WaitOptions<TSchema>,
+  ) => Promise<Out<TSchema> | undefined>;
 };
 
 export function root(opts: Partial<Scope> = {}): Scope {
@@ -162,75 +175,4 @@ export async function wait(delay: number, signal: AbortSignal): Promise<void> {
     clearTimeout(timer);
     signal.removeEventListener('abort', stop);
   }
-}
-
-// Each `ask`, `step` and `sleep` leaves one entry, in the order they were called.
-type Done<TData> = {
-  readonly value: TData;
-};
-
-// Does not look for `value`, because JSON drops it when it is `undefined`.
-
-function isdone<TData>(item: unknown): item is Done<TData> {
-  return typeof item === 'object' && item !== null;
-}
-
-// A sleep keeps when it ends, so a run that is cut off waits only for what is left.
-function isnap(item: unknown): item is { readonly until: number } {
-  return typeof item === 'object' && item !== null && 'until' in item;
-}
-
-function saved({ state, answer }: Scope): unknown[] {
-  const old: readonly unknown[] = Array.isArray(state) ? state : [];
-  return answer ? [...old, answer] : [...old];
-}
-
-export function context(tool: string, scope: Scope): Context {
-  const done = saved(scope);
-  let next = 0;
-  function take(): unknown {
-    next += 1;
-    return done[next - 1];
-  }
-  async function add(item: unknown): Promise<void> {
-    done.push(item);
-    await scope.save?.(done);
-  }
-  const ctx: Context = {
-    scope,
-    run: details(scope),
-    signal: scope.signal,
-    log: scope.log.child({ tool, run: scope.id }),
-    emit: (data) => {
-      scope.emit?.({ type: 'data', data, path: scope.path });
-    },
-    ask: async (question, schema) => {
-      const old = take();
-      if (!isdone(old)) {
-        throw new SuspendedError({ id: scope.id, question, state: done });
-      }
-      return parse(schema, old.value, tool);
-    },
-    step: async <TData>(work: () => Promise<TData>): Promise<TData> => {
-      const old = take();
-      if (isdone<TData>(old)) {
-        return old.value;
-      }
-      const value = await work();
-      await add({ value });
-      return value;
-    },
-    sleep: async (delay) => {
-      const old = take();
-      const until = isnap(old) ? old.until : Date.now() + delay;
-      if (!isnap(old)) {
-        await add({ until });
-      }
-      if (scope.durable && until > Date.now()) {
-        throw new SuspendedError({ id: scope.id, question: { type: 'sleep' }, state: done, until });
-      }
-      await wait(until - Date.now(), scope.signal);
-    },
-  };
-  return ctx;
 }

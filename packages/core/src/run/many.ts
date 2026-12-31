@@ -1,5 +1,6 @@
 import { SuspendedError } from '#src/run/error';
 import { nest } from '#src/run/nest';
+import { automatic } from '#src/run/topic';
 import type { Scope } from '#src/run/scope';
 
 type State = {
@@ -50,7 +51,7 @@ function queue({ count, after = [] }: Plan, done: Readonly<Record<string, unknow
 // The pause of a whole is that of one part. One that waits for a person comes
 // before one that only sleeps, but the whole still goes on when the first sleep ends.
 function pause(parts: readonly Pause[], state: State): SuspendedError | undefined {
-  const first = parts.find(({ error }) => error.until === undefined) ?? parts[0];
+  const first = parts.find(({ error }) => !automatic(error.question)) ?? parts[0];
   if (!first) {
     return undefined;
   }

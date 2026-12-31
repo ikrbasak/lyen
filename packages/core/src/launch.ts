@@ -12,13 +12,12 @@ import { exec, find } from '#src/tool/exec';
 import type { Bag } from '#src/tool/exec';
 import type { Part } from '#src/tool/tool';
 import type { Needs, Tools } from '#src/tool/tools';
-import { control, enqueue, reply } from '#src/worker/control';
-import type { LooseQueue } from '#src/worker/control';
+import { background } from '#src/worker/background';
+import type { Background } from '#src/worker/background';
+import { control, enqueue } from '#src/worker/control';
 import { jobs } from '#src/worker/jobs';
 import { ring } from '#src/worker/hub';
-import type { Hub, LooseWork } from '#src/worker/hub';
-import { work } from '#src/worker/worker';
-import type { Worker } from '#src/worker/worker';
+import type { Hub } from '#src/worker/hub';
 
 type LooseOptions = {
   readonly context?: Bag;
@@ -34,10 +33,8 @@ type Runner = {
     opts?: LooseOptions,
   ) => Promise<unknown>;
   readonly continue: (name: string, id: string, opts?: LooseOptions) => Promise<unknown>;
-  readonly queue: (name: string, input: unknown, opts?: LooseQueue) => Promise<string>;
-  readonly answer: (id: string, value: unknown) => Promise<void>;
-  readonly work: (opts?: LooseWork) => Worker;
-} & Control;
+} & Background &
+  Control;
 
 async function pipe(result: Promise<unknown>, close: () => void): Promise<unknown> {
   try {
@@ -119,6 +116,7 @@ export function launch(opts: LooseStart): Control {
     log,
     jobs: queued,
     bells: new Set(),
+    triggers: new Map(),
     has: (name) => Object.hasOwn(tools, name),
     go: async (old, { lost }, signal) => {
       const { id, name, input, state, job } = old;
@@ -165,9 +163,7 @@ export function launch(opts: LooseStart): Control {
     },
     resume: async (name, id, value, more) => again({ name, id, answer: { value } }, more),
     continue: async (name, id, more) => again({ name, id }, more),
-    queue: async (name, input, more = {}) => hub.queue(name, input, more),
-    answer: async (id, value) => reply(hub, id, value),
-    work: (more = {}) => work(hub, more),
+    ...background(hub),
     ...control(hub, active),
     nudge: active.nudge,
     runs: active.runs,

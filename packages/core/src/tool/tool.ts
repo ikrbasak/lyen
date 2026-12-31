@@ -1,5 +1,6 @@
 import type { Out, Schema } from '#src/tool/schema';
-import { context, root } from '#src/run/scope';
+import { context } from '#src/run/context';
+import { root } from '#src/run/scope';
 import type { Context, Run, Scope } from '#src/run/scope';
 
 /** The settings that every kind of tool shares. */

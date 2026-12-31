@@ -3,6 +3,7 @@ import type { Agent, AgentOptions } from '#src/agent/options';
 import { teach } from '#src/agent/skill';
 import type { Skill, SkillOptions, Skills, Taught } from '#src/agent/skill';
 import { launch } from '#src/launch';
+import type { Topic } from '#src/run/topic';
 import type { App } from '#src/app';
 import type { Agents, Checked, Given, Merge, StartOptions, Workflows } from '#src/start';
 import type { Needs, Tools } from '#src/tool/tools';
@@ -164,6 +165,20 @@ export type Kit<TDeps> = {
     opts: WorkflowOptions<TSchema>,
   ) => GraphTool<TDeps, never, TSchema, Record<never, never>>;
   /**
+   * Defines a kind of event, for `app.send`, `app.on` and `wait`.
+   *
+   * @example
+   * ```ts
+   * const paid = topic({
+   *   id: "order-paid",
+   *   name: "Order paid",
+   *   description: "A customer paid an order",
+   *   data: z.object({ order: z.string(), total: z.number() }),
+   * });
+   * ```
+   */
+  topic: <TSchema extends Schema>(def: Topic<TSchema>) => Topic<TSchema>;
+  /**
    * Starts an app from agents, workflows and tools. `deps` must hold exactly
    * what they need together; a missing dependency is a compile error, and so is
    * a name used twice. Throws if two different things have the same `id`. Nothing runs until the app is used.
@@ -197,7 +212,7 @@ export type Kit<TDeps> = {
  * Creates the functions for one set of dependency types. It holds no clients
  * and has no side effects, so it is safe to call at the top of a module.
  *
- * @returns The `tool`, `agent`, `skill`, `guard`, `workflow`, `graph` and `start` functions, typed for `TDeps`.
+ * @returns The `tool`, `agent`, `skill`, `guard`, `workflow`, `graph`, `topic` and `start` functions, typed for `TDeps`.
  *
  * @example
  * ```ts
@@ -213,6 +228,7 @@ export function createKit<TDeps>(): Kit<TDeps> {
     guard: protect,
     workflow: begin,
     graph: open,
+    topic: (def) => def,
     start: launch,
   };
 }

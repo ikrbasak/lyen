@@ -1,6 +1,7 @@
 import { NotFoundError } from '#src/run/error';
 import type { Saved } from '#src/run/record';
 import type { Tracker } from '#src/run/track';
+import { automatic } from '#src/run/topic';
 import { find } from '#src/tool/exec';
 import type { Bag, Unit } from '#src/tool/exec';
 import { parse } from '#src/tool/schema';
@@ -34,13 +35,7 @@ export async function enqueue(
 }
 
 function waits(run: Saved | undefined): run is Saved {
-  const { question } = run ?? {};
-  const naps =
-    typeof question === 'object' &&
-    question !== null &&
-    'type' in question &&
-    question.type === 'sleep';
-  return run?.job !== undefined && run.status === 'paused' && !naps;
+  return run?.job !== undefined && run.status === 'paused' && !automatic(run.question);
 }
 
 // Leaves the answer of a person to a worker.

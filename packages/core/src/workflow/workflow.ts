@@ -1,5 +1,6 @@
 import type { Data, Needs, Tools } from '#src/tool/tools';
 import { nest } from '#src/run/nest';
+import type { Matching, Topic } from '#src/run/topic';
 import { root } from '#src/run/scope';
 import type { Run, Scope } from '#src/run/scope';
 import type { Bag, Unit } from '#src/tool/exec';
@@ -7,7 +8,7 @@ import type { In, Out, Schema } from '#src/tool/schema';
 import type { AnyTool, Approve, Options, Tool } from '#src/tool/tool';
 import { draw } from '#src/workflow/draw';
 import type { Graph } from '#src/workflow/draw';
-import { ask, branch, each, loop, map, parallel, sleep, step } from '#src/workflow/stage';
+import { ask, branch, each, hold, loop, map, parallel, sleep, step } from '#src/workflow/stage';
 import type { Point, Pure, Stage } from '#src/workflow/stage';
 
 /** Adds an error to a tool that cannot take the data that reaches it. */
@@ -69,6 +70,20 @@ export type Stages<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TDat
   ): Workflow<TDeps, TKey | TStep['needs'][number], TSchema, readonly Data<TStep>[]>;
   /** Waits for some milliseconds, then passes the data on. */
   sleep(delay: number): Workflow<TDeps, TKey, TSchema, TData>;
+  /** Waits for an event, then adds what it carries to the data, or `undefined` when the time is over. */
+  wait<TEvent extends Schema>(
+    topic: Topic<TEvent>,
+    opts?: {
+      /** Only an event that has all of these values. */
+      readonly match?: (at: Point<TData, Out<TSchema>>) => Matching<In<TEvent>>;
+      readonly timeout?: number;
+    },
+  ): Workflow<
+    TDeps,
+    TKey,
+    TSchema,
+    { readonly data: TData; readonly event: Out<TEvent> | undefined }
+  >;
   /** Pauses until someone answers, then adds the answer to the data. */
   ask<TAnswer extends Schema>(
     question: (at: Point<TData, Out<TSchema>>) => unknown,
@@ -146,6 +161,7 @@ type Loose = {
   readonly loop: (tool: Unit, until: Parameters<typeof loop>[1]) => Loose;
   readonly each: (tool: Unit, opts?: { readonly limit?: number }) => Loose;
   readonly sleep: (delay: number) => Loose;
+  readonly wait: (topic: Topic, opts?: Parameters<typeof hold>[1]) => Loose;
   readonly ask: (question: Pure<unknown>, schema: Schema) => Loose;
 } & Unit;
 
@@ -169,6 +185,7 @@ function chain(opts: WorkflowOptions<Schema>, stages: readonly Stage[]): Loose {
     loop: (tool, until) => add(loop(tool, until)),
     each: (tool, more) => add(each(tool, more?.limit)),
     sleep: (delay) => add(sleep(delay)),
+    wait: (topic, more = {}) => add(hold(topic, more)),
     ask: (question, schema) => add(ask(question, schema)),
   };
   return flow;

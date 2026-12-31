@@ -24,6 +24,7 @@ export type {
   Usage,
 } from '#src/agent/model';
 export type { Prompt, Turns } from '#src/agent/prompt';
+export type { Matching, Topic, WaitOptions } from '#src/run/topic';
 export type {
   App,
   Cron,
@@ -31,6 +32,7 @@ export type {
   NewRunOptions,
   QueueOptions,
   RunOptions,
+  Trigger,
   WorkOptions,
 } from '#src/app';
 export type { WorkSettings } from '#src/worker/hub';

@@ -1,5 +1,6 @@
 import type { Control } from '#src/run/track';
-import type { In } from '#src/tool/schema';
+import type { Topic } from '#src/run/topic';
+import type { In, Out, Schema } from '#src/tool/schema';
 import type { Data, Tools } from '#src/tool/tools';
 import type { WorkSettings } from '#src/worker/hub';
 import type { Worker } from '#src/worker/worker';
@@ -80,6 +81,23 @@ export type Cron<TTools extends Tools<never>, TContext> = {
     readonly zone?: string;
   } & Late<Own<TContext, TTools[TName]>>;
 }[keyof TTools];
+
+/** Which tool an event runs, and with what. */
+export type Trigger<TTools extends Tools<never>, TContext, TName extends keyof TTools, TEvent> = {
+  /** A unique id for the trigger. */
+  readonly id: string;
+  /** What people see. */
+  readonly name: string;
+  /** What it is for. */
+  readonly description: string;
+  /** The key of the tool. */
+  readonly run: TName;
+  /** Runs the tool only if this returns true. */
+  readonly when?: (data: TEvent) => boolean;
+  readonly input: (data: TEvent) => In<TTools[TName]['input']>;
+} & ([keyof Own<TContext, TTools[TName]>] extends [never]
+  ? { readonly context?: never }
+  : { readonly context: (data: TEvent) => Own<TContext, TTools[TName]> });
 
 /** What `app.work` takes. */
 export type WorkOptions<TTools extends Tools<never>, TContext> = {
@@ -190,6 +208,38 @@ export type App<TTools extends Tools<never>, TContext = Record<never, never>> = 
    * ```
    */
   answer: (id: string, value: unknown) => Promise<void>;
+  /**
+   * Sends an event, which a worker hands to triggers and to runs that wait for
+   * it. Resolves to the id of the event once it is saved. Rejects with a
+   * {@link ValidationError} if `data` is invalid.
+   *
+   * @example
+   * ```ts
+   * await app.send(paid, { order: "7", total: 20 });
+   * ```
+   */
+  send: <TSchema extends Schema>(topic: Topic<TSchema>, data: In<TSchema>) => Promise<string>;
+  /**
+   * Queues a run for each event of a topic. Every process that starts a worker
+   * must have the same triggers, so call it before `work`. Throws if two
+   * triggers have the same id. A trigger that throws, or gives an invalid
+   * input, is logged and skipped.
+   *
+   * @example
+   * ```ts
+   * app.on(paid, {
+   *   id: "receipt",
+   *   name: "Receipt",
+   *   description: "Mails a receipt for every order",
+   *   run: "mail",
+   *   input: ({ order }) => ({ order }),
+   * });
+   * ```
+   */
+  on: <TSchema extends Schema, TName extends keyof TTools>(
+    topic: Topic<TSchema>,
+    trigger: Trigger<TTools, TContext, TName, Out<TSchema>>,
+  ) => void;
   /**
    * Starts a worker that takes queued runs. A run that sleeps holds no process,
    * and one whose process is gone goes on in another worker from its last saved

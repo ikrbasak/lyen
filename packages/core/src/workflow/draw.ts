@@ -1,7 +1,17 @@
 /** One box of a {@link Graph}. */
 export type GraphNode = {
   readonly id: string;
-  readonly kind: 'start' | 'end' | 'step' | 'map' | 'choice' | 'loop' | 'each' | 'sleep' | 'ask';
+  readonly kind:
+    | 'start'
+    | 'end'
+    | 'step'
+    | 'map'
+    | 'choice'
+    | 'loop'
+    | 'each'
+    | 'sleep'
+    | 'wait'
+    | 'ask';
   readonly label: string;
 };
 

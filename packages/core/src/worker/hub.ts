@@ -4,6 +4,7 @@ import type { Logger } from '#src/service/log';
 import type { Store } from '#src/service/store';
 import type { Bag } from '#src/tool/exec';
 import type { LooseQueue } from '#src/worker/control';
+import type { Triggers } from '#src/worker/dispatch';
 import type { Jobs } from '#src/worker/jobs';
 import type { Lease } from '#src/worker/lease';
 
@@ -51,6 +52,7 @@ export type Hub = {
   readonly queue: (name: string, input: unknown, opts: LooseQueue) => Promise<string>;
   /** Whether the app has a tool of this name. A newer version may queue others. */
   readonly has: (name: string) => boolean;
+  readonly triggers: Triggers;
   /** Called when something is queued in this process. */
   readonly bells: Set<() => void>;
 };

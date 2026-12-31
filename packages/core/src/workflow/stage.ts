@@ -1,6 +1,8 @@
 import { many } from '#src/run/many';
 import { nest } from '#src/run/nest';
-import { context, details } from '#src/run/scope';
+import { context } from '#src/run/context';
+import { details } from '#src/run/scope';
+import type { Topic } from '#src/run/topic';
 import type { Run, Scope } from '#src/run/scope';
 import { exec, find } from '#src/tool/exec';
 import type { Bag, Unit } from '#src/tool/exec';
@@ -28,6 +30,11 @@ export type Stage = {
 
 type Units = Readonly<Record<string, Unit>>;
 export type Pure<TData> = (at: Point<unknown, unknown>) => TData | Promise<TData>;
+
+type Waiting = {
+  readonly match?: Pure<Readonly<Record<string, unknown>>>;
+  readonly timeout?: number;
+};
 
 export function step(tool: Unit): Stage {
   return {
@@ -158,6 +165,20 @@ export function sleep(delay: number): Stage {
     run: async ({ data, scope }): Promise<unknown> => {
       await context('sleep', scope).sleep(delay);
       return data;
+    },
+  };
+}
+
+export function hold(topic: Topic, opts: Waiting): Stage {
+  const { match, timeout } = opts;
+  return {
+    kind: 'wait',
+    label: topic.name,
+    parts: [],
+    run: async ({ data, input, scope }): Promise<unknown> => {
+      const values = (await match?.({ data, input, run: details(scope) })) ?? {};
+      const more = { match: values, ...(timeout !== undefined && { timeout }) };
+      return { data, event: await context('wait', scope).wait(topic, more) };
     },
   };
 }

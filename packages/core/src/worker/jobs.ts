@@ -49,6 +49,51 @@ function backoff({ job }: Saved): number {
   return Math.min((retry?.delay ?? 0) * cfg.factor ** (tries - 1), cfg.longest);
 }
 
+export function wakekey(id: string): string {
+  return `wake/${encodeURIComponent(id)}`;
+}
+
+// An event may have come before the run was seen to pause.
+async function woken(store: Store, { id }: Saved): Promise<boolean> {
+  const key = wakekey(id);
+  const found = (await store.get(key)) !== undefined;
+  if (found) {
+    await store.delete(key);
+  }
+  return found;
+}
+
+type Place = { readonly store: Store; readonly saved: Records };
+
+// Returns when the run goes on, if it does by itself.
+async function plan(
+  { store, saved }: Place,
+  run: Saved,
+  { retry, again = false }: After,
+): Promise<number | undefined> {
+  const { status, job, until } = run;
+  if (status === 'paused' && job && (await woken(store, run))) {
+    const now = Date.now();
+    await saved.write({ ...run, until: now });
+    return now;
+  }
+  if (status === 'queued' || status === 'running' || status === 'paused') {
+    return until;
+  }
+  const more = status === 'failed' && retry && job !== undefined && job.tries <= job.retry.max;
+  if (job && (more || (status === 'stopped' && again))) {
+    const next = Date.now() + (more ? backoff(run) : 0);
+    // Being stopped by the worker is not the fault of the run.
+    const tries = more ? job.tries : job.tries - 1;
+    await saved.write({ ...run, status: 'queued', until: next, job: { ...job, tries } });
+    return next;
+  }
+  if (until !== undefined) {
+    await saved.write({ ...run, until: undefined });
+  }
+  return undefined;
+}
+
 // Keeps the runs that wait for a worker. The record of a run says when it is
 // due, and a sorted entry points to it, so a worker finds it without reading
 // all records. The record is always written first.
@@ -57,26 +102,6 @@ export function jobs(store: Store, saved: Records): Jobs {
     const key = duekey(id, until);
     await store.set(key, { id, name });
     return key;
-  }
-
-  // Returns when the run goes on, if it does by itself.
-  async function plan(run: Saved, { retry, again = false }: After): Promise<number | undefined> {
-    const { status, job, until } = run;
-    if (status === 'queued' || status === 'running' || status === 'paused') {
-      return until;
-    }
-    const more = status === 'failed' && retry && job !== undefined && job.tries <= job.retry.max;
-    if (job && (more || (status === 'stopped' && again))) {
-      const next = Date.now() + (more ? backoff(run) : 0);
-      // Being stopped by the worker is not the fault of the run.
-      const tries = more ? job.tries : job.tries - 1;
-      await saved.write({ ...run, status: 'queued', until: next, job: { ...job, tries } });
-      return next;
-    }
-    if (until !== undefined) {
-      await saved.write({ ...run, until: undefined });
-    }
-    return undefined;
   }
 
   const res: Jobs = {
@@ -96,7 +121,10 @@ export function jobs(store: Store, saved: Records): Jobs {
     },
     settle: async (id, key, after) => {
       const run = await saved.read(id);
-      const until = run && (await plan(run, after));
+      if (!run) {
+        await store.delete(wakekey(id));
+      }
+      const until = run && (await plan({ store, saved }, run, after));
       const next = run && until !== undefined ? await point(run, until) : undefined;
       if (key !== undefined && key !== next) {
         await store.delete(key);

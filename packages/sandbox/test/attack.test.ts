@@ -93,10 +93,13 @@ describe('a program that attacks its sandbox', () => {
     await using own = create({ limits: { processes: 16 } });
     const box = await own.boxes.open('a');
     const many = 'i=0; while [ $i -lt 40 ]; do setsid sleep 60 & i=$((i+1)); done; sleep 0.3';
-    await vi.waitFor(async () => {
+    // Once it is full, starting more of them is refused too.
+    async function crowd(): Promise<void> {
       await box.run(['sh', '-c', many]);
-
-      await expect(box.write('a', '')).rejects.toMatchObject({ reason: 'full' });
+      await box.write('a', '');
+    }
+    await vi.waitFor(async () => {
+      await expect(crowd()).rejects.toMatchObject({ reason: 'full' });
     }, 10_000);
 
     await own.boxes.close('a');

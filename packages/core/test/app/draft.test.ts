@@ -4,7 +4,7 @@ import { createKit, mockModel } from '#src/index';
 import { draft } from '#src/run/draft';
 import { log } from '#test/log';
 
-const { agent, start } = createKit<Record<never, never>>();
+const { agent, start } = createKit();
 const about = { id: 'chat', name: 'Chat', description: 'Chats', instructions: '' };
 const output = z.object({ title: z.string(), tags: z.string().array() });
 

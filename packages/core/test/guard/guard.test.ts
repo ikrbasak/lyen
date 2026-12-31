@@ -14,7 +14,7 @@ import type { Guard } from '#src/index';
 import { log } from '#test/log';
 import { paused } from '#test/pause';
 
-const { tool, agent, start } = createKit<Record<never, never>>();
+const { tool, agent, start } = createKit();
 const about = { id: 'chat', name: 'Chat', description: 'Answers', instructions: '' };
 
 type Plain = Guard<Record<never, never>, never>;

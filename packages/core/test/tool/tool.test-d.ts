@@ -1,6 +1,7 @@
 import { describe, expectTypeOf, test } from 'vitest';
 import { z } from 'zod';
 import { createKit, mockModel } from '#src/index';
+import { log } from '#test/log';
 
 type Db = { find(id: string): Promise<{ name: string }> };
 type Redis = { get(key: string): Promise<string | null> };
@@ -138,5 +139,22 @@ describe('tool types', () => {
 
     // @ts-expect-error it is either in the background or not
     tool({ ...about, background: 'later', input: z.string(), needs: [], run: async () => 1 });
+  });
+
+  test('a kit without a type has no dependencies to ask for', () => {
+    const about = { id: 'clock', name: 'Clock', description: 'Tells the time' } as const;
+    const kit = createKit();
+    const clock = kit.tool({
+      ...about,
+      input: z.string(),
+      needs: [],
+      run: async ({ input: zone }) => zone.length,
+    });
+    const app = kit.start({ tools: { clock }, log });
+
+    expectTypeOf(app.run('clock', 'UTC')).toEqualTypeOf<Promise<number>>();
+
+    // @ts-expect-error there is no such dependency
+    kit.tool({ ...about, input: z.string(), needs: ['db'], run: async () => 1 });
   });
 });

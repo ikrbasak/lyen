@@ -47,7 +47,7 @@ describe('validation', () => {
   });
 
   test('the shape of the answer is worked out once, not in every run', async () => {
-    const kit = createKit<Record<never, never>>();
+    const kit = createKit();
     const output = z.object({ word: z.string() });
     const shape = vi.spyOn(output['~standard'].jsonSchema, 'input');
     const chat = kit.agent({

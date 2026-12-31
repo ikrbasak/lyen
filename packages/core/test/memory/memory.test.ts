@@ -4,7 +4,7 @@ import { createKit, createMemory, createStore, createVectors, mockModel } from '
 import type { Embedder, Memory, MemoryOptions, MockModel, Prompt } from '#src/index';
 import { log } from '#test/log';
 
-const { agent, tool, start } = createKit<Record<never, never>>();
+const { agent, tool, start } = createKit();
 const about = { id: 'chat', name: 'Chat', description: 'Answers', instructions: 'Be kind.' };
 
 // Gives texts about cats and dogs opposite vectors.

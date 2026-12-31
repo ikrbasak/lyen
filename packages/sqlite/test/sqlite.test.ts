@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { sqlite } from '#src/index';
 
 const log = pino({ enabled: false });
-const { tool, start } = createKit<Record<never, never>>();
+const { tool, start } = createKit();
 
 describe('the services in SQLite', () => {
   test.each(store)('store: $name', async ({ run, expected }) => {

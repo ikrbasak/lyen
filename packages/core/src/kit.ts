@@ -210,7 +210,8 @@ export type Kit<TDeps> = {
 
 /**
  * Creates the functions for one set of dependency types. It holds no clients
- * and has no side effects, so it is safe to call at the top of a module.
+ * and has no side effects, so it is safe to call at the top of a module. Leave
+ * out the type if nothing needs a client.
  *
  * @returns The `tool`, `agent`, `skill`, `guard`, `workflow`, `graph`, `topic` and `start` functions, typed for `TDeps`.
  *
@@ -220,7 +221,7 @@ export type Kit<TDeps> = {
  * export const { tool, start } = createKit<Deps>();
  * ```
  */
-export function createKit<TDeps>(): Kit<TDeps> {
+export function createKit<TDeps = Record<never, never>>(): Kit<TDeps> {
   return {
     tool: define,
     agent: build,

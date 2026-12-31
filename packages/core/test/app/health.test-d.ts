@@ -3,7 +3,7 @@ import { createKit } from '#src/index';
 import type { Health } from '#src/index';
 import { log } from '#test/log';
 
-const { start } = createKit<Record<never, never>>();
+const { start } = createKit();
 
 describe('the types of ready and health', () => {
   test('ready is a yes or no, and health a report', () => {

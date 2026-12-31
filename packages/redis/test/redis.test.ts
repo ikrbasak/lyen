@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { ignore, open } from '#test/clients';
 
 const log = pino({ enabled: false });
-const { tool, topic, start } = createKit<Record<never, never>>();
+const { tool, topic, start } = createKit();
 
 describe('the services in a Redis server', () => {
   test.each(store)('store: $name', async ({ run, expected }) => {

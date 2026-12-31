@@ -12,7 +12,7 @@ import {
 import type { Store } from '#src/index';
 import { log } from '#test/log';
 
-const { agent, tool, start } = createKit<Record<never, never>>();
+const { agent, tool, start } = createKit();
 const embedder = { id: 'none', embed: async (): Promise<readonly number[][]> => [] };
 const about = { description: 'Helps', instructions: 'Help.', model: mockModel([]) };
 

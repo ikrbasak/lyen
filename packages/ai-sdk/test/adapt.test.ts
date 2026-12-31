@@ -7,7 +7,7 @@ import type { Mock } from 'vitest';
 import { z } from 'zod';
 import { adapt, router } from '#src/index';
 
-const { tool, agent, start } = createKit<Record<never, never>>();
+const { tool, agent, start } = createKit();
 const log = pino({ enabled: false });
 const about = { id: 'chat', name: 'Chat', description: 'Answers', instructions: 'Be brief.' };
 

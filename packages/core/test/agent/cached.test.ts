@@ -6,7 +6,7 @@ import type { Agent, Cache, Model, ModelPart, ModelRequest, Reason } from '#src/
 import { log } from '#test/log';
 import { paused } from '#test/pause';
 
-const { tool, agent, start } = createKit<Record<never, never>>();
+const { tool, agent, start } = createKit();
 const usage = { input: 10, output: 5, cached: 2 };
 const free = { input: 0, output: 0, cached: 0 };
 const ttl = 60_000;

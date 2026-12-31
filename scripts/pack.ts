@@ -86,7 +86,7 @@ const model = router({ openai, anthropic });
 void (() => model("google/gemini"));
 void model("anthropic/claude-sonnet-5-6");
 
-const { agent, start } = createKit<Record<never, never>>();
+const { agent, start } = createKit();
 const chat = agent({
   id: "chat",
   name: "Chat",

@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { createKit } from '#src/index';
 
-const { tool, start } = createKit<Record<never, never>>();
+const { tool, start } = createKit();
 
 describe('logging with Pino', () => {
   test('lines carry the tool and the run, and errors keep their stack', async () => {

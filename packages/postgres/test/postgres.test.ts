@@ -8,7 +8,7 @@ import { keywords, pgvector } from '#src/index';
 import { ignore, open } from '#test/pools';
 
 const log = pino({ enabled: false });
-const { tool, topic, start } = createKit<Record<never, never>>();
+const { tool, topic, start } = createKit();
 
 describe('the services in a Postgres server', () => {
   test.each(store)('store: $name', async ({ run, expected }) => {

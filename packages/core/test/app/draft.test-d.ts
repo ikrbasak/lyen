@@ -4,7 +4,7 @@ import { createKit, mockModel } from '#src/index';
 import type { Draft } from '#src/index';
 import { log } from '#test/log';
 
-const { agent, tool, start } = createKit<Record<never, never>>();
+const { agent, tool, start } = createKit();
 const about = { name: 'A', description: 'Does a' };
 const base = { ...about, model: mockModel([]), instructions: '' };
 const app = start({

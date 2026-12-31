@@ -19,7 +19,7 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 
 - `packages/*`: published packages. `packages/core` is `@lyen/core`, `packages/ai-sdk` adapts AI SDK providers, `packages/sqlite` keeps data in SQLite, `packages/postgres` in Postgres, `packages/redis` in Redis, `packages/evals` measures quality, `packages/rag` searches documents and keeps knowledge, `packages/files` reads HTML and PDF files, `packages/sandbox` runs programs and keeps files for agents, `packages/otel` sends traces and metrics, `packages/mcp` speaks the Model Context Protocol, and `packages/skills` reads `SKILL.md` files.
 - `tooling/tsconfig`: the shared TypeScript config.
-- `tooling/contract`: test cases that every store, cache, set of events, set of keywords and set of vectors must pass, and a way to start a server for tests in Docker. The tests of `packages/postgres` and `packages/redis` need Docker, or a server at `POSTGRES_URL` and `REDIS_URL`.
+- `tooling/contract`: test cases that every store, cache, set of events, set of keywords and set of vectors must pass, and a way to start a server for tests in Docker. The tests of `packages/postgres` and `packages/redis` need Docker, or a server at `POSTGRES_URL` and `REDIS_URL`. Those of `packages/sandbox` always need Docker. The cases for its backends are in the package itself, so that users can run them too.
 - `examples/*`: private programs that use the packages as a consumer would.
 - `scripts/pack.ts`: installs the packed packages outside the workspace and tests it.
 - `.claude/skills/`: agent skills. `.agents/skills` is a symlink to it.

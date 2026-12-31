@@ -63,7 +63,7 @@ import { ConnectionError, createClient, createServer } from "@lyen/mcp";
 import { FileError, html, pdf } from "@lyen/files";
 import { createKnowledge, createSearch, embed, knowledgeTools } from "@lyen/rag";
 import type { KnowledgeBase } from "@lyen/rag";
-import { SandboxError, unsandboxed } from "@lyen/sandbox";
+import { SandboxError, docker, unsandboxed } from "@lyen/sandbox";
 import { postgres } from "@lyen/postgres";
 import type { Pool } from "@lyen/postgres";
 import { redis } from "@lyen/redis";
@@ -182,6 +182,7 @@ const { out } = await box.run(["cat", "made/here"]);
 if (out !== "Hello") throw new Error("The program read something else");
 const away: unknown = await box.read("../x").catch((error: unknown) => error);
 if (!(away instanceof SandboxError)) throw new Error("Expected a SandboxError");
+void docker({ prefix: "pack", image: "alpine" });
 const pool: Pool = {
   query: async () => ({ rows: [{ value: '"kept"' }] }),
   connect: async () => { throw new Error("Not used"); },

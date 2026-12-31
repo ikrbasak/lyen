@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, test } from 'vitest';
-import { contract, unsandboxed } from '#src/index';
-import type { ContractCase, Exit, Sandbox, Sandboxes } from '#src/index';
+import { contract, docker, unsandboxed } from '#src/index';
+import type { ContractCase, DockerSandboxes, Exit, Sandbox, Sandboxes } from '#src/index';
 
 declare const box: Sandbox;
 
@@ -9,6 +9,15 @@ describe('the types of a sandbox', () => {
     expectTypeOf(unsandboxed).returns.toEqualTypeOf<Sandbox>();
     // @ts-expect-error the folder is missing
     expectTypeOf(unsandboxed({})).not.toBeAny();
+  });
+
+  test('docker needs a prefix and an image', () => {
+    expectTypeOf(docker).returns.toEqualTypeOf<DockerSandboxes>();
+    expectTypeOf<DockerSandboxes>().toExtend<Sandboxes>();
+    // @ts-expect-error the prefix is missing
+    expectTypeOf(docker({ image: 'alpine' })).not.toBeAny();
+    // @ts-expect-error there is no such limit
+    expectTypeOf(docker({ prefix: 'a', image: 'b', limits: { time: 1 } })).not.toBeAny();
   });
 
   test('a command is a list with a program', () => {

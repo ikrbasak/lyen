@@ -6,6 +6,57 @@ Let agents run programs and work on files.
 pnpm add @lyen/sandbox
 ```
 
+```ts
+import { docker } from '@lyen/sandbox';
+
+const boxes = docker({ prefix: 'shop', image: 'python:3.14-slim' });
+
+const box = await boxes.open(session.user);
+await box.write('main.py', 'print(6 * 7)');
+const { out } = await box.run(['python3', 'main.py']); // 42
+await boxes.close(session.user);
+```
+
+## Docker
+
+`docker` uses the `docker` command of the machine. A sandbox begins with nothing: no network, not even to your machine, none of your environment variables, no root and no way to become it, and a root file system that cannot be changed. The only place to write is `/work`, which is kept in memory.
+
+| Setting            | Default | What it limits                                                             |
+| ------------------ | ------- | -------------------------------------------------------------------------- |
+| `limits.memory`    | 512     | Megabytes of memory, together with the files                               |
+| `limits.disk`      | 256     | Megabytes of files, and 100 files for each megabyte                        |
+| `limits.cpus`      | 1       | Processors                                                                 |
+| `limits.processes` | 128     | Processes and threads                                                      |
+| `limits.life`      | 1 hour  | Milliseconds until the sandbox ends, used or not                           |
+| `network`          | none    | The Docker network to join                                                 |
+| `env`              | none    | Variables for programs. Agents and everyone who may use Docker can read it |
+
+Get the image first with `docker pull`; a run never downloads one. It needs `sh`, `setsid`, `find`, `stat` and the other usual programs, as the images based on Alpine and Debian have. An image with volumes is refused, because they have no limit.
+
+### How long one lives
+
+The key decides. `open` finds the sandbox of a key again, also from another process on the same Docker, and starts an empty one if there is none.
+
+| Key                      | Who shares it                                                                 |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| The id of the run        | One run, also when it goes on after a pause or a crash                        |
+| The id of a conversation | All runs of the conversation                                                  |
+| The id of a customer     | Everything of this customer, so one of their runs can change files of another |
+
+- Take the key from your code, never from a model. Whoever has the key has the files.
+- Close a sandbox when you are done. One that is forgotten, also after a crash, ends by itself after `life`, and Docker removes it. `boxes.clear({ age })` removes old ones earlier, and `docker ps --filter label=dev.lyen.sandbox` shows them.
+- **Files are gone when it ends**, for example while a run waits a day for an approval, or when Docker restarts. Choose a longer `life`, or copy what must last to your own storage. The next `open` gives an empty sandbox.
+- Settings are part of the key. After you change one, `open` starts a new sandbox. `close` ends the old one too.
+
+### What it does not hold back
+
+- **Holes in the kernel or in Docker.** A container shares the kernel with all others. For people you do not trust at all, use a service with virtual machines, or a Docker runtime such as gVisor.
+- **What a program does with what you open.** With a `network` it can send files anywhere and reach your own servers. Docker has no list of allowed hosts.
+- **Use up to the limits.** A sandbox can keep its processors and memory busy until it ends, and you decide how many sandboxes there are. Reads and writes of the image on disk have no limit.
+- **Programs that detach themselves** with `setsid`. They go on until the sandbox ends, within its limits. If they take all processes, nothing else starts: close the sandbox.
+- **Everyone who may use Docker** on the machine. They can read files and `env`, and are as good as root there. So is your app.
+- **Harm in the results.** What a program prints or writes can mislead a model.
+
 ## A folder of your own machine
 
 ```ts
@@ -60,4 +111,4 @@ test.each(contract.sandboxes)('$name', async ({ run, expected }) => {
 });
 ```
 
-Each case needs a new and empty sandbox.
+Each case needs a new and empty sandbox. If your service ends one that is still in use, throw a `SandboxError` with the reason `lost`.

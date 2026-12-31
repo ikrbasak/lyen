@@ -16,3 +16,5 @@ export type {
 } from '#src/sandbox';
 export { unsandboxed } from '#src/unsandboxed';
 export type { UnsandboxedOptions } from '#src/unsandboxed';
+export { docker } from '#src/docker/docker';
+export type { DockerOptions, DockerSandboxes } from '#src/docker/docker';

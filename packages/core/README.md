@@ -74,7 +74,10 @@ const id = await app.queue('report', { month: 5 }, { delay: 60_000 });
 
 const worker = app.work({
   limit: 20,
-  limits: { report: 2 },
+  limits: {
+    report: 2,
+    mail: { total: 5, rate: { max: 100, per: 60_000 }, key: ({ input }) => input.customer },
+  },
   crons: [
     {
       id: 'daily',
@@ -92,6 +95,8 @@ process.once('SIGTERM', () => worker.stop({ wait: 10_000 }));
 ```
 
 Workers can be in any number of processes that share a `store`, and need no other service. A run that sleeps or waits for a person holds no process. One whose process is gone goes on in another worker from its last saved progress, so a tool call may run twice: wrap work that must not repeat in `step`. A run that fails starts again up to 3 times.
+
+A number in `limits` holds for one worker. `total` and `rate` hold for all workers together, so give each of them the same limits, and `key` applies both to each customer by itself. A run that must wait does not hold up the others, and does not use up a try.
 
 `app.result('report', id)` waits for a queued run in any process, and returns what it returned. Results are kept for an hour, or for the `keep` milliseconds you pass to `queue`.
 

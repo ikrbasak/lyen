@@ -8,6 +8,7 @@ import type { LooseQueue } from '#src/worker/control';
 import type { Triggers } from '#src/worker/dispatch';
 import type { Jobs } from '#src/worker/jobs';
 import type { Lease } from '#src/worker/lease';
+import type { LooseLimits } from '#src/worker/limit';
 
 /** Where workers hear that something is queued. */
 export const topic = 'work';
@@ -38,7 +39,7 @@ export type LooseCron = {
 };
 
 export type LooseWork = {
-  readonly limits?: Readonly<Record<string, number | undefined>>;
+  readonly limits?: LooseLimits;
   readonly crons?: readonly LooseCron[];
 } & WorkSettings;
 

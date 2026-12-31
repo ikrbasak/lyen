@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import { cache, events, store } from '@lyen/contract';
 import { createKit } from '@lyen/core';
 import { pino } from 'pino';
@@ -124,5 +125,42 @@ describe('the services in a Redis server', () => {
     expect(seen.toSorted()).toStrictEqual(inputs);
     await expect(followed).resolves.toBe('a');
     await expect(results).resolves.toStrictEqual(inputs);
+  });
+
+  test('limits hold for workers with their own connections', async () => {
+    await using own = await open();
+    const now = { active: 0, most: 0 };
+    const times: number[] = [];
+    const work = tool({
+      id: 'work',
+      name: 'Work',
+      description: 'Works',
+      input: z.string(),
+      needs: [],
+      run: async ({ input }) => {
+        times.push(Date.now());
+        now.active += 1;
+        now.most = Math.max(now.most, now.active);
+        await setTimeout(20);
+        now.active -= 1;
+        return input;
+      },
+    });
+    const dbs = await Promise.all([1, 2, 3].map(async () => own.again()));
+    const apps = dbs.map(({ store: kept, events: sent }) =>
+      start({ tools: { work }, store: kept, events: sent, log }),
+    );
+    const limits = { work: { total: 2, rate: { max: 4, per: 300 } } };
+    const workers = apps.map((app) => app.work({ poll: 20, limits }));
+    const inputs = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'];
+    await Promise.all(inputs.map(async (input) => apps[0]?.queue('work', input, { id: input })));
+    await Promise.all(inputs.map(async (id) => apps[0]?.result('work', id)));
+    await Promise.all(workers.map(async (worker) => worker.stop()));
+    const gaps = times.slice(4).map((time, at) => time - Number(times[at]));
+
+    expect(times).toHaveLength(inputs.length);
+    expect(now.most).toBe(2);
+    // A start is counted a moment before the tool runs.
+    expect(Math.min(...gaps)).toBeGreaterThan(250);
   });
 });

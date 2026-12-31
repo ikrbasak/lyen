@@ -6,9 +6,11 @@ import { topic } from '#src/worker/hub';
 import type { Hub, LooseWork } from '#src/worker/hub';
 import type { Due } from '#src/worker/jobs';
 import { runner } from '#src/worker/runner';
+import type { Ran } from '#src/worker/runner';
+import { createGate } from '#src/worker/limit';
 import { timer } from '#src/worker/timer';
 
-const cfg = { limit: 10, poll: 1000, page: 100, rest: 5, clean: 60_000 } as const;
+const cfg = { limit: 10, poll: 1000, page: 100, rest: 5, clean: 60_000, lease: 30_000 } as const;
 
 /** Takes queued runs until it is stopped. Returned by `app.work`. */
 export type Worker = {
@@ -30,29 +32,45 @@ type Pool = {
   readonly size: () => number;
   readonly fits: (due: Due) => boolean;
   readonly begin: (due: Due) => void;
+  /** When the first entry that has to wait may run. */
+  readonly next: () => number;
   readonly idle: () => Promise<void>;
 };
+
+// An entry that could not run, and what it waits for.
+type Rest = { readonly until: number; readonly group: string | undefined };
 
 function createPool(
   { has, log }: Hub,
   opts: LooseWork & { readonly poll: number; readonly limit: number },
-  run: (due: Due) => Promise<number | undefined>,
+  run: (due: Due) => Promise<Ran>,
   ended: () => void,
 ): Pool {
   const { limit, limits = {}, poll } = opts;
   const live = new Map<string, { readonly name: string; readonly run: Promise<void> }>();
-  // Entries that another worker has, and when to look at them again.
-  const later = new Map<string, number>();
+  // When to look again at entries that could not run.
+  const later = new Map<string, Rest>();
+
+  function rest(key: string, { until, group }: Ran): void {
+    if (until !== undefined) {
+      later.set(key, { until, group });
+    }
+    // The others that wait for the same limit need not find out by themselves.
+    for (const [other, old] of group === undefined ? [] : later) {
+      if (old.group === group) {
+        later.set(other, { until: until ?? Date.now(), group });
+      }
+    }
+  }
 
   async function one(due: Due): Promise<void> {
     const { id, key } = due;
     try {
-      const until = await run(due);
-      if (until !== undefined) {
-        later.set(key, Math.min(until, Date.now() + poll * cfg.rest));
-      }
+      const { until, group } = await run(due);
+      const longest = Date.now() + poll * cfg.rest;
+      rest(key, { group, until: until === undefined ? undefined : Math.min(until, longest) });
     } catch (error) {
-      later.set(key, Date.now() + poll);
+      rest(key, { until: Date.now() + poll });
       log.error({ run: id, err: error }, 'The worker failed');
     } finally {
       live.delete(id);
@@ -64,16 +82,24 @@ function createPool(
     size: () => live.size,
     fits: ({ key, id, name }) => {
       const count = [...live.values()].filter((item) => item.name === name).length;
-      const rested = (later.get(key) ?? 0) <= Date.now();
-      return rested && has(name) && !live.has(id) && count < Math.min(limit, limits[name] ?? limit);
+      const rested = (later.get(key)?.until ?? 0) <= Date.now();
+      const own = limits[name];
+      const { worker = limit } = typeof own === 'object' ? own : { worker: own };
+      return rested && has(name) && !live.has(id) && count < worker;
     },
     begin: (due) => {
-      for (const [key, until] of later) {
-        if (until <= Date.now()) {
+      later.delete(due.key);
+      // Those that another worker has run by now.
+      for (const [key, { until }] of later) {
+        if (until + cfg.clean <= Date.now()) {
           later.delete(key);
         }
       }
       live.set(due.id, { name: due.name, run: one(due) });
+    },
+    next: () => {
+      const times = [...later.values()].map(({ until }) => until);
+      return Math.min(...times.filter((until) => until > Date.now()));
     },
     idle: async () => {
       await Promise.all([...live.values()].map(async (item) => item.run));
@@ -107,7 +133,9 @@ export function work(hub: Hub, opts: LooseWork): Worker {
   const { ring: wake, wait } = createBell();
   const now = { open: true, clean: 0 };
   const { tick } = timer(hub, crons);
-  const run = runner(hub, opts, closing.signal);
+  const ttl = opts.lease ?? cfg.lease;
+  const gate = createGate(hub.store, opts.limits ?? {}, ttl);
+  const run = runner(hub, { ...opts, ttl, gate }, closing.signal);
   const pool = createPool(hub, { ...opts, poll, limit }, run, wake);
 
   // Starts all that is due and fits, and returns when to look again.
@@ -130,6 +158,7 @@ export function work(hub: Hub, opts: LooseWork): Worker {
     if (now.clean <= Date.now()) {
       now.clean = Date.now() + cfg.clean;
       await hub.ends.clean();
+      await gate.clean();
     }
   }
 
@@ -144,7 +173,7 @@ export function work(hub: Hub, opts: LooseWork): Worker {
       try {
         await clean();
         await dispatch(hub);
-        next = Math.min(await tick(), await look());
+        next = Math.min(await tick(), await look(), pool.next());
       } catch (error) {
         log.error({ err: error }, 'The worker could not read the queue');
       }

@@ -17,7 +17,7 @@ type Holder = {
   readonly until: number;
 };
 
-const cfg = { digits: 9, beats: 3 } as const;
+const cfg = { root: 'lease/', digits: 9, beats: 3 } as const;
 
 function isholder(value: unknown): value is Holder {
   return typeof value === 'object' && value !== null && 'token' in value && 'until' in value;
@@ -34,7 +34,7 @@ function isholder(value: unknown): value is Holder {
  * @returns The lease, or when the one of another process runs out.
  */
 export async function take(store: Store, id: string, ttl: number): Promise<Claim> {
-  const prefix = `lease/${encodeURIComponent(id)}/`;
+  const prefix = `${cfg.root}${encodeURIComponent(id)}/`;
   const token = crypto.randomUUID();
   const [last] = await store.list(prefix, { last: 1 });
   const other = isholder(last?.value) ? last.value.until : 0;
@@ -82,4 +82,40 @@ export async function take(store: Store, id: string, ttl: number): Promise<Claim
     },
   };
   return { lease };
+}
+
+/**
+ * Tries to get one of several leases that are all the same.
+ *
+ * @param store - Shared by all processes.
+ * @param group - What the leases are for.
+ * @param count - How many there are.
+ * @param ttl - As in {@link take}.
+ * @returns A lease, or when the next one runs out if all are taken.
+ */
+export async function takeone(
+  store: Store,
+  group: string,
+  count: number,
+  ttl: number,
+): Promise<Claim> {
+  const list = await store.list(cfg.root + encodeURIComponent(`${group}/`));
+  const now = Date.now();
+  const taken = new Map<string, number>();
+  for (const { key, value } of list) {
+    if (isholder(value) && value.until > now) {
+      taken.set(decodeURIComponent(key.split('/')[1] ?? ''), value.until);
+    }
+  }
+  for (let at = 0; at < count && taken.size < count; at += 1) {
+    const id = `${group}/${at}`;
+    if (!taken.has(id)) {
+      const { lease, until } = await take(store, id, ttl);
+      if (lease) {
+        return { lease };
+      }
+      taken.set(id, until);
+    }
+  }
+  return { until: Math.min(...taken.values()) };
 }

@@ -2,16 +2,11 @@ import type { Vitals } from '#src/health';
 import type { Control } from '#src/run/track';
 import type { Topic } from '#src/run/topic';
 import type { In, Out, Schema } from '#src/tool/schema';
-import type { Data, Tools } from '#src/tool/tools';
+import type { Data, Own, Tools } from '#src/tool/tools';
 import type { WorkSettings } from '#src/worker/hub';
+import type { Limits } from '#src/worker/limit';
 import type { Worker } from '#src/worker/worker';
 import type { Stream } from '#src/run/stream';
-
-// The dependencies of one tool that are given with each run.
-type Own<TContext, TTool extends Tools<never>[string]> = Pick<
-  TContext,
-  keyof TContext & TTool['needs'][number]
->;
 
 /** The last argument of a run: required only if the tool needs context. */
 export type More<TContext, TOptions = RunOptions> = [keyof TContext] extends [never]
@@ -110,8 +105,8 @@ export type Trigger<TTools extends Tools<never>, TContext, TName extends keyof T
 
 /** What `app.work` takes. */
 export type WorkOptions<TTools extends Tools<never>, TContext> = {
-  /** How many runs of one tool may be active at once in this worker. */
-  readonly limits?: { readonly [TName in keyof TTools]?: number };
+  /** How often each tool may run. A number is how many may be active at once in this worker. */
+  readonly limits?: Limits<TTools, TContext>;
   readonly crons?: readonly Cron<TTools, TContext>[];
 } & WorkSettings;
 

@@ -64,8 +64,24 @@ describe('queue and work', () => {
   });
 
   test('limits name the tools of the app', () => {
-    type Limits = NonNullable<WorkOptions<{ report: typeof report }, unknown>['limits']>;
+    type Own = NonNullable<WorkOptions<{ report: typeof report }, unknown>['limits']>;
 
-    expectTypeOf<Limits>().toEqualTypeOf<{ readonly report?: number }>();
+    expectTypeOf<keyof Own>().toEqualTypeOf<'report'>();
+    expectTypeOf<{ report: 5 }>().toExtend<Own>();
+    expectTypeOf<{ report: '5' }>().not.toExtend<Own>();
+    expectTypeOf<{ report: { rate: { max: 5 } } }>().not.toExtend<Own>();
+  });
+
+  test('the key of a limit gets the input and context of its tool', () => {
+    expectTypeOf(app.work).toBeCallableWith({
+      limits: {
+        report: { total: 5, key: ({ input }) => String(input.month) },
+        mail: { rate: { max: 5, per: 1000 }, key: ({ context }) => context.user.name },
+      },
+    });
+    expectTypeOf<Parameters<typeof app.work>[0]>().not.toBeAny();
+
+    // @ts-expect-error a report has no user
+    app.work({ limits: { report: { key: ({ context }) => String(context.user) } } });
   });
 });

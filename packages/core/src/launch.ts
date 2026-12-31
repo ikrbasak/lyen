@@ -1,7 +1,7 @@
 import type { App, NewRunOptions } from '#src/app';
 import { root } from '#src/run/scope';
 import type { Scope } from '#src/run/scope';
-import { feed, texts } from '#src/run/stream';
+import { drafts, feed, texts } from '#src/run/stream';
 import type { Stream } from '#src/run/stream';
 import { tracker } from '#src/run/track';
 import type { Control } from '#src/run/track';
@@ -158,6 +158,7 @@ export function launch(opts: LooseStart): Control {
         id: scope.id,
         result,
         text: () => texts(heard),
+        drafts: () => drafts(heard),
         [Symbol.asyncIterator]: () => heard[Symbol.asyncIterator](),
       };
     },

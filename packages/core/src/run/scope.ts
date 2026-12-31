@@ -12,8 +12,12 @@ export type Happening =
   | { readonly type: 'start'; readonly input: unknown }
   | { readonly type: 'end'; readonly data: unknown }
   | { readonly type: 'data'; readonly data: unknown }
-  | { readonly type: 'text'; readonly text: string }
-  | { readonly type: 'reasoning'; readonly text: string };
+  | {
+      readonly type: 'text' | 'reasoning';
+      readonly text: string;
+      /** The message it is a piece of. An agent can write several in one run. */
+      readonly message: string;
+    };
 
 /**
  * One event of a stream. `path` holds the keys from the tool that was run down

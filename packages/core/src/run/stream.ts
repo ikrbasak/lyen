@@ -1,3 +1,5 @@
+import { draft } from '#src/run/draft';
+import type { Drafted } from '#src/run/draft';
 import type { Event } from '#src/run/scope';
 
 /**
@@ -19,6 +21,16 @@ export type Stream<TData> = {
   readonly result: Promise<TData>;
   /** Only the text that the tool itself writes, without nested tools. */
   text(): AsyncIterable<string>;
+  /**
+   * The structured answer of an agent while it is written, each time with more
+   * of it. Wait for `result` to get the whole answer, checked by its schema.
+   *
+   * @example
+   * ```ts
+   * for await (const draft of stream.drafts()) show(draft.title ?? "…");
+   * ```
+   */
+  drafts(): AsyncIterable<Drafted<TData>>;
 } & AsyncIterable<Event>;
 
 export type Feed = {
@@ -59,6 +71,23 @@ export async function* texts(events: AsyncIterable<Event>): AsyncGenerator<strin
   for await (const event of events) {
     if (event.type === 'text' && event.path.length === 1) {
       yield event.text;
+    }
+  }
+}
+
+export async function* drafts(events: AsyncIterable<Event>): AsyncGenerator {
+  const now = { message: '', text: '', last: '' };
+  for await (const event of events) {
+    if (event.type === 'text' && event.path.length === 1) {
+      const { message, text } = event;
+      // Each message is a new try, for example after an invalid answer.
+      Object.assign(now, { message, text: message === now.message ? now.text + text : text });
+      const value = draft(now.text);
+      const json = JSON.stringify(value);
+      if (value !== undefined && json !== now.last) {
+        now.last = json;
+        yield value;
+      }
     }
   }
 }

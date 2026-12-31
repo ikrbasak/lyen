@@ -39,6 +39,7 @@ function join(blocks: Block[], part: Exclude<ModelPart, { type: 'finish' }>, sam
 
 async function call(model: Model, req: ModelRequest, scope: Scope): Promise<Step> {
   const blocks: Block[] = [];
+  const message = crypto.randomUUID();
   let reason: Reason = 'other';
   let usage = nothing;
   const at: { block?: string | undefined } = {};
@@ -53,7 +54,7 @@ async function call(model: Model, req: ModelRequest, scope: Scope): Promise<Step
       join(blocks, part, part.block === at.block);
       at.block = part.block;
       if (part.text !== '') {
-        scope.emit?.({ type: part.type, text: part.text, path: scope.path });
+        scope.emit?.({ type: part.type, text: part.text, message, path: scope.path });
       }
     }
   }

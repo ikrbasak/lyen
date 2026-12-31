@@ -71,6 +71,7 @@ export type { Logger, Write } from '#src/service/log';
 export type { Context, Event, Run, Scope } from '#src/run/scope';
 export { createStore } from '#src/service/store';
 export type { Entry, ListOptions, Store } from '#src/service/store';
+export type { Draft, Drafted } from '#src/run/draft';
 export type { Stream } from '#src/run/stream';
 export type { Schema } from '#src/tool/schema';
 export type { Approve, Keep, Part, Tool } from '#src/tool/tool';

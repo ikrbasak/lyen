@@ -134,6 +134,15 @@ Each has a version in memory, and any backend that fits the type can take its pl
 | `events` | `stop` and `nudge` for runs that are in other processes | `createEvents()` |
 | `log`    | Your Pino logger, required                              |                  |
 
+## Show an answer while it is written
+
+```ts
+const stream = app.stream('chat', 'Hi');
+for await (const text of stream.text()) process.stdout.write(text);
+```
+
+For an agent with an `output` schema, `stream.drafts()` gives the object as it grows. Every part of a draft is optional, because it can still be missing, and only `await stream.result` is checked by the schema.
+
 ## Test without a provider
 
 ```ts

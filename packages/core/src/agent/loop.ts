@@ -78,9 +78,10 @@ async function think(job: Job, state: State): Promise<State> {
   const own: Scope = held ? { ...scope, emit: undefined } : scope;
   const step = await ask(models, request(job, state, plan), own);
   const content = held ? await job.guards.output(step.blocks) : step.blocks;
+  const message = crypto.randomUUID();
   for (const block of held ? content : []) {
     if (block.type === 'text' && block.text !== '') {
-      scope.emit?.({ type: 'text', text: block.text, path: scope.path });
+      scope.emit?.({ type: 'text', text: block.text, message, path: scope.path });
     }
   }
   return {

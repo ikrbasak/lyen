@@ -87,7 +87,8 @@ export type ModelPart =
 
 /**
  * A language model. An adapter package provides these. `stream` must end with a
- * `finish` part, and throws if the provider fails.
+ * `finish` part, and throws if the provider fails: a `ContextError` if the
+ * request is too long, so that an agent can shorten it.
  *
  * @example
  * ```ts

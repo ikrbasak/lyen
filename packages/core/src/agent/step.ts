@@ -1,6 +1,7 @@
 import { teller } from '#src/agent/hosted';
 import type { Block } from '#src/agent/message';
 import type { Model, ModelPart, ModelRequest, Reason, Usage } from '#src/agent/model';
+import { ContextError } from '#src/run/error';
 import { within } from '#src/service/trace';
 import type { Scope } from '#src/run/scope';
 
@@ -117,21 +118,27 @@ async function traced(model: Model, req: ModelRequest, scope: Scope): Promise<St
   }
 }
 
+/** Makes a shorter request, unless there is none. */
+export type Again = (model: Model) => Promise<ModelRequest | undefined>;
+
 /**
  * Asks the first model that works. A model that fails after it has sent text is
  * not replaced, because the text cannot be taken back.
  *
  * @param models - The models to try, in order.
- * @param req - The request.
+ * @param first - The request.
  * @param scope - The run it is part of.
+ * @param again - Asked for another request when this one is too long for a model.
  * @returns The answer.
  */
 export async function ask(
   models: readonly Model[],
-  req: ModelRequest,
+  first: ModelRequest,
   scope: Scope,
+  again?: Again,
 ): Promise<Step> {
   let sent = false;
+  let req = first;
   const inner: Scope = {
     ...scope,
     emit: (event) => {
@@ -139,17 +146,25 @@ export async function ask(
       scope.emit?.(event);
     },
   };
-  for (const [at, model] of models.entries()) {
+  const left = [...models];
+  for (let [model] = left; model; [model] = left) {
     try {
       return await traced(model, req, inner);
     } catch (error) {
-      if (sent || scope.signal.aborted || at === models.length - 1) {
+      const over = sent || scope.signal.aborted;
+      const next = !over && error instanceof ContextError ? await again?.(model) : undefined;
+      if (over || (!next && left.length === 1)) {
         throw error;
       }
-      scope.log.warn(
-        { model: model.id, run: scope.id, err: error },
-        'Model failed, trying the next',
-      );
+      if (next) {
+        req = next;
+      } else {
+        left.shift();
+        scope.log.warn(
+          { model: model.id, run: scope.id, err: error },
+          'Model failed, trying the next',
+        );
+      }
     }
   }
   throw new Error('The agent has no model');

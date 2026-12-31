@@ -60,6 +60,7 @@ export type { Agents, Services, StartOptions, Workflows } from '#src/start';
 export type { Tools } from '#src/tool/tools';
 export {
   BusyError,
+  ContextError,
   DeclinedError,
   FailedError,
   GuardError,

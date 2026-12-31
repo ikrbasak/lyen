@@ -1,5 +1,6 @@
 import { prompt } from '#src/agent/prompt';
 import {
+  ContextError,
   DeclinedError,
   GuardError,
   LimitError,
@@ -80,6 +81,7 @@ export function hopeless(error: unknown): boolean {
   return (
     error instanceof ValidationError ||
     error instanceof LimitError ||
+    error instanceof ContextError ||
     error instanceof GuardError ||
     (error instanceof Error && 'isRetryable' in error && error.isRetryable === false)
   );

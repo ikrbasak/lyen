@@ -89,6 +89,27 @@ export class LimitError extends Error {
 }
 
 /**
+ * Thrown when a request is longer than the context of a model. The package that
+ * adapts a model throws it, so that an agent with `compact` can shorten the
+ * conversation and ask again. It reaches you when that was not enough.
+ *
+ * @example
+ * ```ts
+ * if (error instanceof ContextError) console.log(`Too long for ${error.model}`, error.cause);
+ * ```
+ */
+export class ContextError extends Error {
+  override readonly name = 'ContextError';
+  /** The id of the model. */
+  readonly model: string;
+
+  constructor(model: string, opts?: ErrorOptions) {
+    super(`The conversation is too long for the context of model "${model}"`, opts);
+    this.model = model;
+  }
+}
+
+/**
  * Thrown when a guard blocks a text. For the result of a tool, the model sees
  * the reason instead, and the run goes on.
  *

@@ -93,7 +93,7 @@ export type Outfit = {
  */
 export function outfit(def: Base): Outfit {
   const { id, tools = {}, skills = {}, search, extra, hosted = {} } = def;
-  const taken = def.compact ? [reread] : [];
+  const taken = def.compact === undefined ? [] : [reread];
   // Only sets that change need it, to embed each tool once.
   const seek = search === undefined ? undefined : finder(id, search, extra && new Map());
 

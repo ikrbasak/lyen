@@ -12,6 +12,12 @@ describe('compact types', () => {
     expectTypeOf<{ tokens: number }>().toExtend<Compact>();
   });
 
+  test('takes `true`', () => {
+    expectTypeOf(agent({ ...about, model, compact: true })).toHaveProperty('run');
+    // @ts-expect-error leave it out instead
+    expectTypeOf(agent({ ...about, model, compact: false })).toHaveProperty('run');
+  });
+
   test('fails without a limit, or with one that is not a number', () => {
     // @ts-expect-error tokens is missing
     expectTypeOf(agent({ ...about, model, compact: {} })).toHaveProperty('run');

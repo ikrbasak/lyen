@@ -70,8 +70,8 @@ export type AgentOptions<
    */
   readonly memory?: Memory;
   /**
-   * Keeps long runs and conversations small. Once the messages have about `tokens` tokens, old and
-   * long results are replaced by short notes in what the model gets, and never in what is saved. The
+   * Keeps long runs and conversations small. Once the messages have about `tokens` tokens, or a
+   * model says that they are too long, old and long results are replaced by short notes in what the model gets, and never in what is saved. The
    * model can read them again with a tool named `reread`; list it in `plan.tools` if you use that.
    * The last results, errors and loaded skills stay whole, and so do results of `hosted` tools.
    * Messages from `plan` are sent as they are.

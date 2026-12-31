@@ -105,7 +105,7 @@ export type Room = {
 export function shrink(messages: readonly Message[], room: Room): readonly Message[] {
   const { limit, keep } = room;
   // Most conversations are short, and get back what they gave.
-  if (total(messages) <= limit) {
+  if (limit === Infinity || total(messages) <= limit) {
     return messages;
   }
   const res = [...messages];

@@ -13,16 +13,19 @@ import { item } from '#src/run/item';
 import type { Scope } from '#src/run/scope';
 
 // One question to the model, and its answer added to the messages.
-async function think(job: Job, state: State): Promise<State> {
+async function think(job: Job, old: State): Promise<State> {
   const { scope } = job;
   scope.signal.throwIfAborted();
-  await within(job, state);
-  const plan = (await job.plan?.(state)) ?? {};
+  await within(job, old);
+  const plan = (await job.plan?.(old)) ?? {};
   const models = plan.model ? [plan.model] : job.models;
   // Guards must see a text before anyone else does, so it is not streamed.
   const held = job.guards.has('output') || (job.hosted.length > 0 && job.guards.has('result'));
   const own: Scope = held ? { ...scope, emit: undefined } : scope;
-  const step = await ask(models, request(job, state, plan), own);
+  // A plan that chooses the messages has to make them fit.
+  const fit = plan.messages ? undefined : job.press?.fit(old, (at) => request(job, at, plan));
+  const step = await ask(models, request(job, old, plan), own, fit?.again);
+  const state = fit?.state() ?? old;
   const content = held ? await job.guards.output(step.blocks) : step.blocks;
   if (held) {
     const { tell, close } = teller(scope, job.hosted);

@@ -121,6 +121,8 @@ export type State = {
   readonly made?: Made | undefined;
   /** What the judge of the goal has said. */
   readonly goal?: Tried;
+  /** How many tokens the messages may have, once a model has said that they are too long. */
+  readonly cap?: number;
   /** What was used before a limit was reached. Continuing the run gives it a new allowance. */
   readonly spent?: { readonly steps: number; readonly tokens: number; readonly cost?: number };
 } & Progress;

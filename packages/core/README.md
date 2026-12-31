@@ -267,6 +267,8 @@ Once the messages have about `tokens` tokens, `compact` replaces old, long resul
 - Tokens are estimated from the length of the text, about four letters for each. Instructions and the list of tools do not count, so leave room for them, and more for languages such as Chinese.
 - The judge of a `goal` reads the shortened messages too. If `plan` returns `messages`, those are sent as they are, and if it returns `tools`, add `reread` to keep that tool.
 
+A model can also say that it is full. An agent with `compact` then shortens the messages and asks again, up to three times, and keeps to the smaller size for the rest of the run. In that case only the last message with results is sure to stay whole. If that is not enough, the next model of the list is asked, and after the last one the run rejects with a `ContextError`. Set `compact: true` to shorten only then. That needs no number, but costs a rejected request each time, once for each run. A model of your own takes part if it throws a `ContextError` itself; `@lyen/ai-sdk` does that for all its providers.
+
 ## Work in the background
 
 ```ts

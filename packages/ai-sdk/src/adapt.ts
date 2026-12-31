@@ -3,7 +3,9 @@ import type {
   LanguageModelV4Source,
   LanguageModelV4StreamPart,
 } from '@ai-sdk/provider';
-import type { Model, ModelPart, Reason, Usage } from '@lyen/core';
+import { ContextError } from '@lyen/core';
+import type { Model, ModelPart, ModelRequest, Reason, Usage } from '@lyen/core';
+import { isfull } from '#src/full';
 import { vendor } from '#src/hosted';
 import { options } from '#src/request';
 
@@ -126,9 +128,25 @@ function convert(part: LanguageModelV4StreamPart, by: string): ModelPart | undef
   return write(part);
 }
 
+async function* parts(source: LanguageModelV4, req: ModelRequest): AsyncGenerator<ModelPart> {
+  const from = vendor(source);
+  const { stream } = await source.doStream(options(req, from));
+  for await (const part of stream) {
+    const res = convert(part, from.by);
+    if (res) {
+      yield res;
+    }
+    // These have the titles, which the sources that a search looked at can lack.
+    for (const cited of part.type === 'text-end' ? (part.citations ?? []) : []) {
+      yield sourceof(cited.source, true);
+    }
+  }
+}
+
 /**
  * Turns a model of any AI SDK provider or gateway into a Lyen model. Errors of
- * the provider are thrown as they are.
+ * the provider are thrown as they are, except that a request which is too long
+ * throws a `ContextError` with the error of the provider as its `cause`.
  *
  * @param source - The model, such as `openai("gpt-5")`.
  * @returns The model for an agent.
@@ -139,20 +157,14 @@ function convert(part: LanguageModelV4StreamPart, by: string): ModelPart | undef
  * ```
  */
 export function adapt(source: LanguageModelV4): Model {
-  const from = vendor(source);
+  const id = `${source.provider}/${source.modelId}`;
   const model: Model = {
-    id: `${source.provider}/${source.modelId}`,
+    id,
     async *stream(req) {
-      const { stream } = await source.doStream(options(req, from));
-      for await (const part of stream) {
-        const res = convert(part, from.by);
-        if (res) {
-          yield res;
-        }
-        // These have the titles, which the sources that a search looked at can lack.
-        for (const cited of part.type === 'text-end' ? (part.citations ?? []) : []) {
-          yield sourceof(cited.source, true);
-        }
+      try {
+        yield* parts(source, req);
+      } catch (error) {
+        throw isfull(error) ? new ContextError(id, { cause: error }) : error;
       }
     },
   };

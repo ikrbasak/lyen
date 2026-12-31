@@ -26,14 +26,28 @@ function isholder(value: unknown): value is Holder {
 }
 
 /**
- * Tries to get a lease, and renews it until it is released. Each holder writes
- * a key with the next number, and a store lets only one process add it, so a
- * lease that has run out can have only one new holder.
+ * Tries to get the sole right to work on something, among all processes that
+ * share a store, and renews it until it is released. Each holder writes a key
+ * with the next number, and a store lets only one process add it, so a lease
+ * that has run out can have only one new holder. Runs use it with their ids, so
+ * begin yours with a word of your own.
  *
  * @param store - Shared by all processes.
  * @param id - What to lease.
  * @param ttl - Milliseconds after which others may take over from a process that is gone.
  * @returns The lease, or when the one of another process runs out.
+ *
+ * @example
+ * ```ts
+ * const { lease } = await takeLease(store, "report/daily", 30_000);
+ * if (lease) {
+ *   try {
+ *     await report({ signal: lease.lost });
+ *   } finally {
+ *     await lease.release();
+ *   }
+ * }
+ * ```
  */
 export async function take(store: Store, id: string, ttl: number): Promise<Claim> {
   const prefix = `${cfg.root}${encodeURIComponent(id)}/`;

@@ -59,6 +59,8 @@ export type {
 export type { WorkSettings } from '#src/worker/hub';
 export type { Limit, Limits, Queued } from '#src/worker/limit';
 export type { CronInfo, Crons } from '#src/worker/plan';
+export { take as takeLease } from '#src/worker/lease';
+export type { Claim, Lease } from '#src/worker/lease';
 export type { Worker } from '#src/worker/worker';
 export type { Agents, Services, StartOptions, Workflows } from '#src/start';
 export type {

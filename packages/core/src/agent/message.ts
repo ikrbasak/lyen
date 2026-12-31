@@ -77,6 +77,13 @@ export type SourceBlock = {
 /** What a model can put in an assistant message. */
 export type Block = TextBlock | ReasoningBlock | CallBlock | HostedResult | SourceBlock | FileBlock;
 
+/** Who wrote a message in a conversation of several people. */
+export type Author = {
+  /** What the platform calls the person. A name can be chosen freely, an id cannot. */
+  readonly id: string;
+  readonly name?: string;
+};
+
 /** One message of a conversation, as plain data. */
 export type Message =
   | { readonly role: 'system'; readonly content: string }
@@ -90,6 +97,11 @@ export type Message =
       readonly from?: 'goal' | 'task' | 'guard';
       /** The id it was said with, if it came through `app.say`. Models do not get it. */
       readonly id?: string;
+      /**
+       * The person who wrote it, if there are several. The model gets such a message as JSON with
+       * `from` and `text`, so nobody can write a text that looks like one of someone else.
+       */
+      readonly author?: Author;
     }
   | { readonly role: 'assistant'; readonly content: readonly Block[] }
   | { readonly role: 'tool'; readonly content: readonly ResultBlock[] };
@@ -99,4 +111,25 @@ export function textof(message: Message): string {
     return message.content;
   }
   return message.content.map((block) => (block.type === 'text' ? block.text : '')).join('');
+}
+
+// A message as a model reads it. Its id is left out: it differs each time, so with it no provider or
+// cache would see the same request twice.
+export function plain(message: Message): Message {
+  if (message.role !== 'user' || (message.id === undefined && message.author === undefined)) {
+    return message;
+  }
+  const { id: _id, author: from, content, ...rest } = message;
+  if (!from) {
+    return { ...rest, content };
+  }
+  if (typeof content === 'string') {
+    return { ...rest, content: JSON.stringify({ from, text: content }) };
+  }
+  const signed = content.map((block) =>
+    block.type === 'text' ? { ...block, text: JSON.stringify({ from, text: block.text }) } : block,
+  );
+  const silent = content.every(({ type }) => type !== 'text');
+  const head = { type: 'text', text: JSON.stringify({ from }) } as const;
+  return { ...rest, content: silent ? [head, ...signed] : signed };
 }

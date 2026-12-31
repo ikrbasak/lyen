@@ -1,17 +1,9 @@
 import { hide, permit } from '#src/agent/hidden';
 import type { Job, Plan, State } from '#src/agent/job';
+import { plain } from '#src/agent/message';
 import type { Message } from '#src/agent/message';
 import type { ModelRequest } from '#src/agent/model';
 import { json } from '#src/tool/schema';
-
-// An id differs each time, so with it no provider or cache would see the same request twice.
-function plain(message: Message): Message {
-  if (message.role !== 'user' || message.id === undefined) {
-    return message;
-  }
-  const { id: _id, ...rest } = message;
-  return rest;
-}
 
 // What the model gets for the next step.
 export function request(job: Job, state: State, plan: Plan): ModelRequest {

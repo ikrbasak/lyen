@@ -10,6 +10,7 @@ export type { SearchOptions } from '#src/agent/search';
 export type { Skill, SkillOptions, Skills } from '#src/agent/skill';
 export type { Plan, Progress, Reply } from '#src/agent/job';
 export type {
+  Author,
   Block,
   CallBlock,
   FileBlock,

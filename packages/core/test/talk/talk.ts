@@ -6,6 +6,7 @@ import type {
   App,
   Events,
   Logger,
+  Memory,
   MockModel,
   Model,
   ModelPart,
@@ -73,6 +74,7 @@ type More = {
   readonly events?: Events;
   readonly log?: Logger;
   readonly approve?: boolean;
+  readonly memory?: Memory;
 };
 
 async function echo(input: string): Promise<string> {
@@ -89,7 +91,7 @@ export function boot(model: Model, more: More = {}): Process {
     description: 'Chats',
     instructions: '',
     model,
-    memory: createMemory({ store }),
+    memory: more.memory ?? createMemory({ store }),
     needs: ['person'],
     tools: { work, sure, aside, nap, photo, later },
     approve,

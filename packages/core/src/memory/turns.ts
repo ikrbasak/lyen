@@ -1,7 +1,7 @@
 import { pages } from '#src/service/pages';
 import type { Aged } from '#src/service/pages';
 import type { Message } from '#src/agent/message';
-import { textof } from '#src/agent/message';
+import { plain, textof } from '#src/agent/message';
 import { total } from '#src/agent/weight';
 import type { MemoryOptions } from '#src/memory/create';
 import { enc, iskept, markof, prefixof, runof, turns } from '#src/memory/keys';
@@ -32,7 +32,7 @@ export function talk(messages: readonly Message[]): string {
       (message) =>
         message.role === 'assistant' || (message.role === 'user' && message.from === undefined),
     )
-    .map((message) => ({ role: message.role, text: textof(message) }))
+    .map((message) => ({ role: message.role, text: textof(plain(message)) }))
     .filter(({ text }) => text !== '')
     .map(({ role, text }) => `${role}: ${text}`)
     .join('\n');

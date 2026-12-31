@@ -1,4 +1,4 @@
-import type { FileBlock, Message, TextBlock } from '#src/agent/message';
+import type { Author, FileBlock, Message, TextBlock } from '#src/agent/message';
 import type { prompt } from '#src/agent/prompt';
 import type { Event } from '#src/run/scope';
 import type { Tools } from '#src/tool/tools';
@@ -19,6 +19,11 @@ export type Talking = {
 export type Line = {
   /** A text, or parts such as pictures. */
   readonly prompt: string | readonly (TextBlock | FileBlock)[];
+  /**
+   * Who says it, if several people talk in the conversation. `user` is then what they share, such
+   * as their channel. The model reads the id and the name.
+   */
+  readonly author?: Author;
 } & Talking;
 
 /** What a message does if the agent is at work. */

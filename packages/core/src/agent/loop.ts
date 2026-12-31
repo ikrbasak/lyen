@@ -1,9 +1,9 @@
 import { callsof, runcalls } from '#src/agent/calls';
+import { hide, permit } from '#src/agent/hidden';
 import type { Job, Plan, Reply, State } from '#src/agent/job';
 import type { Message } from '#src/agent/message';
 import { textof } from '#src/agent/message';
 import type { ModelRequest } from '#src/agent/model';
-import { locked } from '#src/agent/skill';
 import { add, ask, nothing } from '#src/agent/step';
 import { LimitError, ValidationError } from '#src/run/error';
 import { item } from '#src/run/item';
@@ -20,7 +20,8 @@ function request(job: Job, state: State, plan: Plan): ModelRequest {
     .filter((content) => content !== '')
     .map((content): Message => ({ role: 'system', content }));
   const talk = [...job.history, ...job.messages, ...state.messages];
-  const hidden = locked(job.skills, talk);
+  const hidden = hide(job, talk);
+  permit(job, hidden, choice);
   const shown = job.specs.filter(({ name }) => !hidden.has(name));
   return {
     messages: messages ?? [...system, ...talk],

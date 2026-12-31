@@ -1,7 +1,8 @@
+import { hide } from '#src/agent/hidden';
+import type { Hidden } from '#src/agent/hidden';
 import type { Job, State } from '#src/agent/job';
 import type { CallBlock, Message, ResultBlock } from '#src/agent/message';
 import { prompt } from '#src/agent/prompt';
-import { locked } from '#src/agent/skill';
 import { SuspendedError } from '#src/run/error';
 import { many } from '#src/run/many';
 import { nest } from '#src/run/nest';
@@ -24,15 +25,14 @@ function show(tool: Unit, data: unknown): unknown {
 }
 
 async function runcall(
-  { job, hidden }: { job: Job; hidden: ReadonlyMap<string, string> },
+  { job, hidden }: { job: Job; hidden: Hidden },
   call: CallBlock,
   scope: Scope,
 ): Promise<ResultBlock> {
   const { id, name, input } = call;
   try {
-    const skill = hidden.get(name);
-    if (skill !== undefined) {
-      throw new Error(`Load the skill "${skill}" before you use "${name}"`);
+    if (hidden.has(name)) {
+      throw new Error(hidden.why(name));
     }
     const tool = find(job.tools, name);
     // A model must not choose whose memory another agent reads.
@@ -68,7 +68,7 @@ export async function runcalls(
   state: State,
   calls: readonly CallBlock[],
 ): Promise<Message> {
-  const hidden = locked(job.skills, [...job.history, ...job.messages, ...state.messages]);
+  const hidden = hide(job, [...job.history, ...job.messages, ...state.messages]);
   const saved = state.calls === undefined ? undefined : { state: state.calls };
   const results = await nest(
     job.scope,

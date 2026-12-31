@@ -51,6 +51,14 @@ Get a `model` from [`@lyen/ai-sdk`](https://www.npmjs.com/package/@lyen/ai-sdk),
 | `graph`    | Named nodes that run as soon as what they wait for is done, with conditions and fan-out                |
 | `start`    | Turns them into an app, and asks for exactly what they need                                            |
 
+### Agents with very many tools
+
+```ts
+const office = agent({ ...rest, tools, search: { always: ['clock'], top: 5 } });
+```
+
+With `search`, the model sees the tools in `always` and one named `toolbox`, which finds the others by what they do. What it found can be called from the next step on, also after a pause and in later turns. The search looks at the words in the key, name and description of a tool; pass an `embedder` to search by meaning. Skills show their own tools, so a search leaves those out. `plan.tools` can only narrow what is visible, so list `toolbox` there to keep the search.
+
 ## Control a run
 
 | Method                            | What it does                                                                       |

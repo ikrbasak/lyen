@@ -1,6 +1,7 @@
 import type { Plan, Progress, Reply } from '#src/agent/job';
 import type { Model, Settings } from '#src/agent/model';
 import type { prompt } from '#src/agent/prompt';
+import type { SearchOptions } from '#src/agent/search';
 import type { Dynamic, Setup } from '#src/agent/setup';
 import type { Skills } from '#src/agent/skill';
 import type { Guards } from '#src/guard/guard';
@@ -32,6 +33,13 @@ export type AgentOptions<
   readonly instructions: Dynamic<Pick<TDeps, TKey>, string>;
   /** What the model can call: tools, workflows and other agents. */
   readonly tools?: TTools;
+  /**
+   * For agents with very many tools: instead of all of them, the model sees those in `always` and a
+   * tool named `toolbox` that finds the others by what they do. What it found stays visible for the
+   * rest of the conversation. `plan.tools` can only narrow what is visible, so list `toolbox` there
+   * to keep the search.
+   */
+  readonly search?: true | SearchOptions<keyof NoInfer<TTools> & string>;
   /** Know-how with its own tools, which the model loads when it needs it. */
   readonly skills?: TSkills;
   /**

@@ -1,5 +1,6 @@
 import type { Message } from '#src/agent/message';
 import type { Choice, Model, Reason, Settings, ToolSpec, Usage } from '#src/agent/model';
+import type { Finder } from '#src/agent/search';
 import type { Skills } from '#src/agent/skill';
 import type { Fence } from '#src/guard/guard';
 import type { Turn } from '#src/memory/memory';
@@ -42,6 +43,7 @@ export type Job = {
   readonly messages: readonly Message[];
   readonly tools: Readonly<Record<string, Unit>>;
   readonly skills: Skills<Bag>;
+  readonly search: Finder | undefined;
   readonly specs: readonly ToolSpec[];
   readonly output: Schema | undefined;
   readonly settings: Settings;

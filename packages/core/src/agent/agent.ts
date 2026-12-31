@@ -4,6 +4,7 @@ import type { Agent, AgentOptions } from '#src/agent/options';
 import type { Model, ToolSpec } from '#src/agent/model';
 import { prompt } from '#src/agent/prompt';
 import type { Needs, Tools } from '#src/tool/tools';
+import { finder, toolbox } from '#src/agent/search';
 import { settle } from '#src/agent/setup';
 import { gather, lesson, load, loader } from '#src/agent/skill';
 import type { Skills, Taught } from '#src/agent/skill';
@@ -52,8 +53,10 @@ export function build(
 ): Agent<Bag, string, unknown> {
   const { model, instructions, skills = {}, needs = [], output, settings = {}, limit } = def;
   const { guards = [], memory, id, name, description, approve = false, retry, timeout, plan } = def;
-  const tools = gather(id, def.tools ?? {}, skills);
-  const parts = [...Object.values(tools), ...Object.values(skills)];
+  const own = gather(id, def.tools ?? {}, skills);
+  const search = def.search === undefined ? undefined : finder(id, own, skills, def.search);
+  const tools = search ? { ...own, [toolbox]: search.tool } : own;
+  const parts = [...Object.values(own), ...Object.values(skills)];
   const all = new Set([...needs, ...[...parts, ...guards].flatMap((part) => part.needs)]);
   const book = Object.keys(skills).length > 0 ? lesson(skills) : undefined;
   // Made once per agent, and only when it is used.
@@ -89,13 +92,15 @@ export function build(
         keep: memory && (async (turn): Promise<void> => memory.save(input, turn, scope)),
         tools: { ...mine, ...known.tools },
         skills,
+        search,
         specs: [...memo.specs, ...describe(known.tools)],
         output,
         settings,
         limit: { steps: limit?.steps ?? defaults.steps, tokens: limit?.tokens ?? Infinity },
         plan:
           plan &&
-          (async (at): Promise<Plan> => settle(async (own) => plan({ ...at, ...own }), needs, ctx)),
+          (async (at): Promise<Plan> =>
+            settle(async (more) => plan({ ...at, ...more }), needs, ctx)),
         deps,
         guards: fence(guards, deps, scope),
         scope,

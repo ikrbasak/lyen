@@ -15,6 +15,21 @@ function list(value: unknown): readonly unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
+const cfg = { long: 1000 } as const;
+
+// Providers put encrypted pages and whole images into what their tools return.
+function brief(value: unknown): unknown {
+  if (typeof value === 'string') {
+    return value.length > cfg.long && !/\s/u.test(value) ? `[${value.length} characters]` : value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item: unknown) => brief(item));
+  }
+  return isdata(value)
+    ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, brief(item)]))
+    : value;
+}
+
 // A block in the form of OpenTelemetry. Files are only named, because they are large.
 function part(block: unknown): Data {
   if (!isdata(block)) {
@@ -30,8 +45,15 @@ function part(block: unknown): Data {
   if (type === 'call') {
     return { type: 'tool_call', id, name, arguments: block.input };
   }
+  if (type === 'source') {
+    return { type, id, title: block.title, uri: block.url, mime_type: block.media, name };
+  }
   return type === 'result'
-    ? { type: 'tool_call_response', id, response: block.data }
+    ? {
+        type: 'tool_call_response',
+        id,
+        response: block.by === undefined ? block.data : brief(block.data),
+      }
     : { type: String(type) };
 }
 

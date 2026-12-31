@@ -1,5 +1,5 @@
 import { createKit, mockModel } from '@lyen/core';
-import type { Logger, Tracer } from '@lyen/core';
+import type { HostedTool, Logger, Model, ModelPart, Tracer } from '@lyen/core';
 import {
   InMemorySpanExporter,
   SimpleSpanProcessor,
@@ -192,5 +192,48 @@ describe('content in traces', () => {
       'user.id': 'ada',
     });
     expect(ask?.attributes['gen_ai.input.messages']).toBeUndefined();
+  });
+
+  test('has what a tool of the provider found and its sources, but no files or encoded data', async () => {
+    const { trace, spans } = record({ content: true });
+    const blob = 'x'.repeat(5000);
+    const web: HostedTool = { kind: 'acme.search', args: {}, providers: ['acme'] };
+    const own = { id: 's1', name: 'web', by: 'acme' } as const;
+    const data = [{ title: 'A page', secret: blob }];
+    const parts: readonly ModelPart[] = [
+      { type: 'call', ...own, input: { query: 'May' } },
+      { type: 'result', ...own, data, failed: false, meta: { blob } },
+      { type: 'source', id: '1', title: 'A', url: 'https://a.test', meta: { blob } },
+      { type: 'file', data: blob, media: 'image/png' },
+      { type: 'finish', reason: 'stop', usage: { input: 1, output: 1, cached: 0 } },
+    ];
+    const model: Model = {
+      id: 'acme',
+      async *stream(): AsyncGenerator<ModelPart> {
+        yield* parts;
+      },
+    };
+    const about = { id: 'chat', name: 'Chat', description: 'Chats', instructions: '' };
+    const chat = agent({ ...about, model, hosted: { web } });
+    await start({ agents: { chat }, trace, log }).run('chat', 'Hi');
+    const [answer] = spans();
+
+    expect(answer?.attributes['lyen.hosted']).toBe(1);
+    expect(parsed(answer?.attributes['gen_ai.output.messages'])).toStrictEqual([
+      {
+        role: 'assistant',
+        finish_reason: 'stop',
+        parts: [
+          { type: 'tool_call', id: 's1', name: 'web', arguments: { query: 'May' } },
+          {
+            type: 'tool_call_response',
+            id: 's1',
+            response: [{ title: 'A page', secret: '[5000 characters]' }],
+          },
+          { type: 'source', id: '1', title: 'A', uri: 'https://a.test' },
+          { type: 'file', mime_type: 'image/png' },
+        ],
+      },
+    ]);
   });
 });

@@ -75,6 +75,7 @@ Some providers search the web or run code themselves while the model answers. Ly
 - Calls and results stay in the messages, and go back only to the provider that ran them. A model of another provider, for example a fallback, neither sees these tools nor what they found, only the text.
 - A guard on results sees what they found, but the model has already read it. So a guard that blocks it ends the run, and what a guard changed does not go back to the provider. Some providers encrypt what they found, and then a guard sees little more than titles and addresses. A guard on the output sees the titles and addresses of sources, and a source that it would change is left out. No guard sees files.
 - Files and results are kept whole: in the messages, in saved progress, in the result of a queued run, where a file is both in `files` and in `messages`, and in memory until the conversation is deleted. An image can be several megabytes, so choose a store that can hold it. A summary by `compact` has no files.
+- `priced` counts tokens only, not what a provider charges for each search.
 - What an agent finds stays with it. An agent that calls it gets only its answer.
 
 ## Control a run

@@ -1,5 +1,5 @@
 import { StoppedError, SuspendedError } from '@lyen/core';
-import type { Event, Stream } from '@lyen/core';
+import type { Event, FileBlock, SourceBlock, Stream } from '@lyen/core';
 
 /** One piece of a stream that `useChat` reads. */
 export type Chunk =
@@ -12,16 +12,38 @@ export type Chunk =
       readonly toolCallId: string;
       readonly toolName: string;
       readonly input: unknown;
+      readonly providerExecuted?: true;
     }
   | {
       readonly type: 'tool-output-available';
       readonly toolCallId: string;
       readonly output: unknown;
+      readonly providerExecuted?: true;
     }
   | {
       readonly type: 'tool-output-error';
       readonly toolCallId: string;
       readonly errorText: string;
+      readonly providerExecuted?: true;
+    }
+  | {
+      readonly type: 'source-url';
+      readonly sourceId: string;
+      readonly url: string;
+      readonly title?: string;
+    }
+  | {
+      readonly type: 'source-document';
+      readonly sourceId: string;
+      readonly mediaType: string;
+      readonly title: string;
+      readonly filename?: string;
+    }
+  | {
+      readonly type: 'file';
+      readonly url: string;
+      readonly mediaType: string;
+      readonly filename?: string;
     }
   | {
       readonly type: 'data-progress';
@@ -92,19 +114,39 @@ function toolchunk(event: Event, { tools, error }: Settings): readonly Chunk[] {
   if (!tools || path.length !== depth.tool) {
     return [];
   }
+  const own = 'by' in event && event.by !== undefined && ({ providerExecuted: true } as const);
   if (event.type === 'start') {
     const { call: toolCallId, input } = event;
     const [, toolName = ''] = path;
-    return [{ type: 'tool-input-available', toolCallId, toolName, input }];
+    return [{ type: 'tool-input-available', toolCallId, toolName, input, ...own }];
   }
   if (event.type === 'end') {
     // `useChat` takes a tool without an output for one that still works.
     const { call: toolCallId, data: output = 'Done' } = event;
-    return [{ type: 'tool-output-available', toolCallId, output }];
+    return [{ type: 'tool-output-available', toolCallId, output, ...own }];
   }
   return event.type === 'fail'
-    ? [{ type: 'tool-output-error', toolCallId: event.call, errorText: error(event.error) }]
+    ? [{ type: 'tool-output-error', toolCallId: event.call, errorText: error(event.error), ...own }]
     : [];
+}
+
+function sourcechunk({ id: sourceId, url, title, media, name }: SourceBlock): Chunk {
+  if (url !== undefined) {
+    return { type: 'source-url', sourceId, url, ...(title !== undefined && { title }) };
+  }
+  return {
+    type: 'source-document',
+    sourceId,
+    mediaType: media ?? 'application/octet-stream',
+    title: title ?? name ?? sourceId,
+    ...(name !== undefined && { filename: name }),
+  };
+}
+
+function filechunk({ data, media: mediaType, name }: FileBlock): Chunk {
+  // Base64 has no colon, and an address always has one.
+  const url = data.includes(':') ? data : `data:${mediaType};base64,${data}`;
+  return { type: 'file', url, mediaType, ...(name !== undefined && { filename: name }) };
 }
 
 // How the run ended, or why it waits.
@@ -128,6 +170,10 @@ async function* convert(stream: Source, opts: ChatOptions): AsyncGenerator<Chunk
       yield { type: 'data-progress', data: { path, data: event.data }, transient: true };
     } else if (type === 'text' || type === 'reasoning') {
       yield* path.length === depth.run ? add(event) : [];
+    } else if (type === 'source') {
+      yield* path.length === depth.run ? [sourcechunk(event.source)] : [];
+    } else if (type === 'file') {
+      yield* path.length === depth.run ? [...end(), filechunk(event.file)] : [];
     } else {
       const more = toolchunk(event, { tools, error });
       // A tool that ran in the background can end in the middle of a text.
@@ -146,7 +192,8 @@ async function* convert(stream: Source, opts: ChatOptions): AsyncGenerator<Chunk
  * Turns a run into the pieces that `useChat` of the AI SDK reads. Use it to
  * send them your own way, and {@link respond} otherwise.
  *
- * Shows the text and thoughts of the agent and the tools it calls, but not what
+ * Shows the text, thoughts, sources and files of the agent and the tools it
+ * calls, with those that the provider of the model runs, but not what
  * nested agents say. What a tool passes to `emit` arrives in `onData` as
  * `data-progress`. A run that pauses ends with a `data-question` part, which
  * has the id of the run and the question.

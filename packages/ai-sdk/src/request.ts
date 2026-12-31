@@ -3,11 +3,15 @@ import type {
   JSONSchema7,
   LanguageModelV4CallOptions,
   LanguageModelV4FilePart,
+  LanguageModelV4FunctionTool,
   LanguageModelV4Message,
+  LanguageModelV4ProviderTool,
   LanguageModelV4ToolResultPart,
   SharedV4ProviderOptions,
 } from '@ai-sdk/provider';
-import type { FileBlock, Message, ModelRequest, ResultBlock } from '@lyen/core';
+import type { Block, FileBlock, Message, ModelRequest, ResultBlock } from '@lyen/core';
+import { readable } from '#src/hosted';
+import type { Vendor } from '#src/hosted';
 
 type Json = Readonly<Record<string, unknown>>;
 
@@ -24,12 +28,16 @@ function extra(meta: unknown): { providerOptions?: SharedV4ProviderOptions } {
   return isextra(meta) ? { providerOptions: meta } : {};
 }
 
-function file({ data, media, name }: FileBlock): LanguageModelV4FilePart {
+// Base64 has no colon.
+const address = /^[a-z][a-z\d+.-]*:/iu;
+
+function file({ data, media, name, meta }: FileBlock): LanguageModelV4FilePart {
   return {
     type: 'file',
     mediaType: media,
-    data: /^https?:/iu.test(data) ? { type: 'url', url: new URL(data) } : { type: 'data', data },
+    data: address.test(data) ? { type: 'url', url: new URL(data) } : { type: 'data', data },
     ...(name !== undefined && { filename: name }),
+    ...extra(meta),
   };
 }
 
@@ -60,18 +68,40 @@ function user({ content }: Turn<'user'>): Written<'user'> {
   };
 }
 
-function assistant({ content }: Turn<'assistant'>): Written<'assistant'> {
-  return {
-    role: 'assistant',
-    content: content.map((block) => {
-      const more = extra(block.meta);
-      if (block.type === 'call') {
-        const { id: toolCallId, name: toolName, input } = block;
-        return { type: 'tool-call', toolCallId, toolName, input, ...more };
-      }
-      return { type: block.type, text: block.text, ...more };
-    }),
-  };
+type Piece = Written<'assistant'>['content'][number];
+
+function piece(block: Block, kept: ReadonlySet<Block>): Piece | undefined {
+  if (block.type === 'source') {
+    return undefined;
+  }
+  if (block.type === 'file') {
+    return file(block);
+  }
+  const more = extra(block.meta);
+  if (block.type === 'text' || block.type === 'reasoning') {
+    return { type: block.type, text: block.text, ...more };
+  }
+  if (block.by !== undefined && !kept.has(block)) {
+    return undefined;
+  }
+  const { id: toolCallId, name: toolName } = block;
+  if (block.type === 'call') {
+    const own = block.by !== undefined && { providerExecuted: true };
+    return { type: 'tool-call', toolCallId, toolName, input: block.input, ...own, ...more };
+  }
+  const res = output(block);
+  // The AI SDK sends errors of these tools as JSON, and providers read only that.
+  const told = res.type === 'error-text' ? ({ ...res, type: 'error-json' } as const) : res;
+  return { type: 'tool-result', toolCallId, toolName, output: told, ...more };
+}
+
+function assistant(
+  { content }: Turn<'assistant'>,
+  kept: ReadonlySet<Block>,
+): readonly Written<'assistant'>[] {
+  const pieces = content.flatMap((block) => piece(block, kept) ?? []);
+  // Providers refuse an empty message.
+  return pieces.length > 0 ? [{ role: 'assistant', content: pieces }] : [];
 }
 
 function results({ content }: Turn<'tool'>): Written<'tool'> {
@@ -86,14 +116,14 @@ function results({ content }: Turn<'tool'>): Written<'tool'> {
   };
 }
 
-function message(from: Message): LanguageModelV4Message {
+function message(from: Message, kept: ReadonlySet<Block>): readonly LanguageModelV4Message[] {
   if (from.role === 'system') {
-    return { role: 'system', content: from.content };
+    return [{ role: 'system', content: from.content }];
   }
   if (from.role === 'user') {
-    return user(from);
+    return [user(from)];
   }
-  return from.role === 'assistant' ? assistant(from) : results(from);
+  return from.role === 'assistant' ? assistant(from, kept) : [results(from)];
 }
 
 function schema(value: Json): JSONSchema7 {
@@ -102,36 +132,50 @@ function schema(value: Json): JSONSchema7 {
 
 type Tools = Pick<LanguageModelV4CallOptions, 'tools' | 'toolChoice'>;
 
-function toolbox({ tools, choice }: ModelRequest): Tools {
+function isid(kind: string): kind is LanguageModelV4ProviderTool['id'] {
+  return kind.includes('.');
+}
+
+function toolbox({ tools, hosted = [], choice }: ModelRequest, { runs }: Vendor): Tools {
+  const own = tools.map(({ name, description, input }): LanguageModelV4FunctionTool => {
+    const inputSchema = schema(input);
+    return { type: 'function', name, description, inputSchema };
+  });
+  // Some providers drop all other tools if they get one of someone else.
+  const theirs = hosted.flatMap((tool): readonly LanguageModelV4ProviderTool[] => {
+    const { kind: id, name, args } = tool;
+    return isid(id) && runs(tool) ? [{ type: 'provider', id, name, args }] : [];
+  });
+  const all = [...own, ...theirs];
   // Some providers refuse an empty list, or a choice without tools.
-  if (tools.length === 0) {
+  if (all.length === 0) {
     return {};
   }
-  return {
-    tools: tools.map(({ name, description, input }) => ({
-      type: 'function',
-      name,
-      description,
-      inputSchema: schema(input),
-    })),
-    toolChoice:
-      typeof choice === 'string' ? { type: choice } : { type: 'tool', toolName: choice.tool },
-  };
+  if (typeof choice === 'string') {
+    return { tools: all, toolChoice: { type: choice } };
+  }
+  const { tool: toolName } = choice;
+  // This model works without a tool that only another provider has.
+  const missing =
+    hosted.some(({ name }) => name === toolName) && theirs.every(({ name }) => name !== toolName);
+  return { tools: all, toolChoice: missing ? { type: 'auto' } : { type: 'tool', toolName } };
 }
 
 /**
  * Writes a request the way an AI SDK model takes it.
  *
  * @param req - The request of an agent.
+ * @param from - Who gets it.
  * @returns The options of the call.
  */
-export function options(req: ModelRequest): LanguageModelV4CallOptions {
+export function options(req: ModelRequest, from: Vendor): LanguageModelV4CallOptions {
   const { settings, format, signal } = req;
   const { temperature, tokens, stop, seed, reasoning } = settings;
+  const kept = readable(req.messages, from.by);
   return {
-    prompt: req.messages.map((item) => message(item)),
+    prompt: req.messages.flatMap((item) => message(item, kept)),
     abortSignal: signal,
-    ...toolbox(req),
+    ...toolbox(req, from),
     ...(format && { responseFormat: { type: 'json', schema: schema(format) } }),
     ...(temperature !== undefined && { temperature }),
     ...(tokens !== undefined && { maxOutputTokens: tokens }),

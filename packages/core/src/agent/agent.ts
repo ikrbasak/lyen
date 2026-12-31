@@ -5,6 +5,7 @@ import type { Agent, AgentOptions } from '#src/agent/options';
 import type { Model, ToolSpec } from '#src/agent/model';
 import { prompt } from '#src/agent/prompt';
 import type { Needs, Tools } from '#src/tool/tools';
+import { host } from '#src/agent/hosted';
 import { finder, toolbox } from '#src/agent/search';
 import { settle } from '#src/agent/setup';
 import { gather, lesson, load, loader } from '#src/agent/skill';
@@ -57,9 +58,10 @@ export function build(
   const own = gather(id, def.tools ?? {}, skills);
   const search = def.search === undefined ? undefined : finder(id, own, skills, def.search);
   const tools = search ? { ...own, [toolbox]: search.tool } : own;
+  const book = Object.keys(skills).length > 0 ? lesson(skills) : undefined;
+  const hosted = host(id, def.hosted ?? {}, [...Object.keys(tools), ...(book ? [loader] : [])]);
   const parts = [...Object.values(own), ...Object.values(skills)];
   const all = new Set([...needs, ...[...parts, ...guards].flatMap((part) => part.needs)]);
-  const book = Object.keys(skills).length > 0 ? lesson(skills) : undefined;
   // Made once per agent, and only when it is used.
   const memo: { specs?: readonly ToolSpec[] } = {};
   const agent: Agent<Bag, string, unknown> = {
@@ -99,6 +101,7 @@ export function build(
         skills,
         search,
         specs: [...memo.specs, ...describe(known.tools)],
+        hosted,
         output,
         goal,
         settings,

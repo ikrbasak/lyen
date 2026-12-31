@@ -126,7 +126,18 @@ function brief({ role, content }: Message): unknown {
     if (block.type === 'file') {
       return [{ type: 'file', media: block.media, name: block.name }];
     }
-    return [block.type === 'text' ? { type: 'text', text: block.text } : block];
+    if (block.type === 'source') {
+      return [{ type: 'source', title: block.title, url: block.url }];
+    }
+    if (block.type === 'result') {
+      const { type, id, name, data, failed } = block;
+      return [{ type, id, name, data, failed }];
+    }
+    if (block.type === 'call') {
+      const { type, id, name, input } = block;
+      return [{ type, id, name, input }];
+    }
+    return [{ type: 'text', text: block.text }];
   });
   return { role, content: parts };
 }

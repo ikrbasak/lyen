@@ -1,5 +1,10 @@
-import type { LanguageModelV4, LanguageModelV4StreamPart } from '@ai-sdk/provider';
+import type {
+  LanguageModelV4,
+  LanguageModelV4Source,
+  LanguageModelV4StreamPart,
+} from '@ai-sdk/provider';
 import type { Model, ModelPart, Reason, Usage } from '@lyen/core';
+import { vendor } from '#src/hosted';
 import { options } from '#src/request';
 
 const reasons: Readonly<Record<string, Reason>> = {
@@ -36,31 +41,80 @@ function piece(type: 'text' | 'reasoning', id: string, text: string, meta: unkno
   return { type, text, block: id, ...(meta !== undefined && { meta }) };
 }
 
-function call(part: Part<'tool-call'>): ModelPart | undefined {
+function call(part: Part<'tool-call'>, by: string): ModelPart {
   const { toolCallId: id, toolName: name, input, providerMetadata: meta } = part;
-  // The provider has already run its own tools.
-  if (part.providerExecuted === true) {
-    return undefined;
-  }
-  return { type: 'call', id, name, input: decode(input), ...(meta && { meta }) };
+  const own = part.providerExecuted === true && { by };
+  return { type: 'call', id, name, input: decode(input), ...own, ...(meta && { meta }) };
 }
 
-function convert(part: LanguageModelV4StreamPart): ModelPart | undefined {
+function result(part: Part<'tool-result'>, by: string): ModelPart | undefined {
+  const { toolCallId: id, toolName: name, result: data, providerMetadata: meta } = part;
+  // The final one follows.
+  if (part.preliminary === true) {
+    return undefined;
+  }
+  const failed = part.isError === true;
+  return { type: 'result', id, name, data, failed, by, ...(meta && { meta }) };
+}
+
+function sourceof(from: LanguageModelV4Source, cited = false): ModelPart {
+  const { id, title, providerMetadata: meta } = from;
+  const about =
+    from.sourceType === 'url'
+      ? { url: from.url }
+      : { media: from.mediaType, ...(from.filename !== undefined && { name: from.filename }) };
+  return {
+    type: 'source',
+    id,
+    ...(title !== undefined && { title }),
+    ...about,
+    ...(cited && { cited: true as const }),
+    ...(meta && { meta }),
+  };
+}
+
+function file({ mediaType: media, data: from, providerMetadata: meta }: Part<'file'>): ModelPart {
+  const more = { media, ...(meta && { meta }) };
+  if (from.type === 'url') {
+    return { type: 'file', data: from.originalUrl ?? from.url.href, ...more };
+  }
+  const { data } = from;
+  return { type: 'file', data: typeof data === 'string' ? data : data.toBase64(), ...more };
+}
+
+// What a model writes. A start or an end only matters if it has data that the
+// provider needs back.
+function write(part: LanguageModelV4StreamPart): ModelPart | undefined {
   if (part.type === 'text-delta') {
     return piece('text', part.id, part.delta, part.providerMetadata);
   }
   if (part.type === 'reasoning-delta') {
     return piece('reasoning', part.id, part.delta, part.providerMetadata);
   }
-  // A start or an end only matters if it has data that the provider needs back.
   if (part.type === 'text-start' || part.type === 'text-end') {
     return part.providerMetadata && piece('text', part.id, '', part.providerMetadata);
   }
   if (part.type === 'reasoning-start' || part.type === 'reasoning-end') {
     return part.providerMetadata && piece('reasoning', part.id, '', part.providerMetadata);
   }
+  return undefined;
+}
+
+function convert(part: LanguageModelV4StreamPart, by: string): ModelPart | undefined {
   if (part.type === 'tool-call') {
-    return call(part);
+    return call(part, by);
+  }
+  if (part.type === 'tool-result') {
+    return result(part, by);
+  }
+  if (part.type === 'source') {
+    return sourceof(part);
+  }
+  if (part.type === 'file') {
+    return file(part);
+  }
+  if (part.type === 'tool-approval-request') {
+    throw new Error('A tool of the provider asks for approval. Turn that off in its settings');
   }
   if (part.type === 'finish') {
     const reason = reasons[part.finishReason.unified] ?? 'other';
@@ -69,7 +123,7 @@ function convert(part: LanguageModelV4StreamPart): ModelPart | undefined {
   if (part.type === 'error') {
     throw part.error;
   }
-  return undefined;
+  return write(part);
 }
 
 /**
@@ -85,14 +139,19 @@ function convert(part: LanguageModelV4StreamPart): ModelPart | undefined {
  * ```
  */
 export function adapt(source: LanguageModelV4): Model {
+  const from = vendor(source);
   const model: Model = {
     id: `${source.provider}/${source.modelId}`,
     async *stream(req) {
-      const { stream } = await source.doStream(options(req));
+      const { stream } = await source.doStream(options(req, from));
       for await (const part of stream) {
-        const res = convert(part);
+        const res = convert(part, from.by);
         if (res) {
           yield res;
+        }
+        // These have the titles, which the sources that a search looked at can lack.
+        for (const cited of part.type === 'text-end' ? (part.citations ?? []) : []) {
+          yield sourceof(cited.source, true);
         }
       }
     },

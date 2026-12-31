@@ -1,6 +1,8 @@
 export { adapt } from '#src/adapt';
 export { embedder } from '#src/embedder';
 export type { EmbedderOptions } from '#src/embedder';
+export { hosted } from '#src/hosted';
+export type { HostedOptions, ProviderTool } from '#src/hosted';
 export { router } from '#src/router';
 export type { Name, Provider } from '#src/router';
 export { chunks, respond } from '#src/chunks';

@@ -1,6 +1,14 @@
 import type { Reached, Referee, Tried } from '#src/agent/goal';
-import type { CallBlock, Message, ResultBlock } from '#src/agent/message';
-import type { Choice, Model, Reason, Settings, ToolSpec, Usage } from '#src/agent/model';
+import type { CallBlock, FileBlock, Message, ResultBlock, SourceBlock } from '#src/agent/message';
+import type {
+  Choice,
+  HostedSpec,
+  Model,
+  Reason,
+  Settings,
+  ToolSpec,
+  Usage,
+} from '#src/agent/model';
 import type { Finder } from '#src/agent/search';
 import type { Skills } from '#src/agent/skill';
 import type { Fence } from '#src/guard/guard';
@@ -16,6 +24,10 @@ export type Reply<TData> = {
   readonly text: string;
   /** The messages this run added. */
   readonly messages: readonly Message[];
+  /** The pages and documents that the model used, each once. They are in `messages` too. */
+  readonly sources: readonly SourceBlock[];
+  /** The files that the model made. They are in `messages` too. */
+  readonly files: readonly FileBlock[];
   readonly usage: Usage;
   /** How many times the model was asked. */
   readonly steps: number;
@@ -28,7 +40,7 @@ export type Reply<TData> = {
 export type Plan = {
   readonly messages?: readonly Message[];
   readonly model?: Model;
-  /** The keys of the tools to offer. */
+  /** The keys of the tools to offer, also of those in `hosted`. */
   readonly tools?: readonly string[];
   readonly choice?: Choice;
   readonly settings?: Settings;
@@ -48,6 +60,8 @@ export type Job = {
   readonly skills: Skills<Bag>;
   readonly search: Finder | undefined;
   readonly specs: readonly ToolSpec[];
+  /** The tools that the provider of the model runs. */
+  readonly hosted: readonly HostedSpec[];
   readonly output: Schema | undefined;
   readonly goal: Referee | undefined;
   readonly settings: Settings;

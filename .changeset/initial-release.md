@@ -10,6 +10,7 @@ First release: tools, agents and workflows that declare the clients they need, a
 - **Goals.** Give an agent a `goal`, and a model or a function of yours judges each answer. The agent goes on with what is missing, and the result says whether the goal was reached.
 - **Skills.** Instructions with their own tools, which an agent loads only when it needs them. Until then the model sees one line per skill, so prompts stay small.
 - **Tool search.** With `search`, an agent with very many tools shows the model only a few and lets it find the others by what they do, by words or by meaning.
+- **Tools of the provider.** With `hosted`, an agent uses what the provider of its model runs, such as a web search. The reply has the `sources` and the `files` that the model made.
 - **Guards.** Rules that block or change what people send, what an agent writes and what its tools return. Built in: personal data, prompt injection, moderation, length, hidden characters, and any rule a model can judge.
 - **Memory.** Conversations, notes about a user, recall by meaning, and summaries of long conversations, on top of any store and any vectors. `memory.threads` lists, names and branches conversations.
 - **Keywords.** `Keywords` finds texts by their words, in any language and next to `Vectors`, with an in-memory `createKeywords`.

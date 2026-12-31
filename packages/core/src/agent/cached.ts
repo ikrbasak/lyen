@@ -1,5 +1,6 @@
 import type { Block, Message } from '#src/agent/message';
 import type { Model, ModelPart, ModelRequest, Reason } from '#src/agent/model';
+import { unanswered } from '#src/agent/hosted';
 import { hash } from '#src/agent/stable';
 import { collect, nothing } from '#src/agent/step';
 import type { Cache } from '#src/service/cache';
@@ -26,23 +27,23 @@ type Kept = { readonly reason: Reason; readonly blocks: readonly Block[] };
 // These end a complete answer. Any other could be better the next time.
 const complete = new Set<unknown>(['stop', 'calls'] satisfies Reason[]);
 
+// The texts that a block of each type must have.
+const fields: Readonly<Record<Block['type'], readonly string[]>> = {
+  text: ['text'],
+  reasoning: ['text'],
+  call: ['id', 'name'],
+  result: ['id', 'name', 'by'],
+  source: ['id'],
+  file: ['data', 'media'],
+};
+
 function isblock(value: unknown): value is Block {
   if (typeof value !== 'object' || value === null || !('type' in value)) {
     return false;
   }
-  if (value.type === 'call') {
-    return (
-      'id' in value &&
-      typeof value.id === 'string' &&
-      'name' in value &&
-      typeof value.name === 'string'
-    );
-  }
-  return (
-    (value.type === 'text' || value.type === 'reasoning') &&
-    'text' in value &&
-    typeof value.text === 'string'
-  );
+  const all = new Map<unknown, unknown>(Object.entries(value));
+  const [, keys] = Object.entries(fields).find(([type]) => type === value.type) ?? [];
+  return keys?.every((key) => typeof all.get(key) === 'string') ?? false;
 }
 
 // Another version of Lyen, or another program, may have written the value.
@@ -73,7 +74,9 @@ function clashes(blocks: readonly Block[], messages: readonly Message[]): boolea
 
 function* replay({ blocks, reason }: Kept): Generator<ModelPart> {
   for (const [at, block] of blocks.entries()) {
-    yield block.type === 'call' ? block : { ...block, block: String(at) };
+    yield block.type === 'text' || block.type === 'reasoning'
+      ? { ...block, block: String(at) }
+      : block;
   }
   yield { type: 'finish', reason, usage: nothing };
 }
@@ -89,7 +92,8 @@ async function keyof(id: string, group: string | undefined, req: ModelRequest): 
  * itself, so it fits wherever one does, such as in a list or in `plan`.
  *
  * Only complete answers are kept, never failed, stopped, filtered or cut off
- * ones. A kept answer is streamed block by block. Its usage is zero, because
+ * ones, or ones with a tool of the provider that is not done. What such a tool
+ * found is kept too, so set `ttl` to how old a web search may be. A kept answer is streamed block by block. Its usage is zero, because
  * nothing was spent, so it does not count for `limit.tokens`; `limit.steps`
  * still counts it. If the cache fails, the model is asked and the run goes on.
  * Pass `log` to hear about that.
@@ -141,7 +145,8 @@ export function cached(model: Model, opts: CachedOptions): Model {
         }
         yield part;
       }
-      if (key !== undefined && complete.has(reason) && !req.signal.aborted) {
+      const whole = complete.has(reason) && unanswered(blocks).length === 0;
+      if (key !== undefined && whole && !req.signal.aborted) {
         await soft(async () => cache.set(key, { reason, blocks } satisfies Kept, ttl));
       }
     },

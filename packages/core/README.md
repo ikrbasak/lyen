@@ -59,6 +59,24 @@ const office = agent({ ...rest, tools, search: { always: ['clock'], top: 5 } });
 
 With `search`, the model sees the tools in `always` and one named `toolbox`, which finds the others by what they do. What it found can be called from the next step on, also after a pause and in later turns. The search looks at the words in the key, name and description of a tool; pass an `embedder` to search by meaning. Skills show their own tools, so a search leaves those out. `plan.tools` can only narrow what is visible, so list `toolbox` there to keep the search.
 
+### Tools that the provider runs
+
+```ts
+import { hosted } from '@lyen/ai-sdk';
+
+const news = agent({ ...rest, model, hosted: { web: hosted(openai.tools.webSearch()) } });
+const { text, sources, files } = await app.run('news', 'What is new in Node?');
+```
+
+Some providers search the web or run code themselves while the model answers. Lyen only passes such tools on, so they are not in `tools`: they have no `needs`, nobody approves them, and an app or a workflow cannot call them. The name is what the model sees, and `plan.tools` can leave them out.
+
+- `sources` has each page or document once. `cited` marks those that the text refers to. `files` has what the model made, such as images.
+- In a stream they are events: `source`, `file`, and `start`, `end` or `fail` with the provider in `by`.
+- Calls and results stay in the messages, and go back only to the provider that ran them. A model of another provider, for example a fallback, neither sees these tools nor what they found, only the text.
+- A guard on results sees what they found, but the model has already read it. So a guard that blocks it ends the run, and what a guard changed does not go back to the provider. Some providers encrypt what they found, and then a guard sees little more than titles and addresses. A guard on the output sees the titles and addresses of sources, and a source that it would change is left out. No guard sees files.
+- Files and results are kept whole: in the messages, in saved progress, in the result of a queued run, where a file is both in `files` and in `messages`, and in memory until the conversation is deleted. An image can be several megabytes, so choose a store that can hold it. A summary by `compact` has no files.
+- What an agent finds stays with it. An agent that calls it gets only its answer.
+
 ## Control a run
 
 | Method                            | What it does                                                                       |

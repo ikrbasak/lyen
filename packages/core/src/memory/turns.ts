@@ -72,8 +72,19 @@ export function talk(messages: readonly Message[]): string {
     .join('\n');
 }
 
+// A file costs a model far less than its length, and summing up would lose it.
+function brief(message: Message): unknown {
+  const { content } = message;
+  return typeof content === 'string'
+    ? message
+    : {
+        ...message,
+        content: content.map((block) => (block.type === 'file' ? block.media : block)),
+      };
+}
+
 function size(messages: readonly Message[]): number {
-  return JSON.stringify(messages).length / letters.token;
+  return JSON.stringify(messages.map((message) => brief(message))).length / letters.token;
 }
 
 const orders = [

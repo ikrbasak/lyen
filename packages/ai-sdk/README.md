@@ -38,6 +38,36 @@ import { adapt } from '@lyen/ai-sdk';
 const model = adapt(openai('gpt-5'));
 ```
 
+## Tools that the provider runs
+
+`hosted` passes on a tool that a provider runs itself, such as a web search:
+
+```ts
+import { adapt, hosted } from '@lyen/ai-sdk';
+
+const news = agent({
+  ...rest,
+  model: adapt(openai('gpt-5')),
+  hosted: { web: hosted(openai.tools.webSearch({ searchContextSize: 'low' })) },
+});
+
+const { text, sources, files } = await app.run('news', 'What is new in Node?');
+```
+
+A tool that you have to run yourself, such as a shell, is a compile error.
+
+An agent with models of several providers needs a tool of each. A model sees only those of its own provider, and works without the others:
+
+```ts
+model: [model('openai/gpt-5'), model('anthropic/claude-sonnet-5-6')],
+hosted: {
+  web: hosted(openai.tools.webSearch()),
+  search: hosted(anthropic.tools.webSearch_20250305()),
+},
+```
+
+The provider is recognized by its name, or by the vendor in the id of a model behind a gateway. If you gave your provider another name, say so: `hosted(tool, { providers: ['mine'] })`. A tool of the provider that asks for approval fails the run, so turn that off in its settings.
+
 ## Embeddings
 
 ```ts
@@ -62,7 +92,7 @@ export async function POST(req: Request) {
 }
 ```
 
-Text, thoughts and tool calls show up as usual. Besides that:
+Text, thoughts, sources, files and tool calls show up as usual. Besides that:
 
 | In the browser               | What it is                                                                        |
 | ---------------------------- | --------------------------------------------------------------------------------- |
@@ -72,6 +102,7 @@ Text, thoughts and tool calls show up as usual. Besides that:
 
 - For `resume: true`, return `respond(app.follow('chat', run))` from the route that `useChat` asks after a reload.
 - `history` checks what the browser sent, and leaves out system messages. Without memory, pass all messages, but then a browser can make up what the agent said before.
+- `history` keeps the files and sources that the browser sends back, but not what tools of the provider found, because the provider needs data that the browser never gets. An agent with memory keeps that too.
 - The browser gets the full input and output of the tools. `{ tools: false }` hides them.
 - Errors only say that something went wrong. Pass `error` to write your own texts.
 - The run goes on when the browser goes away. To stop it instead, pass `{ signal: req.signal }` to `app.stream`.
@@ -86,6 +117,7 @@ settings: { temperature: 0, extra: { openai: { serviceTier: 'flex' } } }
 ## Good to know
 
 - It works with models that follow version 4 of the AI SDK's model specification.
-- Tools that a provider runs itself, sources and generated files are left out of the answer.
+- Thoughts that are images are left out of the answer, and so is which words a source belongs to.
+- Some providers return an image as the result of a tool and not as a file. It is then in the messages.
 - What nested agents say is not shown in a chat, only what they return.
 - The type files of some AI SDK packages only compile with `skipLibCheck`.

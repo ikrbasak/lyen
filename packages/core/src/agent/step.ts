@@ -1,3 +1,4 @@
+import { teller } from '#src/agent/hosted';
 import type { Block } from '#src/agent/message';
 import type { Model, ModelPart, ModelRequest, Reason, Usage } from '#src/agent/model';
 import { within } from '#src/service/trace';
@@ -29,22 +30,22 @@ export function add(left: Usage, right: Usage): Usage {
 
 type Piece = Exclude<ModelPart, { type: 'finish' }>;
 
-// Joins the pieces of one text into one block. `same` tells whether the piece
-// belongs to the block before it.
-function join(blocks: Block[], part: Piece, same: boolean): void {
-  if (part.type === 'call') {
-    blocks.push(part);
-    return;
-  }
-  const last = blocks.at(-1);
-  const old = same && last?.type === part.type ? last : undefined;
+type Words = Extract<Piece, { type: 'text' | 'reasoning' }>;
+
+// Joins the pieces of one text into one block. `at` is the place of the block
+// that the piece belongs to. Returns the place of the block it is in now.
+function join(blocks: Block[], part: Words, at: number): number {
+  const last = blocks[at];
+  const old = last?.type === part.type ? last : undefined;
   const meta = part.meta ?? old?.meta;
   const block: Block = {
     type: part.type,
     text: (old?.text ?? '') + part.text,
     ...(meta !== undefined && { meta }),
   };
-  blocks.splice(old ? -1 : blocks.length, 1, block);
+  const place = old ? at : blocks.length;
+  blocks[place] = block;
+  return place;
 }
 
 /**
@@ -57,23 +58,25 @@ export function collect(): {
   readonly add: (part: Piece) => void;
 } {
   const blocks: Block[] = [];
-  const at: { block?: string | undefined } = {};
+  const now: { block?: string | undefined; at: number } = { at: -1 };
   return {
     blocks,
     add: (part): void => {
-      if (part.type === 'call') {
-        join(blocks, part, false);
+      if (part.type === 'text' || part.type === 'reasoning') {
+        now.at = join(blocks, part, part.block === now.block ? now.at : -1);
+        now.block = part.block;
         return;
       }
-      join(blocks, part, part.block === at.block);
-      at.block = part.block;
+      blocks.push(part);
+      // A source can come in the middle of a text, which stays one block.
+      now.at = part.type === 'source' ? now.at : -1;
     },
   };
 }
 
 async function call(model: Model, req: ModelRequest, scope: Scope): Promise<Step> {
   const { blocks, add: put } = collect();
-  const message = crypto.randomUUID();
+  const { tell, close } = teller(scope, req.hosted);
   let reason: Reason = 'other';
   let usage = nothing;
   for await (const part of model.stream(req)) {
@@ -83,11 +86,10 @@ async function call(model: Model, req: ModelRequest, scope: Scope): Promise<Step
       ({ reason, usage } = part);
     } else {
       put(part);
-      if (part.type !== 'call' && part.text !== '') {
-        scope.emit?.({ type: part.type, text: part.text, message, path: scope.path });
-      }
+      tell(part);
     }
   }
+  close(blocks);
   return { blocks, reason, usage };
 }
 
@@ -102,7 +104,12 @@ async function traced(model: Model, req: ModelRequest, scope: Scope): Promise<St
   });
   try {
     const step = await within(span, async () => call(model, req, scope));
-    span?.end({ ...step.usage, reason: step.reason }, { role: 'assistant', content: step.blocks });
+    const hosted = step.blocks.filter((block) => block.type === 'call' && block.by !== undefined);
+    const { usage, reason, blocks: content } = step;
+    span?.end(
+      { ...usage, reason, ...(hosted.length > 0 && { hosted: hosted.length }) },
+      { role: 'assistant', content },
+    );
     return step;
   } catch (error) {
     span?.fail(error);

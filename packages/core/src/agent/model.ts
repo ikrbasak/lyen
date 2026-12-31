@@ -1,4 +1,4 @@
-import type { Message } from '#src/agent/message';
+import type { CallBlock, FileBlock, HostedResult, Message, SourceBlock } from '#src/agent/message';
 
 /** Token counts of one or more model calls. */
 export type Usage = {
@@ -23,6 +23,25 @@ export type ToolSpec = {
   readonly input: Readonly<Record<string, unknown>>;
 };
 
+/**
+ * A tool that the provider of a model runs, such as a web search. An adapter
+ * package makes these, for example `hosted` of `@lyen/ai-sdk`. Lyen never runs
+ * one, so only an agent can have it, in `hosted`.
+ */
+export type HostedTool = {
+  /** Which tool it is, in the words of its provider, such as `openai.web_search`. */
+  readonly kind: string;
+  /** Its settings, passed on as they are. */
+  readonly args: Readonly<Record<string, unknown>>;
+  /** The providers that can run it. Models of others do not see it. */
+  readonly providers: readonly string[];
+  /** Whether its result can come in a later answer than the call. */
+  readonly late?: boolean;
+};
+
+/** A {@link HostedTool} with the name that the model calls it by. */
+export type HostedSpec = HostedTool & { readonly name: string };
+
 /** Which tools a model may call. */
 export type Choice = 'auto' | 'none' | 'required' | { readonly tool: string };
 
@@ -42,6 +61,8 @@ export type Settings = {
 export type ModelRequest = {
   readonly messages: readonly Message[];
   readonly tools: readonly ToolSpec[];
+  /** The tools that the provider runs, if there are any. */
+  readonly hosted?: readonly HostedSpec[];
   readonly choice: Choice;
   /** The JSON Schema that the answer must follow. */
   readonly format: Readonly<Record<string, unknown>> | undefined;
@@ -58,13 +79,10 @@ export type ModelPart =
       readonly block?: string;
       readonly meta?: unknown;
     }
-  | {
-      readonly type: 'call';
-      readonly id: string;
-      readonly name: string;
-      readonly input: unknown;
-      readonly meta?: unknown;
-    }
+  | CallBlock
+  | HostedResult
+  | SourceBlock
+  | FileBlock
   | { readonly type: 'finish'; readonly reason: Reason; readonly usage: Usage };
 
 /**

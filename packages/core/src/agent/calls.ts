@@ -80,7 +80,10 @@ export function callsof(messages: readonly Message[]): readonly CallBlock[] {
   if (message?.role !== 'assistant') {
     return [];
   }
-  return message.content.filter((block) => block.type === 'call');
+  // Its provider has run the others.
+  return message.content.flatMap((block) =>
+    block.type === 'call' && block.by === undefined ? [block] : [],
+  );
 }
 
 /**

@@ -5,11 +5,14 @@ export type { SearchOptions } from '#src/agent/search';
 export type { Skill, SkillOptions, Skills } from '#src/agent/skill';
 export type { Plan, Progress, Reply } from '#src/agent/job';
 export type {
+  Block,
   CallBlock,
   FileBlock,
+  HostedResult,
   Message,
   ReasoningBlock,
   ResultBlock,
+  SourceBlock,
   TextBlock,
 } from '#src/agent/message';
 export { cached } from '#src/agent/cached';
@@ -19,6 +22,8 @@ export type { Price } from '#src/agent/priced';
 export { mockModel } from '#src/agent/model';
 export type {
   Choice,
+  HostedSpec,
+  HostedTool,
   MockModel,
   Model,
   ModelPart,

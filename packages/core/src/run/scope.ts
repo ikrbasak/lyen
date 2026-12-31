@@ -1,4 +1,4 @@
-import type { Message } from '#src/agent/message';
+import type { FileBlock, Message, SourceBlock } from '#src/agent/message';
 import { silent } from '#src/service/log';
 import type { Logger } from '#src/service/log';
 import type { Out, Schema } from '#src/tool/schema';
@@ -10,13 +10,16 @@ import type { Span, Tracer } from '#src/service/trace';
 /**
  * What happened in a run. `call` tells apart the calls of one tool, and is the
  * id that the model gave, if a model called it. A tool that pauses neither ends
- * nor fails, and starts again when the run goes on.
+ * nor fails, and starts again when the run goes on. `by` is the provider of the
+ * model, if that runs the tool.
  */
 export type Happening =
-  | { readonly type: 'start'; readonly input: unknown; readonly call: string }
-  | { readonly type: 'end'; readonly data: unknown; readonly call: string }
-  | { readonly type: 'fail'; readonly error: string; readonly call: string }
+  | { readonly type: 'start'; readonly input: unknown; readonly call: string; readonly by?: string }
+  | { readonly type: 'end'; readonly data: unknown; readonly call: string; readonly by?: string }
+  | { readonly type: 'fail'; readonly error: string; readonly call: string; readonly by?: string }
   | { readonly type: 'data'; readonly data: unknown }
+  | { readonly type: 'source'; readonly source: SourceBlock; readonly message: string }
+  | { readonly type: 'file'; readonly file: FileBlock; readonly message: string }
   | {
       readonly type: 'text' | 'reasoning';
       readonly text: string;

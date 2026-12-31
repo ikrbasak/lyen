@@ -1,6 +1,6 @@
 import type { Goal } from '#src/agent/goal';
 import type { Plan, Progress, Reply } from '#src/agent/job';
-import type { Model, Settings } from '#src/agent/model';
+import type { HostedTool, Model, Settings } from '#src/agent/model';
 import type { prompt } from '#src/agent/prompt';
 import type { SearchOptions } from '#src/agent/search';
 import type { Dynamic, Setup } from '#src/agent/setup';
@@ -35,6 +35,11 @@ export type AgentOptions<
   /** What the model can call: tools, workflows and other agents. */
   readonly tools?: TTools;
   /**
+   * Tools that the provider of the model runs, such as a web search, by the name the model sees.
+   * They need no approval and cannot be stopped, and a model of another provider does not see them.
+   */
+  readonly hosted?: Readonly<Record<string, HostedTool>>;
+  /**
    * For agents with very many tools: instead of all of them, the model sees those in `always` and a
    * tool named `toolbox` that finds the others by what they do. What it found stays visible for the
    * rest of the conversation. `plan.tools` can only narrow what is visible, so list `toolbox` there
@@ -45,7 +50,9 @@ export type AgentOptions<
   readonly skills?: TSkills;
   /**
    * Rules for what people send, what the agent writes and what its tools return, in the order they
-   * run. With a guard on the output, text is streamed step by step instead of word by word.
+   * run. With a guard on the output, text is streamed step by step instead of word by word, and so
+   * it is with a guard on results if there are `hosted` tools. Their results have already been read
+   * by the model, so one that is blocked fails the run.
    */
   readonly guards?: TGuards;
   /**

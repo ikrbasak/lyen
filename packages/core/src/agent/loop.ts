@@ -1,18 +1,18 @@
 import { callsof, runaside, runcalls } from '#src/agent/calls';
 import { hire, isstate } from '#src/agent/crew';
 import type { Crew } from '#src/agent/crew';
+import { owed, teller } from '#src/agent/hosted';
 import { hide, permit } from '#src/agent/hidden';
 import { judged, lasting } from '#src/agent/goal';
 import type { Job, Plan, Reply, State } from '#src/agent/job';
 import { spend, within } from '#src/agent/limit';
 import type { Message } from '#src/agent/message';
-import { textof } from '#src/agent/message';
 import type { ModelRequest } from '#src/agent/model';
+import { answer, append } from '#src/agent/reply';
 import { ask, nothing } from '#src/agent/step';
-import { ValidationError } from '#src/run/error';
 import { item } from '#src/run/item';
 import type { Scope } from '#src/run/scope';
-import { json, parse } from '#src/tool/schema';
+import { json } from '#src/tool/schema';
 
 function request(job: Job, state: State, plan: Plan): ModelRequest {
   const { tools, choice = 'auto', settings, messages } = plan;
@@ -23,33 +23,16 @@ function request(job: Job, state: State, plan: Plan): ModelRequest {
   const hidden = hide(job, talk);
   permit(job, hidden, choice);
   const shown = job.specs.filter(({ name }) => !hidden.has(name));
+  const hosted = job.hosted.filter(({ name }) => tools?.includes(name) ?? true);
   return {
     messages: messages ?? [...system, ...talk],
     tools: tools ? shown.filter(({ name }) => tools.includes(name)) : shown,
+    ...(hosted.length > 0 && { hosted }),
     choice,
     format: job.output && json(job.output),
     settings: { ...job.settings, ...settings },
     signal: job.scope.signal,
   };
-}
-
-function decode(id: string, text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new ValidationError(id, [{ message: 'The answer is not valid JSON' }]);
-  }
-}
-
-async function read(job: Job, text: string): Promise<unknown> {
-  if (!job.output) {
-    return text;
-  }
-  return parse(job.output, decode(job.id, text), job.id);
-}
-
-function append({ calls: _calls, ...state }: State, messages: readonly Message[]): State {
-  return { ...state, messages: [...state.messages, ...messages.map((message) => item(message))] };
 }
 
 // One question to the model, and its answer added to the messages.
@@ -60,15 +43,16 @@ async function think(job: Job, state: State): Promise<State> {
   const plan = (await job.plan?.(state)) ?? {};
   const models = plan.model ? [plan.model] : job.models;
   // Guards must see a text before anyone else does, so it is not streamed.
-  const held = job.guards.has('output');
+  const held = job.guards.has('output') || (job.hosted.length > 0 && job.guards.has('result'));
   const own: Scope = held ? { ...scope, emit: undefined } : scope;
   const step = await ask(models, request(job, state, plan), own);
   const content = held ? await job.guards.output(step.blocks) : step.blocks;
-  const message = crypto.randomUUID();
-  for (const block of held ? content : []) {
-    if (block.type === 'text' && block.text !== '') {
-      scope.emit?.({ type: 'text', text: block.text, message, path: scope.path });
+  if (held) {
+    const { tell, close } = teller(scope, job.hosted);
+    for (const block of content.filter(({ type }) => type !== 'reasoning')) {
+      tell(block);
     }
+    close(content);
   }
   return {
     ...append(state, [{ role: 'assistant', content }]),
@@ -76,24 +60,6 @@ async function think(job: Job, state: State): Promise<State> {
     steps: state.steps + 1,
     reason: step.reason,
   };
-}
-
-async function answer(job: Job, state: State): Promise<Reply<unknown> | State> {
-  const { messages, usage, steps, reason: why } = state;
-  const text = messages
-    .slice(-1)
-    .map((message) => textof(message))
-    .join('');
-  try {
-    return { data: await read(job, text), text, messages, usage, steps, reason: why };
-  } catch (error) {
-    if (!(error instanceof ValidationError) || why === 'length') {
-      throw error;
-    }
-    // Telling the model what is wrong usually fixes it in one more step.
-    const content = `${error.message}. Answer again with only valid JSON.`;
-    return append(state, [{ role: 'user', content }]);
-  }
 }
 
 // Where the run stands: where it stopped, or at the start with a checked input.
@@ -145,7 +111,7 @@ async function work(first: Job, crew: Crew, start: State): Promise<Reply<unknown
       state = append(state, await job.guards.input(notes));
     } else if (crew.ready()) {
       state = append(state, [crew.take()]);
-    } else if (state.messages.at(-1)?.role === 'assistant') {
+    } else if (state.messages.at(-1)?.role === 'assistant' && !owed(job.hosted, state)) {
       const res = (await crew.wait()) ? state : await finish(job, state);
       if ('data' in res) {
         return res;

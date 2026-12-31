@@ -1,4 +1,4 @@
-import type { Block, FileBlock, Message, ResultBlock } from '#src/agent/message';
+import type { Block, FileBlock, HostedResult, Message, ResultBlock } from '#src/agent/message';
 import { GuardError } from '#src/run/error';
 import { details } from '#src/run/scope';
 import type { Run, Scope } from '#src/run/scope';
@@ -60,7 +60,7 @@ export type Fence = {
   readonly has: (on: Side) => boolean;
   /** Returns the messages with the texts of people checked. */
   readonly input: (messages: readonly Message[]) => Promise<readonly Message[]>;
-  /** Returns what the model wrote, checked. */
+  /** Returns what the model wrote, checked, with what tools of its provider returned. */
   readonly output: (blocks: readonly Block[]) => Promise<readonly Block[]>;
   /** Returns what a tool returned, checked. */
   readonly result: (block: ResultBlock) => Promise<ResultBlock>;
@@ -105,6 +105,29 @@ export function fence(guards: Guards<Bag>, deps: Bag, scope: Scope): Fence {
       }),
     );
   }
+  // The model has read it already, so a guard that blocks it ends the run.
+  async function finding(block: HostedResult): Promise<HostedResult> {
+    const text = typeof block.data === 'string' ? block.data : JSON.stringify(block.data);
+    const next = await check('result', text);
+    const { meta: _meta, ...rest } = block;
+    return next === text ? block : { ...rest, data: next, edited: true };
+  }
+  // All at once, because an answer can have dozens. A changed address would lead
+  // elsewhere, so a source that a guard changes is left out.
+  async function sources(blocks: readonly Block[]): Promise<readonly Block[]> {
+    const lines = blocks.flatMap((block) =>
+      block.type === 'source'
+        ? [[block.title, block.url].join(' ').replaceAll(/\s+/gu, ' ').trim()]
+        : [],
+    );
+    if (lines.length === 0) {
+      return blocks;
+    }
+    const text = await check('output', lines.join('\n'));
+    const next = text.split('\n');
+    const kept = lines.map((line, at) => next.length === lines.length && next[at] === line);
+    return blocks.filter((block) => block.type !== 'source' || kept.shift() === true);
+  }
   async function person(message: Message): Promise<Message> {
     if (message.role !== 'user') {
       return message;
@@ -118,7 +141,12 @@ export function fence(guards: Guards<Bag>, deps: Bag, scope: Scope): Fence {
   const res: Fence = {
     has: (on) => guards.some((guard) => guard.on.includes(on)),
     input: async (messages) => Promise.all(messages.map(async (message) => person(message))),
-    output: async (blocks) => texts('output', blocks),
+    output: async (blocks) => {
+      const found = await Promise.all(
+        blocks.map(async (block) => (block.type === 'result' ? finding(block) : block)),
+      );
+      return sources(await texts('output', found));
+    },
     result: async (block) => {
       const text = typeof block.data === 'string' ? block.data : JSON.stringify(block.data);
       const next = await check('result', text);

@@ -73,7 +73,7 @@ export type Kit<TDeps> = {
     def: AgentOptions<TDeps, TTools, TKey, TOutput, TSkills, TGuards>,
   ) => Agent<
     TDeps,
-    TKey | Needs<TTools> | Taught<TSkills> | TGuards[number]['needs'][number],
+    NoInfer<TKey> | Needs<TTools> | Taught<TSkills> | TGuards[number]['needs'][number],
     Out<TOutput>
   >;
   /**
@@ -120,7 +120,7 @@ export type Kit<TDeps> = {
    */
   skill: <TTools extends Tools<TDeps> = Record<never, never>, TKey extends keyof TDeps = never>(
     opts: SkillOptions<TDeps, TTools, TKey>,
-  ) => Skill<TDeps, TKey | Needs<TTools>>;
+  ) => Skill<TDeps, NoInfer<TKey> | Needs<TTools>>;
   /**
    * Begins a workflow. Add its stages with the methods of the result.
    *

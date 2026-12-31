@@ -60,7 +60,8 @@ import { calls, evaluate, includes } from "@lyen/evals";
 import { otel } from "@lyen/otel";
 import { readSkills } from "@lyen/skills";
 import { FileError, html, pdf } from "@lyen/files";
-import { createSearch } from "@lyen/rag";
+import { createKnowledge, createSearch, embed, knowledgeTools } from "@lyen/rag";
+import type { KnowledgeBase } from "@lyen/rag";
 import { postgres } from "@lyen/postgres";
 import type { Pool } from "@lyen/postgres";
 import { redis } from "@lyen/redis";
@@ -114,6 +115,22 @@ const names = createSearch({ keywords: sqlite(":memory:").keywords });
 await names.add([{ id: "a", text: "Drill AB-1234" }]);
 const [code] = await names.find("ab-1234");
 if (code?.score !== 1) throw new Error("The keywords found nothing");
+const [size] = await embed(embedder, "Hello");
+if (size !== 5) throw new Error("The vector is wrong");
+const about = { id: "lessons", name: "Lessons", description: "What we learned" };
+const { store, keywords } = sqlite(":memory:");
+const base = createKnowledge({ ...about, store, search: createSearch({ keywords }), scope: ["team"] });
+const kit = createKit<{ base: KnowledgeBase<"team">; team: string }>();
+const { add, find } = knowledgeTools(kit, {
+  ...about,
+  needs: ["base", "team"],
+  open: ({ deps }) => deps.base.within({ team: deps.team }),
+});
+const lessons = kit.start({ tools: { add, find }, deps: { base }, context: ["team"], log });
+await lessons.run("add", { title: "Refunds", text: "5 days" }, { context: { team: "a" } });
+const mine = await lessons.run("find", { query: "refunds" }, { context: { team: "a" } });
+const others = await lessons.run("find", { query: "refunds" }, { context: { team: "b" } });
+if (mine.length !== 1 || others.length !== 0) throw new Error("The knowledge is wrong");
 // @ts-expect-error there is no embedder
 void (() => createSearch({ vectors: sqlite(":memory:").vectors }));
 if (html("<h1>Hi</h1><script>no</script>").text !== "# Hi") throw new Error("The HTML is wrong");

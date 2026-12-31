@@ -30,6 +30,7 @@
     "@lyen/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "oxlint": "catalog:",
+    "pino": "catalog:",
     "tsdown": "catalog:",
     "tsrs": "catalog:",
     "typescript": "catalog:",

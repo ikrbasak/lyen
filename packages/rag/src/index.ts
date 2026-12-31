@@ -11,3 +11,5 @@ export type { Doc, FindOptions, Hit, Paged, Search, SearchOptions } from '#src/s
 export type { Found, Knowledge, WriteOptions, Written } from '#src/shelf';
 export { split } from '#src/split';
 export type { SplitOptions } from '#src/split';
+export { knowledgeTools } from '#src/tools';
+export type { KnowledgeTools, KnowledgeToolsOptions, Wanted } from '#src/tools';

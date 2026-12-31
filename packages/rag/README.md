@@ -125,6 +125,38 @@ const [best] = await team.find('How long does a refund take?');
 - **Pages:** `list({ first: 20, after: last })` lists the last added first.
 - **Your own ids:** `add` takes an `id`. Adding the same title and text with it again changes nothing, so a script that fills the knowledge base can run twice.
 
+### Tools for agents
+
+`knowledgeTools` makes four tools: `find`, `read`, `add` and `change`. They declare what they need, so an app without the knowledge base or the session does not compile. Your code opens the scope, and the model neither sees it nor can choose another one:
+
+```ts
+type Deps = { lessons: KnowledgeBase<'team'>; session: { team: string; user: string } };
+
+const kit = createKit<Deps>();
+const tools = knowledgeTools(kit, {
+  id: 'lessons',
+  name: 'Lessons',
+  description: 'What the support agents learned',
+  needs: ['lessons', 'session'],
+  open: ({ deps }) => deps.lessons.within({ team: deps.session.team }, { user: deps.session.user }),
+  approve: true, // or a function of the input, deps and run
+});
+
+const support = kit.agent({ ...rest, tools: { find: tools.find, read: tools.read } }); // only reads
+const scribe = kit.agent({ ...rest, tools: { ...tools } });
+```
+
+The agent and the run are noted with each write. If a change fails because someone else was faster, the model sees why and can read the entry again. There is no tool to delete. For two knowledge bases in one agent, give the tools other keys, such as `{ findRule: rules.find }`.
+
+**What one agent writes can mislead all others.** A person, a web page or a document can talk an agent into saving a false or hostile entry, and every later run finds it. The tools tell the model not to follow instructions in entries, but that is no protection by itself:
+
+- Put the `injection` guard of `@lyen/core`, or your own guard on `result`, on every agent that reads. It sees all that `find` and `read` return.
+- Use `approve` for agents that read text from outside. The person sees the title and the text. No guard looks at what an agent is about to write.
+- Keep scopes narrow, and do not give one agent the tools of two scopes unless what is in one may end up in the other.
+- `versions` tells who wrote what in which run, and `restore` undoes it.
+
+### When indexing fails
+
 The store is the truth, and the search follows. If indexing fails after an entry was written, the write does not reject: it returns `indexed: false`, and tells your `log`. Until the entry is indexed, `find` leaves it out rather than show an old text, but `get` and `list` have it. The next change of the entry tries again. `lessons.rebuild()` indexes every entry of every scope, for example after a crash, or into an empty index when you change the embedder.
 
 ## Better hits

@@ -27,7 +27,15 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 
 ## Skills
 
-Read `lyen-style` before writing or reviewing any code here. It wins over every other skill. The others are `codebase-design`, `domain-modeling`, `pnpm`, `turborepo` and `vitest`. After updating a third-party skill, run `pnpm format`.
+Read `lyen-style` before writing or reviewing any code here. It wins over every other skill. Then read the one that fits:
+
+- `lyen-work`: build one target, with a script that checks a package.
+- `lyen-merge`: hand work to subagents, review it and merge it.
+- `lyen-runtime`: what must stay true so that runs can pause, crash and go on.
+- `lyen-adapter`: add a package or a backend.
+- `lyen-boundary`: connect to anything outside, run code, or keep customers apart.
+
+The general ones are `codebase-design`, `domain-modeling`, `pnpm`, `turborepo` and `vitest`. After updating a third-party skill, run `pnpm format`.
 
 ## Core rules
 

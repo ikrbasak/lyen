@@ -1,3 +1,4 @@
+import type { Memory } from '#src/memory/memory';
 import type { Out, Schema } from '#src/tool/schema';
 import { context } from '#src/run/context';
 import { root } from '#src/run/scope';
@@ -34,6 +35,8 @@ export type Keep<TInput, TDeps> = {
 export type Part = {
   readonly id: string;
   readonly parts?: readonly Part[];
+  /** What it remembers, if it is an agent with a memory. */
+  readonly memory?: Pick<Memory, 'check'>;
 };
 
 /**

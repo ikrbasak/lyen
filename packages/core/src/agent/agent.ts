@@ -62,6 +62,7 @@ export function build(
     id,
     name,
     parts,
+    ...(memory && { memory }),
     description,
     approve: async ({ input, deps, run, signal }): Promise<boolean> =>
       settle(approve, needs, { input, deps, run, signal }),

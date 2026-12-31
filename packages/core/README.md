@@ -138,6 +138,24 @@ Each has a version in memory, and any backend that fits the type can take its pl
 | `events` | `stop` and `nudge` for runs that are in other processes | `createEvents()` |
 | `log`    | Your Pino logger, required                              |                  |
 
+## Is it ready, is it healthy
+
+```ts
+const app = start({
+  agents: { chat },
+  store,
+  cache,
+  events,
+  checks: { db: async () => db.query('SELECT 1') },
+  log,
+});
+
+await app.ready(); // true
+await app.health(); // { ok: true, checks: [{ id: 'store', ok: true, needed: true, time: 1 }, ...] }
+```
+
+`ready` says whether the app can take work: the store, the memory of its agents and your own `checks` answer. `health` checks the cache and events too, and says what is wrong. Neither ever rejects, and a check that does not answer within 2 seconds has failed. Lyen has no server, so call them from your own endpoint. Error texts can name hosts, so do not show them to the public.
+
 ## Show an answer while it is written
 
 ```ts

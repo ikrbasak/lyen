@@ -6,7 +6,7 @@ import type { Topic } from '#src/run/topic';
 import type { Tracker } from '#src/run/track';
 import { again } from '#src/worker/again';
 import type { LooseOptions } from '#src/worker/again';
-import { reply } from '#src/worker/control';
+import { control, reply } from '#src/worker/control';
 import type { LooseQueue } from '#src/worker/control';
 import { send } from '#src/worker/dispatch';
 import type { LooseTrigger } from '#src/worker/dispatch';
@@ -32,7 +32,7 @@ export type Background = {
   readonly send: (topic: Topic, data: unknown) => Promise<string>;
   readonly on: (topic: Topic, trigger: LooseTrigger) => void;
   readonly work: (opts?: LooseWork) => Worker;
-};
+} & Pick<Tracker, 'stop' | 'drop'>;
 
 export function background(
   hub: Hub,
@@ -59,6 +59,7 @@ export function background(
       hub.triggers.set(id, { topic, on: trigger });
     },
     work: (opts = {}) => work(hub, opts),
+    ...control(hub, active),
   };
   return res;
 }

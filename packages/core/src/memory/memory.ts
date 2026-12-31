@@ -51,4 +51,6 @@ export type Memory = {
   read(thread: string): Promise<readonly Message[]>;
   /** Forgets a conversation, or everything about a person. */
   delete(owner: Owner): Promise<void>;
+  /** Rejects if it cannot be reached. Used by `app.ready` and `app.health`. */
+  check?(): Promise<void>;
 };

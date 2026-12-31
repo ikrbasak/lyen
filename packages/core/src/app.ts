@@ -1,3 +1,4 @@
+import type { Vitals } from '#src/health';
 import type { Control } from '#src/run/track';
 import type { Topic } from '#src/run/topic';
 import type { In, Out, Schema } from '#src/tool/schema';
@@ -295,4 +296,5 @@ export type App<TTools extends Tools<never>, TContext = Record<never, never>> = 
    * ```
    */
   work: (opts?: WorkOptions<TTools, TContext>) => Worker;
-} & Control;
+} & Control &
+  Vitals;

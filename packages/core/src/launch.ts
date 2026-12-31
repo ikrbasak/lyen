@@ -1,5 +1,7 @@
 import type { App } from '#src/app';
-import { ends } from '#src/run/end';
+import { vitals } from '#src/health';
+import type { Vitals } from '#src/health';
+import { register } from '#src/register';
 import { root } from '#src/run/scope';
 import { createStream, feed } from '#src/run/stream';
 import type { Stream } from '#src/run/stream';
@@ -10,20 +12,18 @@ import { createStore } from '#src/service/store';
 import type { Agents, Checked, Given, Merge, Services, StartOptions, Workflows } from '#src/start';
 import { exec, find } from '#src/tool/exec';
 import type { Bag } from '#src/tool/exec';
-import type { Part } from '#src/tool/tool';
 import type { Needs, Tools } from '#src/tool/tools';
 import type { LooseOptions } from '#src/worker/again';
 import { background } from '#src/worker/background';
 import type { Background } from '#src/worker/background';
-import { control, enqueue } from '#src/worker/control';
-import { jobs } from '#src/worker/jobs';
-import type { Hub } from '#src/worker/hub';
+import { createHub } from '#src/worker/create';
 
 type Runner = {
   readonly run: (name: string, input: unknown, opts?: LooseOptions) => Promise<unknown>;
   readonly stream: (name: string, input: unknown, opts?: LooseOptions) => Stream<unknown>;
 } & Background &
-  Control;
+  Control &
+  Vitals;
 
 type LooseStart = {
   readonly agents?: Tools<Bag>;
@@ -31,32 +31,6 @@ type LooseStart = {
   readonly tools?: Tools<Bag>;
   readonly deps?: Bag;
 } & Services;
-
-// Two things with one id could not be told apart in logs and traces.
-function unique(parts: readonly Part[], seen = new Map<string, Part>()): void {
-  for (const part of parts) {
-    const { id } = part;
-    const old = seen.get(id);
-    if (old && old !== part) {
-      throw new Error(`Two different things have the id "${id}"`);
-    }
-    if (!old) {
-      seen.set(id, part);
-      unique(part.parts ?? [], seen);
-    }
-  }
-}
-
-// Everything that can be run, by name.
-function register({ agents, workflows, tools }: LooseStart): Tools<Bag> {
-  const all = [agents, workflows, tools].flatMap((group) => Object.entries(group ?? {}));
-  const res = Object.fromEntries(all);
-  if (Object.keys(res).length < all.length) {
-    throw new Error('Two entries of `start` have the same name');
-  }
-  unique(Object.values(res));
-  return res;
-}
 
 // No keys, for a group that is left out.
 type None = Record<never, never>;
@@ -76,41 +50,19 @@ export function launch<
 ): App<NoInfer<Merge<TTools, TAgents, TFlows>>, Pick<TDeps, TLate>>;
 export function launch(opts: LooseStart): Control {
   const { deps = {}, store = createStore(), cache = createCache(), events, log, trace } = opts;
-  const tools = register(opts);
+  const tools = register([opts.agents, opts.workflows, opts.tools]);
   const base = { store, cache, trace, log };
-  const kept = ends(store, log);
-  const active = tracker(
-    { store, events, log, ends: kept },
-    async ({ name, input, context }, scope) =>
-      exec({
-        name,
-        tool: find(tools, name),
-        deps: context ? { ...deps, ...context } : deps,
-        input,
-        scope,
-      }),
+  const active = tracker({ store, events, log }, async ({ name, input, context }, scope) =>
+    exec({
+      name,
+      tool: find(tools, name),
+      deps: context ? { ...deps, ...context } : deps,
+      input,
+      scope,
+    }),
   );
-  const { go, saved } = active;
-  const queued = jobs(store, saved);
-
-  const hub: Hub = {
-    store,
-    saved,
-    ends: kept,
-    events,
-    log,
-    jobs: queued,
-    bells: new Set(),
-    waiting: new Map(),
-    triggers: new Map(),
-    has: (name) => Object.hasOwn(tools, name),
-    go: async (old, { lost }, signal) => {
-      const { id, name, input, state, job } = old;
-      const scope = root({ ...base, id, state, signal, answer: job?.answer, durable: true });
-      return go({ name, input, context: job?.context, old, lost }, scope);
-    },
-    queue: async (name, input, more) => enqueue(hub, tools, { name, input, ...more }),
-  };
+  const { go } = active;
+  const hub = createHub(tools, active, { ...base, events });
 
   const app: Runner = {
     run: async (name, input, { context, ...rest } = {}) =>
@@ -121,7 +73,7 @@ export function launch(opts: LooseStart): Control {
       return createStream(scope.id, heard, go({ name, input, context }, scope), close);
     },
     ...background(hub, active, base),
-    ...control(hub, active),
+    ...vitals({ ...opts, store, cache }, tools),
     nudge: active.nudge,
     runs: active.runs,
   };

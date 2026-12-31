@@ -21,5 +21,6 @@ First release: tools, agents and workflows that declare the clients they need, a
 - **Reliable runs.** Retries that repeat only what failed, timeouts, cancellation, and `step`, which never repeats finished work after a pause.
 - **Cached results.** Give a tool `cache: { ttl, key }` and it reuses results for a while. The `key` is required, so one user never sees what was fetched for another by accident.
 - **One clear start.** `start` takes `agents`, `workflows`, `tools`, `deps` and your own Pino logger as `log`, and every line carries the tool and the run. Names and ids are unique, and `name` and `description` tell people what a thing is.
+- **Ready and healthy.** `app.ready` says whether the app can take work, and `app.health` checks the store, cache, events, the memory of every agent and your own connections.
 - **Easy to test.** Call `run` with fake clients, and script an agent's model with `mockModel`.
 - **Your choice of validator.** Works with Zod and ArkType, and depends on neither.

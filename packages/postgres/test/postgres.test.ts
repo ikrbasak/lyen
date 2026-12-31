@@ -109,6 +109,33 @@ describe('the services in a Postgres server', () => {
     expect(seen[0]).toBe(1);
   });
 
+  test('an app is healthy until its database is gone', async () => {
+    await using own = await open();
+    const { store: kept, cache: cached, events: sent } = await own.again();
+    const vecs = await pgvector(own.pool, { size: 2 });
+    const app = start({
+      store: kept,
+      cache: cached,
+      events: sent,
+      checks: { vectors: async () => vecs.check?.() },
+      log,
+    });
+    const before = await app.health();
+    await own.pool.query('DROP TABLE lyen_vectors, lyen_cache');
+    const after = await app.health();
+
+    expect(before.checks.map(({ id, ok }) => [id, ok])).toStrictEqual([
+      ['store', true],
+      ['cache', true],
+      ['events', true],
+      ['vectors', true],
+    ]);
+    expect(after.checks.filter(({ ok }) => !ok).map(({ id }) => id)).toStrictEqual([
+      'cache',
+      'vectors',
+    ]);
+  });
+
   test('closed events cannot be subscribed to', async () => {
     await using own = await open();
     await own.db.close();

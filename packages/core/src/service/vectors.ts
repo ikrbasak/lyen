@@ -37,6 +37,8 @@ export type Vectors = {
   find(query: VectorQuery): Promise<readonly Match[]>;
   /** Removes every vector whose data has all of these values. */
   delete(where: Vector['data']): Promise<void>;
+  /** Rejects if they cannot be reached. */
+  check?(): Promise<void>;
 };
 
 /** Turns texts into vectors. An adapter package provides one for a real model. */

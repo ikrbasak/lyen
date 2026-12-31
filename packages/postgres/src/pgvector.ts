@@ -128,6 +128,9 @@ export async function pgvector(pool: Pool, opts: PgvectorOptions): Promise<Vecto
         return { id: String(id), score: Number(score), data: isdata(kept) ? kept : {} };
       });
     },
+    check: async () => {
+      await pool.query(`SELECT id FROM ${own} LIMIT 1`);
+    },
     delete: async (where) => {
       await pool.query(sql.delete, [JSON.stringify(where)]);
     },

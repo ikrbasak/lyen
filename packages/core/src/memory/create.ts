@@ -275,6 +275,9 @@ export function createMemory(opts: MemoryOptions): Memory {
       await Promise.all(mine.map(async ({ key }) => store.delete(key)));
       await notes.drop({ thread, user });
     },
+    check: async () => {
+      await Promise.all([store.get('health'), recall?.vectors.check?.()]);
+    },
   };
   return memory;
 }

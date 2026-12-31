@@ -19,6 +19,11 @@ export type Services = {
   readonly log: Logger;
   /** Off by default. */
   readonly trace?: Tracer;
+  /**
+   * Your own checks for `app.ready` and `app.health`, such as whether your
+   * database answers. One that throws or rejects has failed.
+   */
+  readonly checks?: Readonly<Record<string, (signal: AbortSignal) => unknown>>;
 };
 
 /** Agents by the key they are registered under. */

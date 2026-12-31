@@ -1,5 +1,6 @@
 import type { Message } from '#src/agent/message';
 import { BusyError, DeclinedError, NotFoundError, SuspendedError } from '#src/run/error';
+import { ends as results } from '#src/run/end';
 import type { Ends } from '#src/run/end';
 import { records, series } from '#src/run/record';
 import type { Records, RunInfo, Saved, Status } from '#src/run/record';
@@ -84,6 +85,7 @@ type Work = (call: Call, scope: Scope) => Promise<unknown>;
 /** The runs of one app, active and saved. */
 export type Tracker = {
   readonly saved: Records;
+  readonly ends: Ends;
   readonly go: Work;
   /** Reads a run to go on with. */
   readonly load: (name: string, id: string) => Promise<Saved>;
@@ -99,7 +101,7 @@ type Entry = {
 };
 
 function entry(
-  { saved, ends }: Pick<Tracker, 'saved'> & Pick<Shared, 'ends'>,
+  { saved, ends }: Pick<Tracker, 'saved' | 'ends'>,
   { name, input, old, lost }: Call,
   run: Pick<Scope, 'id' | 'state'> & Pick<Live, 'inbox'>,
 ): Entry {
@@ -156,12 +158,11 @@ type Shared = {
   readonly store: Store;
   readonly events: Events | undefined;
   readonly log: Logger;
-  readonly ends: Ends;
 };
 
 // Runs a tool, and keeps its record and its tape.
 async function track(
-  { saved, ends, work }: Pick<Tracker, 'saved'> & Pick<Shared, 'ends'> & { readonly work: Work },
+  { saved, ends, work }: Pick<Tracker, 'saved' | 'ends'> & { readonly work: Work },
   call: Call,
   scope: Scope,
   { inbox, stop, tape }: Live,
@@ -189,7 +190,8 @@ async function track(
 }
 
 export function tracker(shared: Shared, work: Work): Tracker {
-  const { store, events, ends } = shared;
+  const { store, events, log } = shared;
+  const ends = results(store, log);
   const saved = records(store);
   const live = new Map<string, Live>();
 
@@ -201,6 +203,7 @@ export function tracker(shared: Shared, work: Work): Tracker {
 
   const res: Tracker = {
     saved,
+    ends,
     go: async (call, scope) => {
       const { id } = scope;
       free(id);

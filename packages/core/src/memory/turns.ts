@@ -62,7 +62,10 @@ export function messagesof(list: readonly Kept[]): readonly Message[] {
 // What people and the model said, without tool calls.
 export function talk(messages: readonly Message[]): string {
   return messages
-    .filter(({ role }) => role === 'user' || role === 'assistant')
+    .filter(
+      (message) =>
+        message.role === 'assistant' || (message.role === 'user' && message.from === undefined),
+    )
     .map((message) => ({ role: message.role, text: textof(message) }))
     .filter(({ text }) => text !== '')
     .map(({ role, text }) => `${role}: ${text}`)

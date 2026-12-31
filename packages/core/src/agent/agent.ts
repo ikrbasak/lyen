@@ -72,6 +72,7 @@ export function build(
       settle(approve, needs, { input, deps, run, signal }),
     ...(retry && { retry }),
     ...(timeout !== undefined && { timeout }),
+    ...(def.background === true && { background: true }),
     input: prompt,
     needs: [...all],
     // Another agent must not take a poor answer for a good one.

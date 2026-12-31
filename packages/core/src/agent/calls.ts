@@ -1,3 +1,4 @@
+import type { Crew } from '#src/agent/crew';
 import { hide } from '#src/agent/hidden';
 import type { Hidden } from '#src/agent/hidden';
 import type { Job, State } from '#src/agent/job';
@@ -55,19 +56,43 @@ async function runcall(
   }
 }
 
+// A call that runs aside was checked before it started.
+const open: Hidden = { has: () => false, why: () => '' };
+
+/**
+ * Runs one call apart from the others.
+ *
+ * @param job - The agent's settings and the run it is part of.
+ * @param call - What the model asked for.
+ * @param scope - The scope of the call.
+ * @returns The result, or the error for the model.
+ */
+export async function runaside(job: Job, call: CallBlock, scope: Scope): Promise<ResultBlock> {
+  return runcall({ job: { ...job, scope }, hidden: open }, call, scope);
+}
+
+function aside({ tools }: Job, { name }: CallBlock): boolean {
+  return Object.hasOwn(tools, name) && tools[name]?.background === true;
+}
+
+export function callsof(messages: readonly Message[]): readonly CallBlock[] {
+  const message = messages.at(-1);
+  if (message?.role !== 'assistant') {
+    return [];
+  }
+  return message.content.filter((block) => block.type === 'call');
+}
+
 /**
  * Runs the tools that the model called.
  *
  * @param job - The agent's settings and the run it is part of.
  * @param state - How far the agent is.
- * @param calls - What the model asked for.
+ * @param crew - Takes the calls that run in the background.
  * @returns The message with the results.
  */
-export async function runcalls(
-  job: Job,
-  state: State,
-  calls: readonly CallBlock[],
-): Promise<Message> {
+export async function runcalls(job: Job, state: State, crew: Crew): Promise<Message> {
+  const calls = callsof(state.messages);
   const hidden = hide(job, [...job.history, ...job.messages, ...state.messages]);
   const saved = state.calls === undefined ? undefined : { state: state.calls };
   const results = await nest(
@@ -77,16 +102,11 @@ export async function runcalls(
     async (scope) =>
       many({ ...scope, inbox: undefined }, { count: calls.length }, async (at, own) => {
         const call = calls[at];
+        if (call && !hidden.has(call.name) && aside(job, call)) {
+          return crew.start(`${state.steps}/${at}`, call);
+        }
         return call && runcall({ job, hidden }, call, own);
       }),
   );
   return { role: 'tool', content: results.filter((result) => isresult(result)) };
-}
-
-export function callsof(messages: readonly Message[]): readonly CallBlock[] {
-  const message = messages.at(-1);
-  if (message?.role !== 'assistant') {
-    return [];
-  }
-  return message.content.filter((block) => block.type === 'call');
 }

@@ -1,5 +1,5 @@
 import type { Reached, Referee, Tried } from '#src/agent/goal';
-import type { Message } from '#src/agent/message';
+import type { CallBlock, Message, ResultBlock } from '#src/agent/message';
 import type { Choice, Model, Reason, Settings, ToolSpec, Usage } from '#src/agent/model';
 import type { Finder } from '#src/agent/search';
 import type { Skills } from '#src/agent/skill';
@@ -66,6 +66,17 @@ export type Progress = {
   readonly usage: Usage;
 };
 
+/** A call that runs while the agent goes on. */
+export type Task = {
+  readonly call: CallBlock;
+  /** Its progress. */
+  readonly state?: unknown;
+  /** An answer that it has not used yet. */
+  readonly answer?: { readonly value: unknown } | undefined;
+  /** What it returned, until the agent has read it. */
+  readonly result?: ResultBlock;
+};
+
 export type State = {
   /** When the run began. */
   readonly time: number;
@@ -75,6 +86,12 @@ export type State = {
   readonly reason: Reason;
   /** Progress of the tool calls of the current step. */
   readonly calls?: unknown;
+  /** The calls that run while the agent goes on. `next` is the one that the next answer is for. */
+  readonly tasks?: {
+    readonly list: Readonly<Record<string, Task>>;
+    readonly next?: string | undefined;
+    readonly answer?: { readonly value: unknown } | undefined;
+  };
   /** What the judge of the goal has said. */
   readonly goal?: Tried;
   /** What was used before a limit was reached. Continuing the run gives it a new allowance. */

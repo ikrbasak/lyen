@@ -1,5 +1,6 @@
+import { setTimeout } from 'node:timers/promises';
 import { createKit, mockModel } from '@lyen/core';
-import type { Message } from '@lyen/core';
+import type { Message, Model, ModelPart } from '@lyen/core';
 import { pino } from 'pino';
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
@@ -65,6 +66,24 @@ async function end(error: Error): Promise<Chunk | undefined> {
   const source: Source = { id: 'one', result, [Symbol.asyncIterator]: nothing };
   const all = await Array.fromAsync(chunks(source));
   return all.at(-2);
+}
+
+// Writes a text, in the middle of which a tool ends.
+async function* interrupted(over: PromiseWithResolvers<string>): AsyncGenerator<ModelPart> {
+  yield { type: 'text', text: 'One ' };
+  over.resolve('over');
+  await setTimeout(5);
+  yield { type: 'text', text: 'two' };
+  yield { type: 'finish', reason: 'stop', usage: { input: 0, output: 0, cached: 0 } };
+}
+
+// Calls a tool, and then writes while it runs.
+function talking(over: PromiseWithResolvers<string>): Model {
+  const script = mockModel([[{ name: 'slow', input: {} }]]);
+  return {
+    id: 'talking',
+    stream: (req) => (req.messages.length > 1 ? interrupted(over) : script.stream(req)),
+  };
 }
 
 describe('streams for useChat', () => {
@@ -153,6 +172,39 @@ describe('streams for useChat', () => {
     const message = await show(() => app.stream('chat', 'Hi'));
 
     expect(message?.parts[0]).toMatchObject({ type: 'tool-quiet', state: 'output-available' });
+  });
+
+  test('a tool in the background shows its real result, and does not cut a text', async () => {
+    const over = Promise.withResolvers<string>();
+    const slow = tool({
+      ...about,
+      id: 'slow',
+      background: true,
+      input: z.object({}),
+      run: async () => over.promise,
+    });
+    const own = agent({
+      id: 'chat',
+      name: 'Chat',
+      description: 'Chats',
+      instructions: '',
+      model: talking(over),
+      tools: { slow },
+    });
+    const app = start({ agents: { chat: own }, log });
+    const message = await show(() => app.stream('chat', 'Hi'));
+
+    expect(message?.parts).toMatchObject([
+      { type: 'tool-slow', state: 'output-available', output: 'over' },
+      { type: 'text', text: 'One two' },
+      { type: 'text', text: 'One two' },
+    ]);
+    expect(history([hello, message])).toMatchObject([
+      { role: 'user' },
+      { role: 'assistant', content: [{ type: 'call', name: 'slow' }] },
+      { role: 'tool', content: [{ type: 'result', data: 'over' }] },
+      { role: 'assistant', content: [{ text: 'One two' }, { text: 'One two' }] },
+    ]);
   });
 
   test('a page that was reloaded joins the run, with what came before', async () => {

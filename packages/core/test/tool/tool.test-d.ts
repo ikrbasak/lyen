@@ -1,12 +1,12 @@
 import { describe, expectTypeOf, test } from 'vitest';
 import { z } from 'zod';
-import { createKit } from '#src/index';
+import { createKit, mockModel } from '#src/index';
 
 type Db = { find(id: string): Promise<{ name: string }> };
 type Redis = { get(key: string): Promise<string | null> };
 type Deps = { db: Db; redis: Redis };
 
-const { tool } = createKit<Deps>();
+const { tool, agent, workflow } = createKit<Deps>();
 const input = z.object({ id: z.string(), limit: z.string().transform(Number) });
 
 describe('tool types', () => {
@@ -124,5 +124,19 @@ describe('tool types', () => {
     expectTypeOf(tool({ ...rest, description: '' })).toHaveProperty('run');
     // @ts-expect-error description is missing
     expectTypeOf(tool({ ...rest, name: '' })).toHaveProperty('run');
+  });
+
+  test('a tool, an agent and a workflow can run in the background', () => {
+    const about = { id: 'a', name: 'a', description: 'a', background: true } as const;
+    const work = tool({ ...about, input: z.string(), needs: [], run: async () => 1 });
+    const chat = agent({ ...about, model: mockModel([]), instructions: '', tools: { work } });
+    const flow = workflow({ ...about, input: z.string() }).step(work);
+
+    expectTypeOf(work.background).toEqualTypeOf<boolean | undefined>();
+    expectTypeOf(chat.background).toEqualTypeOf<boolean | undefined>();
+    expectTypeOf(flow.background).toEqualTypeOf<boolean | undefined>();
+
+    // @ts-expect-error it is either in the background or not
+    tool({ ...about, background: 'later', input: z.string(), needs: [], run: async () => 1 });
   });
 });

@@ -79,6 +79,26 @@ A tool pauses with `ask`, or before it starts with `approve`. The run then rejec
 
 Progress is kept in memory unless you pass a `store`. A tool call that a crash cut off runs again, so wrap work that must not repeat in `step`.
 
+## Go on while a slow tool runs
+
+```ts
+const build = tool({
+  ...rest,
+  id: 'build',
+  background: true,
+  run: async ({ deps }) => deps.ci.build(),
+});
+```
+
+The model learns at once that a `background` tool has started, and goes on. The result comes in a later message, as an error if the tool failed. An agent that has nothing left to do waits for its tools, so no result is lost. Agents and workflows can have `background` too.
+
+- After a crash or a stop, a call that had not finished goes on from its last `step`, and one that had finished does not run again.
+- When a call asks a person or sleeps, the run pauses only once nothing else can go on. Each answer reaches the call that asked.
+- A stop, a limit or an error of the agent aborts the calls, and the run ends once they have. Listen to `signal` in tools that take long.
+- In a stream, `end` comes when the tool is really done, with the same `call` as `start`.
+
+Results are messages with the role `user`, since models take only one result for each call. They have `from: 'task'`, so that you can leave them out when you show a conversation.
+
 ## Work until a goal is reached
 
 Give an agent a `goal`, and a judge decides whether each answer reaches it. If not, the agent reads what is missing and goes on.

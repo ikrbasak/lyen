@@ -20,6 +20,12 @@ export type Options = {
   readonly retry?: { readonly max: number; readonly delay?: number };
   /** Milliseconds after which a run is aborted and rejects. */
   readonly timeout?: number;
+  /**
+   * Lets an agent go on while this runs. The model learns at once that it has started, and gets the
+   * result in a later message. The agent ends only when it has read all results. Changes nothing
+   * for a workflow or an app that runs this.
+   */
+  readonly background?: boolean;
 };
 
 /**

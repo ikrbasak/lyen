@@ -130,7 +130,8 @@ async function* convert(stream: Source, opts: ChatOptions): AsyncGenerator<Chunk
       yield* path.length === depth.run ? add(event) : [];
     } else {
       const more = toolchunk(event, { tools, error });
-      yield* more.length > 0 ? [...end(), ...more] : [];
+      // A tool that ran in the background can end in the middle of a text.
+      yield* type === 'start' && more.length > 0 ? [...end(), ...more] : more;
     }
   }
   yield* end();

@@ -6,6 +6,7 @@ First release: tools, agents and workflows that declare the clients they need, a
 
 - **Typed dependencies.** `createKit<Deps>()` gives you `tool`, `agent`, `skill`, `guard`, `workflow`, `graph`, `topic` and `start`. A tool lists what it `needs` and receives only that. `start` asks for exactly what everything you registered needs, however deeply it is nested, so a missing client is a compile error.
 - **Agents.** Structured output that can be shown while it is written, streaming, model fallback, and limits on steps and tokens. An agent is a tool, so a subagent is an agent in another agent's `tools`.
+- **Background tools.** Mark a tool, agent or workflow with `background`, and the agent goes on while it runs and reads the result when it is there. Calls survive a crash, can ask a person, and end with the run.
 - **Goals.** Give an agent a `goal`, and a model or a function of yours judges each answer. The agent goes on with what is missing, and the result says whether the goal was reached.
 - **Skills.** Instructions with their own tools, which an agent loads only when it needs them. Until then the model sees one line per skill, so prompts stay small.
 - **Tool search.** With `search`, an agent with very many tools shows the model only a few and lets it find the others by what they do, by words or by meaning.

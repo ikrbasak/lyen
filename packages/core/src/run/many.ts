@@ -65,16 +65,32 @@ function queue({ count, after = [] }: Plan, done: Readonly<Record<string, unknow
   return { first: take(all), freed: (at) => take(next.get(at) ?? []) };
 }
 
-// The pause of a whole is that of one part. One that waits for a person comes
-// before one that only sleeps, but the whole still goes on when the first sleep ends.
+/**
+ * Chooses the pause of a whole from those of its parts. One that waits for a
+ * person comes before one that only sleeps, but the whole still goes on when
+ * the first sleep ends.
+ *
+ * @param errors - The pauses of the parts.
+ * @returns The pause to show, and when the whole goes on by itself.
+ */
+export function leading(errors: readonly SuspendedError[]): {
+  readonly first: SuspendedError | undefined;
+  readonly until: number | undefined;
+} {
+  const naps = errors.flatMap(({ until }) => until ?? []);
+  return {
+    first: errors.find(({ question }) => !automatic(question)) ?? errors[0],
+    until: naps.length > 0 ? Math.min(...naps) : undefined,
+  };
+}
+
 function pause(parts: readonly Pause[], state: State): SuspendedError | undefined {
-  const first = parts.find(({ error }) => !automatic(error.question)) ?? parts[0];
+  const { first: error, until } = leading(parts.map((part) => part.error));
+  const first = parts.find((part) => part.error === error);
   if (!first) {
     return undefined;
   }
   const { id, question } = first.error;
-  const naps = parts.flatMap(({ error }) => error.until ?? []);
-  const until = naps.length > 0 ? Math.min(...naps) : undefined;
   return new SuspendedError({ id, question, until, state: { ...state, next: first.at } });
 }
 

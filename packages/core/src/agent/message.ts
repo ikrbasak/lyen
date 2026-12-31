@@ -49,8 +49,8 @@ export type Message =
   | {
       readonly role: 'user';
       readonly content: string | readonly (TextBlock | FileBlock)[];
-      /** Who wrote it, if it was not a person: the judge of a goal. */
-      readonly from?: 'goal';
+      /** Who wrote it, if it was not a person: the judge of a goal, or a tool that ran in the background. */
+      readonly from?: 'goal' | 'task';
     }
   | {
       readonly role: 'assistant';

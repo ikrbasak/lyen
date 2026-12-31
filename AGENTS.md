@@ -4,18 +4,17 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 
 ## Commands
 
-| Task                         | Command                                                            |
-| ---------------------------- | ------------------------------------------------------------------ |
-| Install tools and Git hooks  | `mise install --locked`                                            |
-| Install packages             | `pnpm install --frozen-lockfile`                                   |
-| Run every check              | `pnpm turbo run build typecheck test test:types lint format:check` |
-| Format all files             | `pnpm format`                                                      |
-| Check one package            | `pnpm turbo run test --filter=@lyen/core`                          |
-| Run the example              | `pnpm turbo run start`                                             |
-| Check the packed tarball     | `pnpm check:pack`                                                  |
-| Describe a release change    | `pnpm changeset`                                                   |
-| Set versions and changelogs  | `pnpm changeset version`                                           |
-| Tag a release that is on npm | `pnpm changeset tag`                                               |
+| Task                        | Command                                                            |
+| --------------------------- | ------------------------------------------------------------------ |
+| Install tools and Git hooks | `mise install --locked`                                            |
+| Install packages            | `pnpm install --frozen-lockfile`                                   |
+| Run every check             | `pnpm turbo run build typecheck test test:types lint format:check` |
+| Format all files            | `pnpm format`                                                      |
+| Check one package           | `pnpm turbo run test --filter=@lyen/core`                          |
+| Run the example             | `pnpm turbo run start`                                             |
+| Check the packed tarball    | `pnpm check:pack`                                                  |
+| Describe a release change   | `pnpm changeset`                                                   |
+| Set versions and changelogs | `pnpm release version alpha`, or `beta` or `latest`                |
 
 ## Layout
 
@@ -54,7 +53,7 @@ The general ones are `codebase-design`, `domain-modeling`, `pnpm`, `turborepo` a
 - Write tool configs in TypeScript when the tool supports it.
 - Never weaken a type, skip a test or disable a lint rule to get a green run. A rule that is off in `oxlint.config.ts` needs a written reason.
 - Commit IDs are SHA-256, so 64 characters long. Never assume 40.
-- Do not publish to npm. The owner starts the `release` workflow on GitHub, which stages all packages, and approves them together on npmjs.com. A new package needs a first release by the owner by hand.
+- Do not publish to npm. Only the owner does, with the `release` workflow on GitHub, whose file says how. All packages have the same version and go out together. The owner makes the first release of a new package by hand, because npm lets no workflow do that.
 
 ## Not part of Lyen
 

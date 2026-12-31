@@ -1,25 +1,44 @@
-# Sends the versions that are not on npm yet to its staging area. Nobody can install them until the
-# owner approves them on npmjs.com.
+# Releases all packages together, in three steps. Nobody gets a new version before the last one.
+# 1. `stage` sends them to the staging area of npm. The owner approves them there as one batch.
+# 2. They are on npm then, but only under the tag `candidate`. The owner approves `promote` here.
+# 3. `promote` installs and runs them from npm, and moves the tag of the channel for all of them.
 name: release
 
 on:
   workflow_dispatch:
+    inputs:
+      channel:
+        description: Who gets it
+        type: choice
+        options: [alpha, beta, latest]
+        required: true
+      back:
+        description: 'To go back: a version that is on npm, such as 0.1.0. Leave it empty for a release'
+        type: string
 
 permissions:
   contents: read
 
+concurrency:
+  group: release
+
+env:
+  CHANNEL: ${{ inputs.channel }}
+
 jobs:
   check:
+    if: inputs.back == '' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/ci.yml
 
   stage:
     needs: check
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
       id-token: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,4 +49,50 @@ jobs:
           install: false
       - run: mise install --locked
       - run: pnpm install --frozen-lockfile
-      - run: pnpm release --no-git-tag
+      - id: version
+        run: pnpm release check "$CHANNEL"
+      - run: pnpm turbo run build
+      - run: pnpm -r stage publish --tag candidate --access public --no-git-checks
+
+  promote:
+    needs: stage
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (needs.stage.result == 'success' || inputs.back != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: ${{ inputs.back || needs.stage.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          version: 2026.12.5
+          install: false
+      - run: mise install --locked
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm release live "$VERSION"
+      - run: node scripts/pack.ts "$VERSION"
+      - run: pnpm release promote "$CHANNEL" "$VERSION"
+
+  tag:
+    needs: [stage, promote]
+    if: ${{ !cancelled() && needs.stage.result == 'success' && needs.promote.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.stage.outputs.version }}
+        run: >-
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
+          --title "$VERSION" --generate-notes
+          ${{ inputs.channel == 'latest' && '--latest' || '--prerelease' }}

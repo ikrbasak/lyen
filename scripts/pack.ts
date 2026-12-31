@@ -1,11 +1,14 @@
-// Installs the packed packages in a project outside the workspace, then
-// typechecks and runs it with the official compiler, as a user of it would.
+// Typechecks and runs a project outside the workspace that has installed the packed packages, or
+// with a version, such as `0.1.0`, those from npm.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { parseArgs } from 'node:util';
 
 const root = path.join(import.meta.dirname, '..');
+const { positionals } = parseArgs({ allowPositionals: true });
+const [version] = positionals;
 const dir = mkdtempSync(path.join(tmpdir(), 'lyen-pack-'));
 const versions = {
   typescript: '7.1.2',
@@ -258,7 +261,7 @@ function inspect(name: string): void {
 }
 
 try {
-  for (const name of names) {
+  for (const name of version === undefined ? names : []) {
     run(
       'pnpm',
       ['--filter', `@lyen/${name}`, 'pack', '--out', path.join(dir, `${name}.tgz`)],
@@ -268,7 +271,7 @@ try {
   }
   const deps: Record<string, string> = { ...versions };
   for (const name of names) {
-    deps[`@lyen/${name}`] = `file:./${name}.tgz`;
+    deps[`@lyen/${name}`] = version ?? `file:./${name}.tgz`;
   }
   writeFileSync(
     path.join(dir, 'package.json'),
@@ -291,7 +294,7 @@ try {
   const loose = ['tsc', '--strict', '--target', 'esnext', '--skipLibCheck', '--module', 'nodenext'];
   run('npx', [...loose, 'provider.ts'], dir);
   run('node', ['provider.js'], dir);
-  console.log('The packed tarballs are valid.');
+  console.log('The packages are valid.');
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

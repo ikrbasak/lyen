@@ -5,8 +5,7 @@
   "changelog": "@changesets/cli/changelog",
   "commit": false,
   "ignore": [],
-  "fixed": [],
+  "fixed": [["@lyen/*", "!@lyen/contract", "!@lyen/tsconfig", "!@lyen/example-*", "!@lyen/root"]],
   "linked": [],
-  "updateInternalDependencies": "patch",
-  "stagedPublishing": true
+  "updateInternalDependencies": "patch"
 }

@@ -19,7 +19,7 @@
     "typecheck": "tsrs --noEmit",
     "lint": "oxlint --deny-warnings --no-error-on-unmatched-pattern *.config.ts scripts",
     "check:pack": "node scripts/pack.ts",
-    "release": "turbo run build && changeset publish"
+    "release": "node scripts/release.ts"
   },
   "devDependencies": {
     "@changesets/cli": "catalog:",

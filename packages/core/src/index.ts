@@ -31,6 +31,7 @@ export type {
   More,
   NewRunOptions,
   QueueOptions,
+  ResultOptions,
   RunOptions,
   Trigger,
   WorkOptions,
@@ -42,6 +43,7 @@ export type { Tools } from '#src/tool/tools';
 export {
   BusyError,
   DeclinedError,
+  FailedError,
   GuardError,
   LimitError,
   NotFoundError,

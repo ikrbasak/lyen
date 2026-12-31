@@ -93,6 +93,8 @@ process.once('SIGTERM', () => worker.stop({ wait: 10_000 }));
 
 Workers can be in any number of processes that share a `store`, and need no other service. A run that sleeps or waits for a person holds no process. One whose process is gone goes on in another worker from its last saved progress, so a tool call may run twice: wrap work that must not repeat in `step`. A run that fails starts again up to 3 times.
 
+`app.result('report', id)` waits for a queued run in any process, and returns what it returned. Results are kept for an hour, or for the `keep` milliseconds you pass to `queue`.
+
 `app.answer(id, value)` answers a queued run that waits for a person. The clocks of the processes must roughly agree.
 
 ## React to events

@@ -7,8 +7,9 @@ import type { Bag, Unit } from '#src/tool/exec';
 import { parse } from '#src/tool/schema';
 import { ring } from '#src/worker/hub';
 import type { Hub } from '#src/worker/hub';
+import { announce } from '#src/worker/result';
 
-const cfg = { max: 3, delay: 1000 } as const;
+const cfg = { max: 3, delay: 1000, keep: 3_600_000 } as const;
 
 /** The options of `app.queue`, once their types no longer matter. */
 export type LooseQueue = {
@@ -16,21 +17,24 @@ export type LooseQueue = {
   readonly delay?: number;
   readonly retry?: { readonly max: number; readonly delay?: number };
   readonly context?: Bag | undefined;
+  readonly keep?: number;
 };
 
 // Checks and saves a run for a worker.
 export async function enqueue(
-  { jobs }: Pick<Hub, 'jobs'>,
+  hub: Hub,
   tools: Readonly<Record<string, Unit>>,
   call: { readonly name: string; readonly input: unknown } & LooseQueue,
 ): Promise<string> {
   const { name, input, id = crypto.randomUUID(), delay = 0, context, retry } = call;
+  const { keep = cfg.keep } = call;
   const tool = find(tools, name);
   await parse(tool.input, input, tool.id);
   const time = Date.now();
-  const job = { context, tries: 0, retry: { ...cfg, ...retry } };
+  const job = { context, tries: 0, keep, retry: { max: cfg.max, delay: cfg.delay, ...retry } };
   const rest = { status: 'queued', question: undefined, state: undefined, inbox: [] } as const;
-  await jobs.add({ id, name, input, time, job, ...rest }, time + delay);
+  await hub.jobs.add({ id, name, input, time, job, ...rest }, time + delay);
+  await ring(hub);
   return id;
 }
 
@@ -53,10 +57,8 @@ export async function reply(hub: Hub, id: string, value: unknown): Promise<void>
 }
 
 // `stop` and `drop` that also work on runs no process is working on.
-export function control(
-  { saved, jobs }: Pick<Hub, 'saved' | 'jobs'>,
-  active: Tracker,
-): Pick<Tracker, 'stop' | 'drop'> {
+export function control(hub: Hub, active: Tracker): Pick<Tracker, 'stop' | 'drop'> {
+  const { saved, jobs } = hub;
   const res: Pick<Tracker, 'stop' | 'drop'> = {
     stop: async (id) => {
       const run = await saved.read(id);
@@ -71,10 +73,12 @@ export function control(
         }
         await saved.write({ ...now, status: 'stopped' });
       });
+      await announce(hub, id);
     },
     drop: async (id) => {
       const run = await saved.read(id);
       await (run?.job ? jobs.hold(id, async () => active.drop(id)) : active.drop(id));
+      await announce(hub, id);
     },
   };
   return res;

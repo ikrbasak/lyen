@@ -21,6 +21,8 @@ export type RunInfo = {
   readonly question: unknown;
   /** When a queued or sleeping run goes on, in milliseconds since 1970. */
   readonly until?: number | undefined;
+  /** Why a run failed, or why it is tried again. */
+  readonly error?: string | undefined;
 };
 
 /** What a worker needs to know about a queued run. */
@@ -31,6 +33,8 @@ export type Job = {
   readonly retry: { readonly max: number; readonly delay: number };
   /** The answer a paused run goes on with. */
   readonly answer?: { readonly value: unknown } | undefined;
+  /** For how many milliseconds the result is kept. */
+  readonly keep?: number | undefined;
 };
 
 /** Everything needed to continue a run. */
@@ -46,8 +50,8 @@ export type Saved = {
 const prefix = 'run/';
 
 // Leaves out the input and progress, which can be large.
-function brief({ id, name, status, time, question, until }: Saved): RunInfo {
-  const info = { id, name, status, time, question };
+function brief({ id, name, status, time, question, until, error }: Saved): RunInfo {
+  const info = { id, name, status, time, question, ...(error === undefined ? {} : { error }) };
   const waits = status === 'queued' || status === 'paused';
   return waits && until !== undefined ? { ...info, until } : info;
 }

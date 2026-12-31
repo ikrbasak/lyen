@@ -1,5 +1,6 @@
 import type { Events } from '#src/service/events';
 import type { Logger } from '#src/service/log';
+import { createBell } from '#src/worker/bell';
 import { dispatch } from '#src/worker/dispatch';
 import { topic } from '#src/worker/hub';
 import type { Hub, LooseWork } from '#src/worker/hub';
@@ -7,7 +8,7 @@ import type { Due } from '#src/worker/jobs';
 import { runner } from '#src/worker/runner';
 import { timer } from '#src/worker/timer';
 
-const cfg = { limit: 10, poll: 1000, page: 100, rest: 5 } as const;
+const cfg = { limit: 10, poll: 1000, page: 100, rest: 5, clean: 60_000 } as const;
 
 /** Takes queued runs until it is stopped. Returned by `app.work`. */
 export type Worker = {
@@ -23,25 +24,6 @@ export type Worker = {
    */
   stop: (opts?: { readonly wait?: number }) => Promise<void>;
 };
-
-type Bell = { readonly ring: () => void; readonly wait: (delay: number) => Promise<void> };
-
-// Ringing before the wait counts too, so nothing that is queued meanwhile is missed.
-function createBell(): Bell {
-  let now = Promise.withResolvers<boolean>();
-  const res: Bell = {
-    ring: () => {
-      now.resolve(true);
-    },
-    wait: async (delay) => {
-      const time = setTimeout(now.resolve, Math.max(delay, 0), true);
-      await now.promise;
-      clearTimeout(time);
-      now = Promise.withResolvers<boolean>();
-    },
-  };
-  return res;
-}
 
 // The runs that are active in this worker.
 type Pool = {
@@ -123,7 +105,7 @@ export function work(hub: Hub, opts: LooseWork): Worker {
   const { limit = cfg.limit, poll = cfg.poll, crons = [] } = opts;
   const closing = new AbortController();
   const { ring: wake, wait } = createBell();
-  const now = { open: true };
+  const now = { open: true, clean: 0 };
   const { tick } = timer(hub, crons);
   const run = runner(hub, opts, closing.signal);
   const pool = createPool(hub, { ...opts, poll, limit }, run, wake);
@@ -144,6 +126,13 @@ export function work(hub: Hub, opts: LooseWork): Worker {
     return more ? look(page.at(-1)?.key) : next;
   }
 
+  async function clean(): Promise<void> {
+    if (now.clean <= Date.now()) {
+      now.clean = Date.now() + cfg.clean;
+      await hub.ends.clean();
+    }
+  }
+
   async function loop(): Promise<void> {
     try {
       await jobs.repair();
@@ -153,6 +142,7 @@ export function work(hub: Hub, opts: LooseWork): Worker {
     while (now.open) {
       let next = Date.now() + poll;
       try {
+        await clean();
         await dispatch(hub);
         next = Math.min(await tick(), await look());
       } catch (error) {

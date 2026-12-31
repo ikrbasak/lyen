@@ -1,25 +1,47 @@
 import { NotFoundError } from '#src/run/error';
+import type { ResultOptions } from '#src/app';
+import type { Scope } from '#src/run/scope';
 import type { Topic } from '#src/run/topic';
+import type { Tracker } from '#src/run/track';
+import { again } from '#src/worker/again';
+import type { LooseOptions } from '#src/worker/again';
 import { reply } from '#src/worker/control';
 import type { LooseQueue } from '#src/worker/control';
 import { send } from '#src/worker/dispatch';
 import type { LooseTrigger } from '#src/worker/dispatch';
 import type { Hub, LooseWork } from '#src/worker/hub';
+import { result } from '#src/worker/result';
 import { work } from '#src/worker/worker';
 import type { Worker } from '#src/worker/worker';
 
-/** What an app does through workers, once its types no longer matter. */
+/** What an app does with saved runs and through workers, once its types no longer matter. */
 export type Background = {
+  readonly resume: (
+    name: string,
+    id: string,
+    answer: unknown,
+    opts?: LooseOptions,
+  ) => Promise<unknown>;
+  readonly continue: (name: string, id: string, opts?: LooseOptions) => Promise<unknown>;
   readonly queue: (name: string, input: unknown, opts?: LooseQueue) => Promise<string>;
+  readonly result: (name: string, id: string, opts?: ResultOptions) => Promise<unknown>;
   readonly answer: (id: string, value: unknown) => Promise<void>;
   readonly send: (topic: Topic, data: unknown) => Promise<string>;
   readonly on: (topic: Topic, trigger: LooseTrigger) => void;
   readonly work: (opts?: LooseWork) => Worker;
 };
 
-export function background(hub: Hub): Background {
+export function background(
+  hub: Hub,
+  active: Tracker,
+  base: Pick<Scope, 'cache' | 'trace'>,
+): Background {
   const res: Background = {
+    resume: async (name, id, value, opts) =>
+      again(hub, active, { name, id, answer: { value }, base }, opts),
+    continue: async (name, id, opts) => again(hub, active, { name, id, base }, opts),
     queue: async (name, input, opts = {}) => hub.queue(name, input, opts),
+    result: async (name, id, { signal } = {}) => result(hub, { name, id }, signal),
     answer: async (id, value) => reply(hub, id, value),
     send: async (topic, data) => send(hub, topic, data),
     on: (topic, trigger) => {

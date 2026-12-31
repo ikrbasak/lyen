@@ -19,7 +19,7 @@ export function timer(hub: Hub, crons: readonly LooseCron[]): Timer {
     const last = await hub.store.get(mark);
     if (typeof last !== 'number' || last < at) {
       hub.log.debug({ cron: id }, `Cron "${name}" is due`);
-      await hub.queue(run, input, { id: `${id}/${new Date(at).toISOString()}`, context });
+      await hub.queue(run, input, { id: `${id}/${new Date(at).toISOString()}`, context, keep: 0 });
       await hub.store.set(mark, at);
     }
   }

@@ -41,6 +41,12 @@ describe('queue and work', () => {
     expectTypeOf(app.queue('other', 'a')).not.toBeAny();
   });
 
+  test('a result has the type of its tool', () => {
+    expectTypeOf(app.result('report', 'id')).toEqualTypeOf<Promise<string>>();
+    // @ts-expect-error there is no such tool
+    expectTypeOf(app.result('other', 'id')).not.toBeAny();
+  });
+
   test('a cron needs the input and context of its tool', () => {
     expectTypeOf(app.work).returns.toEqualTypeOf<Worker>();
     expectTypeOf({ ...about, run: 'report', input: { month: 5 }, cron } as const).toExtend<

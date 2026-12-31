@@ -134,6 +134,29 @@ export class StoppedError extends Error {
 }
 
 /**
+ * Thrown by `app.result` when a queued run has failed for the last time. Its
+ * progress is saved: pass `id` to `app.continue` to go on.
+ *
+ * @example
+ * ```ts
+ * if (error instanceof FailedError) console.error(error.id, error.reason);
+ * ```
+ */
+export class FailedError extends Error {
+  override readonly name = 'FailedError';
+  /** The id of the run. */
+  readonly id: string;
+  /** The message of the last error. */
+  readonly reason: string;
+
+  constructor(id: string, reason: string) {
+    super(`Run ${id} failed: ${reason}`);
+    this.id = id;
+    this.reason = reason;
+  }
+}
+
+/**
  * Thrown when a run is started, continued or dropped while it is still running
  * in this process.
  *

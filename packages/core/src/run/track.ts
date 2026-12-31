@@ -6,6 +6,7 @@ import {
   StoppedError,
   SuspendedError,
 } from '#src/run/error';
+import type { Ends } from '#src/run/end';
 import { records, series } from '#src/run/record';
 import type { Records, RunInfo, Saved, Status } from '#src/run/record';
 import { listen, reach } from '#src/run/remote';
@@ -100,18 +101,18 @@ export type Tracker = {
 // The record of one run while it is active.
 type Entry = {
   readonly save: (state: unknown) => Promise<void>;
-  readonly finish: () => Promise<void>;
+  readonly finish: (data: unknown) => Promise<void>;
   readonly fail: (error: unknown, stopped: boolean) => Promise<void>;
 };
 
 function entry(
-  saved: Records,
+  { saved, ends }: Pick<Tracker, 'saved'> & Pick<Shared, 'ends'>,
   { name, input, old, lost }: Call,
   run: Pick<Scope, 'id' | 'state'> & Pick<Live, 'inbox'>,
 ): Entry {
   const { id, inbox } = run;
   const now = { state: run.state, dirty: false, open: true };
-  async function write(status: Status, paused?: SuspendedError): Promise<void> {
+  async function write(status: Status, paused?: SuspendedError, error?: string): Promise<void> {
     if (lost?.aborted === true) {
       return;
     }
@@ -120,7 +121,7 @@ function entry(
     const until = paused ? paused.until : old?.until;
     // The answer is part of the progress from here on.
     const job = old?.job && { ...old.job, answer: undefined };
-    await saved.write({ ...record, question, until, job });
+    await saved.write({ ...record, question, until, job, error });
   }
   const flush = series(async () => write('running'));
   const res: Entry = {
@@ -131,9 +132,13 @@ function entry(
         await flush();
       }
     },
-    finish: async () => {
+    finish: async (data) => {
       now.open = false;
       if ((now.dirty || old) && lost?.aborted !== true) {
+        const { keep = 0 } = old?.job ?? {};
+        if (keep > 0) {
+          await ends.write(id, { name, data, until: Date.now() + keep });
+        }
         await saved.drop(id);
       }
     },
@@ -147,7 +152,7 @@ function entry(
       } else if (stopped) {
         await write('stopped');
       } else if (now.dirty || (old && old.status !== 'paused')) {
-        await write('failed');
+        await write('failed', undefined, error instanceof Error ? error.message : String(error));
       }
     },
   };
@@ -163,6 +168,7 @@ type Shared = {
   readonly store: Store;
   readonly events: Events | undefined;
   readonly log: Logger;
+  readonly ends: Ends;
 };
 
 // Runs beside the run itself, so slow or failing events do not hold it up.
@@ -185,7 +191,7 @@ async function open({ events, log }: Shared, id: string, self: Live): Promise<vo
 }
 
 export function tracker(shared: Shared, work: Work): Tracker {
-  const { store, events } = shared;
+  const { store, events, ends } = shared;
   const saved = records(store);
   const live = new Map<string, Live>();
 
@@ -198,11 +204,11 @@ export function tracker(shared: Shared, work: Work): Tracker {
   async function track(call: Call, scope: Scope, { inbox, stop }: Live): Promise<unknown> {
     const signal = AbortSignal.any([scope.signal, stop.signal]);
     const { id, state } = scope;
-    const record = entry(saved, call, { id, state, inbox });
+    const record = entry({ saved, ends }, call, { id, state, inbox });
     try {
       const { save } = record;
       const data = await work(call, { ...scope, signal, save, inbox: () => inbox.splice(0) });
-      await record.finish();
+      await record.finish(data);
       return data;
     } catch (error) {
       await record.fail(error, signal.aborted);

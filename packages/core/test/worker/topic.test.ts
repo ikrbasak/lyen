@@ -71,7 +71,7 @@ describe('events that people send', () => {
     const app = start({ store, tools: { order }, log });
     const done = vi.fn<(run: { data: unknown }) => void>();
     const worker = app.work({ ...quick, done });
-    const id = await app.queue('order', 'a');
+    const id = await app.queue('order', 'a', { keep: 0 });
     await vi.waitFor(async () => {
       await expect(app.runs()).resolves.toMatchObject([
         { status: 'paused', question: { type: 'wait', topic: 'paid' } },

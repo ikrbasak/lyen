@@ -1,3 +1,4 @@
+import type { Ends } from '#src/run/end';
 import type { Records, Saved } from '#src/run/record';
 import type { Events } from '#src/service/events';
 import type { Logger } from '#src/service/log';
@@ -45,6 +46,7 @@ export type LooseWork = {
 export type Hub = {
   readonly store: Store;
   readonly saved: Records;
+  readonly ends: Ends;
   readonly jobs: Jobs;
   readonly events: Events | undefined;
   readonly log: Logger;
@@ -55,6 +57,8 @@ export type Hub = {
   readonly triggers: Triggers;
   /** Called when something is queued in this process. */
   readonly bells: Set<() => void>;
+  /** Called when a run changes that someone in this process waits for, by its id. */
+  readonly waiting: Map<string, Set<() => void>>;
 };
 
 // Tells every worker that something is queued.

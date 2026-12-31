@@ -83,7 +83,11 @@ async function fire(hub: Hub, listener: Listener, event: Sent): Promise<void> {
   }
   try {
     // The id keeps an event that is handled again from starting a second run.
-    await hub.queue(on.run, call.input, { id: `${on.id}/${event.id}`, context: call.context });
+    await hub.queue(on.run, call.input, {
+      id: `${on.id}/${event.id}`,
+      context: call.context,
+      keep: 0,
+    });
   } catch (error) {
     if (!(error instanceof ValidationError)) {
       throw error;

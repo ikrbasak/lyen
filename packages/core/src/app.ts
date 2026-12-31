@@ -40,6 +40,14 @@ export type QueueOptions = {
    * wait doubles each time and starts at `delay`. 3 times and one second by default.
    */
   readonly retry?: { readonly max: number; readonly delay?: number };
+  /** Milliseconds for which `app.result` finds the result. One hour by default, and 0 keeps nothing. */
+  readonly keep?: number;
+};
+
+/** How long to wait for a queued run. */
+export type ResultOptions = {
+  /** Stops waiting when it aborts. The run goes on. */
+  readonly signal?: AbortSignal;
 };
 
 // Context is only asked for when the tool needs it.
@@ -197,6 +205,24 @@ export type App<TTools extends Tools<never>, TContext = Record<never, never>> = 
     input: In<TTools[TName]['input']>,
     ...more: More<Own<TContext, TTools[TName]>, QueueOptions>
   ) => Promise<string>;
+  /**
+   * Waits for a queued run, and resolves to what it returned, as plain data.
+   * Rejects with a {@link FailedError} when no try is left, with a
+   * {@link SuspendedError} when a person must answer first, with a
+   * {@link StoppedError} if it was stopped, and with a {@link NotFoundError} if
+   * there is no such run of that tool or its result is no longer kept.
+   *
+   * @example
+   * ```ts
+   * const id = await app.queue("report", { month: 5 });
+   * const report = await app.result("report", id, { signal: AbortSignal.timeout(60_000) });
+   * ```
+   */
+  result: <TName extends keyof TTools>(
+    name: TName,
+    id: string,
+    opts?: ResultOptions,
+  ) => Promise<Data<TTools[TName]>>;
   /**
    * Answers a queued run that waits for a person, and leaves it to a worker. An
    * answer that turns out to be invalid is logged, and the run waits for another.

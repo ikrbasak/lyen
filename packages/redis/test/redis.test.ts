@@ -97,6 +97,7 @@ describe('the services in a Redis server', () => {
       run: async ({ input, wait }) => {
         await wait(paid, { match: { order: input } });
         seen.push(input);
+        return input;
       },
     });
     const dbs = await Promise.all([1, 2, 3].map(async () => own.again()));
@@ -104,7 +105,8 @@ describe('the services in a Redis server', () => {
       start({ tools: { work }, store: kept, events: sent, log }),
     );
     const inputs = ['a', 'b', 'c', 'd', 'e', 'f'];
-    await Promise.all(inputs.map(async (input) => first?.queue('work', input)));
+    await Promise.all(inputs.map(async (input) => first?.queue('work', input, { id: input })));
+    const results = Promise.all(inputs.map(async (id) => first?.result('work', id)));
     const workers = others.map((app) => app.work({ poll: 20 }));
     await vi.waitFor(async () => {
       await expect(own.db.store.list('wait/')).resolves.toHaveLength(inputs.length);
@@ -119,5 +121,6 @@ describe('the services in a Redis server', () => {
     await Promise.all(workers.map(async (worker) => worker.stop()));
 
     expect(seen.toSorted()).toStrictEqual(inputs);
+    await expect(results).resolves.toStrictEqual(inputs);
   });
 });

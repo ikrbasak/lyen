@@ -53,7 +53,7 @@ describe('worker', () => {
     const done = vi.fn<(run: { data: unknown }) => void>();
     const worker = to.work({ done });
 
-    const id = await from.queue('work', 'a');
+    const id = await from.queue('work', 'a', { keep: 0 });
     await vi.waitFor(() => {
       expect(done).toHaveBeenCalledWith({ id, name: 'work', data: 'a' });
     });
@@ -69,7 +69,7 @@ describe('worker', () => {
     const apps = [1, 2, 3].map(() => start({ store, log, tools: { work }, deps: { hook } }));
     const workers = apps.map((app) => app.work({ ...quick, limit: 4 }));
     const inputs = Array.from({ length: 50 }, (_item, at) => `run ${at}`);
-    await Promise.all(inputs.map(async (input) => apps[0]?.queue('work', input)));
+    await Promise.all(inputs.map(async (input) => apps[0]?.queue('work', input, { keep: 0 })));
     await vi.waitFor(async () => {
       await expect(store.list('')).resolves.toStrictEqual([]);
     });

@@ -3,6 +3,7 @@ import type { Saved } from '#src/run/record';
 import { hopeless } from '#src/tool/exec';
 import { tell } from '#src/worker/hub';
 import type { Hub, LooseWork } from '#src/worker/hub';
+import { announce } from '#src/worker/result';
 import { duekey } from '#src/worker/jobs';
 import type { Due } from '#src/worker/jobs';
 import { take } from '#src/worker/lease';
@@ -65,9 +66,9 @@ export function runner(hub: Hub, opts: LooseWork, closing: AbortSignal): Runner 
     const { job } = old;
     const tries = old.status === 'paused' ? 1 : job.tries + 1;
     if (tries > job.retry.max + 1) {
-      await saved.write({ ...old, status: 'failed', until: undefined });
-      await jobs.settle(id, key, { retry: false });
       const error = new Error(`Run ${id} was cut off ${job.tries} times`);
+      await saved.write({ ...old, status: 'failed', until: undefined, error: error.message });
+      await jobs.settle(id, key, { retry: false });
       await tell(log, async () => opts.failed?.({ id, name, error }));
       return;
     }
@@ -81,6 +82,7 @@ export function runner(hub: Hub, opts: LooseWork, closing: AbortSignal): Runner 
       await claimed(due, lease);
     } finally {
       await lease.release();
+      await announce(hub, due.id);
     }
   }
 

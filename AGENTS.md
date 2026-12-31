@@ -17,13 +17,13 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 
 ## Layout
 
-- `packages/*`: published packages. `packages/core` is `@lyen/core`, `packages/ai-sdk` adapts AI SDK providers, `packages/sqlite` keeps data in SQLite, `packages/postgres` in Postgres, `packages/redis` in Redis, `packages/evals` measures quality, `packages/rag` searches documents, `packages/files` reads HTML and PDF files, `packages/otel` sends traces, and `packages/skills` reads `SKILL.md` files.
+- `packages/*`: published packages. `packages/core` is `@lyen/core`, `packages/ai-sdk` adapts AI SDK providers, `packages/sqlite` keeps data in SQLite, `packages/postgres` in Postgres, `packages/redis` in Redis, `packages/evals` measures quality, `packages/rag` searches documents, `packages/files` reads HTML and PDF files, `packages/otel` sends traces and metrics, and `packages/skills` reads `SKILL.md` files.
 - `tooling/tsconfig`: the shared TypeScript config.
 - `tooling/contract`: test cases that every store, cache, set of events, set of keywords and set of vectors must pass, and a way to start a server for tests in Docker. The tests of `packages/postgres` and `packages/redis` need Docker, or a server at `POSTGRES_URL` and `REDIS_URL`.
 - `examples/*`: private programs that use the packages as a consumer would.
 - `scripts/pack.ts`: installs the packed packages outside the workspace and tests it.
 - `.claude/skills/`: agent skills. `.agents/skills` is a symlink to it.
-- `.claude/execution/PROGRESS.md` and `docs/`: local notes, ignored by a `.gitignore` inside each folder. They hold what was done, how it was proven, and the decisions made. They may be missing in a fresh clone.
+- `.claude/execution/PROGRESS.md` and `docs/`: local notes, ignored by a `.gitignore` inside each folder. They hold what was done, how it was proven, and the decisions made, and `docs/mastra.md` has the order of work. They may be missing in a fresh clone.
 
 ## Skills
 
@@ -37,10 +37,18 @@ Read `lyen-style` before writing or reviewing any code here. It wins over every 
 - Each package has one `tsconfig.json`. `isolatedDeclarations` is on in `packages/*` and off in `examples/*`.
 - Import with absolute paths (`#src/tool`), never relative ones. Import Node's own modules with the `node:` prefix.
 - Each test file has exactly one root `describe`.
+- No default exports, except in tool configs.
+- Everything with an `id` needs a `name` and a `description` too, and ids are unique in an app.
+- The type of an adapter (store, cache, events, vectors, keywords) and its version in memory are in core. Each real backend is a package.
+- Only Zod and ArkType are supported validators.
 - Write tool configs in TypeScript when the tool supports it.
 - Never weaken a type, skip a test or disable a lint rule to get a green run. A rule that is off in `oxlint.config.ts` needs a written reason.
 - Commit IDs are SHA-256, so 64 characters long. Never assume 40.
 - Do not publish to npm.
+
+## Not part of Lyen
+
+A server or REST API, auth, deployers, a studio, a logger of our own, and workflows made from data at runtime. Users build their own API on Lyen, handle auth there, and pass their own Pino logger as `log`.
 
 ## Add a package
 
@@ -59,11 +67,13 @@ Split the work into targets that each fit in one reviewable commit. Start one on
 3. **Build:** write only what this target needs.
 4. **Verify:** run the proof and every check that already passed. Read the real output.
 5. **Review:** reread the diff against the checklist at the end of `lyen-style`.
-6. **Record:** update `PROGRESS.md`, then commit the work.
+6. **Record:** update `PROGRESS.md`, and this file in the same commit if a package, command, rule or decision in it changed. Then commit the work.
+
+Subagents that write code work in a git worktree of their own. Review their diff, rebase it onto `main`, merge it with `--ff-only`, and run every check again before the next one.
 
 After three failed attempts at the same problem, stop and report what you tried, the exact error and the likely cause. When resuming, read `PROGRESS.md` and rerun the last proof first.
 
-Commit with `git commit -s -S` and Conventional Commits. Git hooks lint, format and typecheck on commit, and run every check on push.
+Commit with `git commit -s -S` and Conventional Commits, without co-author or attribution lines. Git hooks lint, format and typecheck on commit, and run every check on push.
 
 ## Definition of done
 

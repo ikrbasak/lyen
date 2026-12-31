@@ -1,0 +1,7 @@
+# @lyen/files
+
+## 0.1.0-alpha.0
+
+### Minor Changes
+
+- 3c98fd8: First release: turn HTML into Markdown and a PDF into text by page, ready for `@lyen/rag`. Nothing in a file is run or fetched, a PDF is read in a thread of its own, and a file that is damaged, locked, scanned or too large gives a clear error.

@@ -14,6 +14,8 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 | Run the example             | `pnpm turbo run start`                                             |
 | Check the packed tarball    | `pnpm check:pack`                                                  |
 | Describe a release change   | `pnpm changeset`                                                   |
+| Set versions and changelogs | `pnpm changeset version`                                           |
+| Publish (only the owner)    | `pnpm release`                                                     |
 
 ## Layout
 

@@ -30,7 +30,12 @@ describe('search', () => {
   });
 
   test('adding again replaces every old piece, and a failure keeps them', async () => {
-    const search = createSearch({ embedder, vectors: createVectors(), split: { size: 16 } });
+    const search = createSearch({
+      embedder,
+      vectors: createVectors(),
+      split: { size: 16 },
+      retry: { max: 0 },
+    });
     await search.add(docs);
     embed.mockRejectedValueOnce(new Error('offline'));
 

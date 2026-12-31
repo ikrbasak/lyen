@@ -35,7 +35,9 @@ function split<TItem>(items: readonly TItem[], size: number): readonly (readonly
  */
 export function embedder(model: EmbeddingModelV4, opts: EmbedderOptions = {}): Embedder {
   const { dimensions, extra } = opts;
-  const id = `${model.provider}/${model.modelId}`;
+  // Vectors of another length must not be mistaken for these, for example in a cache.
+  const size = dimensions === undefined ? '' : `/${dimensions}`;
+  const id = `${model.provider}/${model.modelId}${size}`;
 
   async function call(
     texts: readonly string[],

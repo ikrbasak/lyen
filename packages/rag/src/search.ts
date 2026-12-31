@@ -1,4 +1,6 @@
 import type { Embedder, Keywords, Match, Text, Vector, Vectors } from '@lyen/core';
+import { embed } from '#src/embed';
+import type { EmbedOptions } from '#src/embed';
 import { merge, relative, settle } from '#src/merge';
 import type { Ranker } from '#src/rank';
 import { split } from '#src/split';
@@ -73,17 +75,20 @@ export type SearchOptions = {
   /** Sorts more hits than asked for again, more carefully, and keeps the best. */
   readonly rank?: Ranker;
 } & (
-  | {
+  | ({
       readonly embedder: Embedder;
       /** Finds pieces by meaning. Use one set of vectors for nothing else. */
       readonly vectors: Vectors;
       /** Finds pieces by their words too, such as names and codes. Use one set of keywords for nothing else. */
       readonly keywords?: Keywords;
-    }
+    } & Omit<EmbedOptions, 'signal'>)
   | {
       readonly embedder?: never;
       readonly vectors?: never;
       readonly keywords: Keywords;
+      readonly retry?: never;
+      readonly cached?: never;
+      readonly log?: never;
     }
 );
 
@@ -129,13 +134,11 @@ type Query = {
   readonly signal: AbortSignal;
 };
 
-function meaning(embedder: Embedder, vectors: Vectors): Index {
+function meaning(embedder: Embedder, vectors: Vectors, opts: EmbedOptions): Index {
   const index: Index = {
     add: async (pieces, signal) => {
-      const list = await embedder.embed(
-        pieces.map(({ text }) => text),
-        signal,
-      );
+      const texts = pieces.map(({ text }) => text);
+      const list = await embed(embedder, texts, { ...opts, signal });
       const items = pieces.map(({ id, data }, at): Vector => ({
         id,
         data,
@@ -144,8 +147,8 @@ function meaning(embedder: Embedder, vectors: Vectors): Index {
       return async () => vectors.set(items);
     },
     find: async ({ text, signal, ...query }) => {
-      const [vector] = await embedder.embed([text], signal);
-      return vector ? vectors.find({ vector, ...query }) : [];
+      const vector = await embed(embedder, text, { ...opts, signal });
+      return vectors.find({ vector, ...query });
     },
     delete: async (where) => vectors.delete(where),
   };
@@ -195,7 +198,7 @@ export function createSearch(opts: SearchOptions): Search {
     typeof how === 'function' ? how : ({ text }: Doc): readonly string[] => split(text, how);
   const never = new AbortController().signal;
   const indexes = [
-    ...(opts.embedder ? [meaning(opts.embedder, opts.vectors)] : []),
+    ...(opts.embedder ? [meaning(opts.embedder, opts.vectors, opts)] : []),
     ...(opts.keywords ? [wording(opts.keywords)] : []),
   ];
   const mixed = indexes.length > 1;

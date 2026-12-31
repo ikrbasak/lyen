@@ -33,7 +33,7 @@ describe('embedding models', () => {
       [4],
       [5],
     ]);
-    expect(model.id).toBe('fake/small');
+    expect([model.id, embedder(fake(doEmbed)).id]).toStrictEqual(['fake/small/1', 'fake/small']);
     expect(doEmbed).toHaveBeenCalledTimes(3);
     expect(doEmbed).toHaveBeenCalledWith({
       values: ['a', 'bb'],

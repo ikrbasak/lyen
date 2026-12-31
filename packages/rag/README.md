@@ -15,6 +15,35 @@ await docs.add([{ id: 'guide', text, data: { title: 'Guide', team: 'sales' } }])
 
 `embedder` can come from `@lyen/ai-sdk`, and `vectors` from `@lyen/sqlite` or `createVectors()`. Use one set of vectors for nothing else.
 
+## Without agents
+
+Nothing here needs an agent, a workflow or `start`. `embed` turns texts into vectors, for a database of your own or to compare them:
+
+```ts
+import { embed, similarity, split } from '@lyen/rag';
+
+const cached = { cache: createCache(), ttl: 86_400_000 };
+
+const pet = await embed(embedder, 'A pet', { cached }); // one vector
+const pieces = split(text, { markdown: true });
+const vectors = await embed(embedder, pieces, { cached }); // one for each piece
+
+const scores = vectors.map((vector) => similarity(pet, vector)); // 1 is the same, 0 has nothing in common
+```
+
+- **Retries:** it asks up to 2 more times, 500 milliseconds apart, unless the error says that this is of no use. Change that with `retry: { max, delay }`.
+- **Cache:** a text that is in the cache, or twice in the list, is not sent again. A cache that fails is skipped. The key is made from the `id` of the embedder and the text, so set `cached.key` if two embedders have the same `id` but other settings, such as options for one provider.
+- **Stop:** pass a `signal`.
+- **Log:** pass your Pino `log` to hear about retries and a cache that fails.
+
+`createSearch` takes the same `retry`, `cached` and `log`, and works in any script:
+
+```ts
+const docs = createSearch({ embedder, vectors: createVectors(), cached });
+await docs.add([{ id: 'guide', text }]);
+const [best] = await docs.find('How do I get a refund?');
+```
+
 ## HTML and PDF
 
 `html` and `pdf` of [`@lyen/files`](../files) turn files into text. A document can have `pages` instead of a `text`, and then each hit has the `page` it is on:

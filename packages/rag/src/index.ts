@@ -1,3 +1,5 @@
+export { embed, similarity } from '#src/embed';
+export type { EmbedOptions } from '#src/embed';
 export { ranker } from '#src/rank';
 export type { Ranker } from '#src/rank';
 export { createSearch } from '#src/search';

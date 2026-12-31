@@ -33,7 +33,7 @@ const data = await app.run('user', { id: '1' });
 - [`@lyen/rag`](packages/rag) lets agents search your documents, and share what they learned.
 - [`@lyen/files`](packages/files) turns HTML and PDF files into text to search.
 - [`@lyen/skills`](packages/skills) loads skills from `SKILL.md` files.
-- [`@lyen/mcp`](packages/mcp) uses the tools of MCP servers.
+- [`@lyen/mcp`](packages/mcp) uses the tools of MCP servers, and offers an app as one.
 - [`@lyen/otel`](packages/otel) sends traces to OpenTelemetry.
 - [`@lyen/evals`](packages/evals) measures how good the answers are.
 - [Zod](https://zod.dev) and [ArkType](https://arktype.io) are the supported validators.

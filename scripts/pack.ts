@@ -59,7 +59,7 @@ import { router } from "@lyen/ai-sdk";
 import { calls, createFeedback, evaluate, includes } from "@lyen/evals";
 import { otel } from "@lyen/otel";
 import { readSkills } from "@lyen/skills";
-import { ConnectionError, createClient } from "@lyen/mcp";
+import { ConnectionError, createClient, createServer } from "@lyen/mcp";
 import { FileError, html, pdf } from "@lyen/files";
 import { createKnowledge, createSearch, embed, knowledgeTools } from "@lyen/rag";
 import type { KnowledgeBase } from "@lyen/rag";
@@ -166,6 +166,15 @@ const remote = { id: "shop", name: "Shop", description: "Orders", log };
 const shop = createClient({ ...remote, server: { command: "no-such-program" } });
 const gone: unknown = await shop.list().catch((error: unknown) => error);
 if (!(gone instanceof ConnectionError)) throw new Error("Expected a ConnectionError");
+const offered = createServer(app, { ...remote, tools: { chat } });
+const url = "https://shop.test/mcp";
+const near = createClient({
+  ...remote,
+  server: { url, fetch: async (at, init) => offered.fetch(new Request(at, init)) },
+});
+const heard = await near.call("chat", { prompt: "Hi" });
+if (heard.text !== "Hello") throw new Error("The MCP server is wrong");
+await near.close();
 const pool: Pool = {
   query: async () => ({ rows: [{ value: '"kept"' }] }),
   connect: async () => { throw new Error("Not used"); },

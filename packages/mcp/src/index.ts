@@ -20,3 +20,16 @@ export type {
   ToolInfo,
   ToolsOptions,
 } from '#src/options';
+export { createServer } from '#src/serve/server';
+export type {
+  AskOptions,
+  Asked,
+  FetchOptions,
+  Form,
+  Local,
+  Offer,
+  Offered,
+  OfferedResources,
+  Server,
+  ServerOptions,
+} from '#src/serve/options';

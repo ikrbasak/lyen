@@ -1,6 +1,6 @@
 # @lyen/mcp
 
-Use the tools of [MCP](https://modelcontextprotocol.io) servers in Lyen.
+Use the tools of [MCP](https://modelcontextprotocol.io) servers in Lyen, and offer your own app as one.
 
 ```sh
 pnpm add @lyen/mcp
@@ -108,3 +108,81 @@ A server is a stranger, and all it sends is text that can try to mislead a model
 - A schema from a server is checked in your process, and one made to be slow can hold it up.
 
 Both ways to connect are supported, standard input and output and Streamable HTTP, with the protocol versions from `2024-10-07` to `2026-07-28`. The old transport with only server-sent events is not.
+
+## Your app as a server
+
+`createServer` offers chosen tools, agents and workflows of an app to MCP clients:
+
+```ts
+import { createServer } from '@lyen/mcp';
+
+const server = createServer(app, {
+  id: 'shop',
+  name: 'Shop',
+  description: 'Orders and refunds',
+  tools: { order, support },
+  hints: { order: { readonly: true } },
+  resources: { order: { tool: order, uri: 'shop://orders/{id}' } },
+  prompts: { reply },
+  log,
+});
+```
+
+Pass the same objects under the same names as to `start`. Nothing else of the app can be reached. A name that the app does not have does not compile, and neither does a request without the `context` that the offered tools need.
+
+It starts no web server. Give `fetch` a web `Request` in your own, after your own sign-in:
+
+```ts
+hono.all('/mcp', async (c) => {
+  const user = await signin(c.req.raw);
+  return user
+    ? server.fetch(c.req.raw, { context: { user }, caller: user.id })
+    : c.text('Sign in first', 401);
+});
+```
+
+In a program that clients start, use standard input and output instead. Nothing else may write to the output, so send the log to `stderr`, for example with `pino(pino.destination(2))`:
+
+```ts
+await server.stdio({ context: { user } });
+```
+
+- Clients get what a model would see of a result, so `show` also protects this way out.
+- An agent takes only a `prompt`. A client cannot choose a `thread` or a `user`, or send old messages. For an agent with memory, offer a tool of your own that takes the thread from `context`.
+- A resource gives its tool the parts of the address as texts. The input of a prompt can also have only texts, and its tool returns the text. Neither can ask for approval.
+- Clients learn what is wrong with their input. Every other error is only "The tool failed" and the id of the run, and the log has the rest. Return a text from `explain` to say more.
+- Progress is a count without words, unless `progress` returns a text for an event.
+- A run stops when the client cancels it or goes away.
+- `fetch` keeps no sessions and works with many processes. Older clients are served too, but cannot be asked anything over HTTP.
+
+### Runs that wait
+
+By default a client learns that its run waits for approval, and its id. Someone on your side goes on with `app.resume`, and the result stays with you.
+
+With `ask`, the caller is asked instead:
+
+```ts
+ask: {
+  tools: ['support'],
+  key: cfg.key,
+  store,
+  form: ({ question }) =>
+    question === 'Which size?'
+      ? { message: question, schema: z.object({ size: z.number() }), field: 'size' }
+      : undefined,
+},
+```
+
+- The caller approves its own call, and a program can say yes without showing it to anyone. List only tools for which that is enough.
+- The question shows the name, description and input of the tool that waits, also of a tool inside an agent.
+- `key` has at least 32 bytes and signs what the client sends back. An answer counts once, for the same tool, input and `caller`, and for ten minutes or `expires`. The client can read the id of the run in it.
+- `store` is the one of your app. All processes must share it.
+- If a process dies while it goes on with an answer, only you can go on with that run.
+
+### What you must check yourself
+
+- **Who asks.** `fetch` and `stdio` check nobody. Verify the token first, also that it was made for your server, and take `context` and `caller` from it, never from the request. The MCP SDK has `requireBearerAuth` for that.
+- **The host.** A web page can point its own name at your machine, and then reach a server that only listens there. Set `hosts` to your host names, or check the `Host` header yourself.
+- **Web pages.** Requests with an `Origin` are refused, unless it is in `origins`. CORS headers are up to you.
+- **How much.** Limit the requests of each caller, and set a `limit` on agents. A body can have at most 4 MB.
+- **Runs.** `app.resume`, `app.runs` and `app.drop` do not ask who calls them. Check that the run belongs to the person before you offer them.

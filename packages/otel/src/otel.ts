@@ -1,13 +1,16 @@
 import { SpanKind, SpanStatusCode, context, trace } from '@opentelemetry/api';
-import type { Attributes, Tracer as Otel, Span as OtelSpan } from '@opentelemetry/api';
+import type { Attributes, Meter, Tracer as Otel, Span as OtelSpan } from '@opentelemetry/api';
 import type { Span, Tracer } from '@lyen/core';
 import { given, isdata, returned, write } from '#src/content';
 import type { Clean, Kind } from '#src/content';
+import { measure } from '#src/measure';
 
 /** What {@link otel} takes. */
 export type OtelOptions = {
   /** Creates the spans. The one of the global provider by default. */
   readonly tracer?: Otel;
+  /** Counts durations, tokens and cost. The one of the global provider by default. */
+  readonly meter?: Meter;
   /**
    * Sends prompts, answers, and what tools get and return. Off by default, because they can hold
    * personal data. A function changes every text in them first, and the texts of errors. If it
@@ -25,6 +28,7 @@ const names: Readonly<Record<string, string>> = {
   input: 'gen_ai.usage.input_tokens',
   output: 'gen_ai.usage.output_tokens',
   cached: 'gen_ai.usage.cache_read.input_tokens',
+  written: 'gen_ai.usage.cache_creation.input_tokens',
 };
 
 const titles = { model: 'chat', agent: 'invoke_agent', tool: 'execute_tool' } as const;
@@ -81,14 +85,15 @@ function cleaned(error: Error, clean: Clean): Error {
 
 /**
  * Sends a span for every tool, agent, workflow and model call to
- * OpenTelemetry. They belong to the span that is active when a run starts, such
+ * OpenTelemetry, and metrics of how long they take, how many tokens they use and
+ * what they cost. Spans belong to the span that is active when a run starts, such
  * as that of a web request, and spans of other libraries belong to them. It
  * sends no inputs, messages or results unless you set `content`, but an error is
  * sent with its text.
  *
  * Set up the OpenTelemetry SDK first. Without it, nothing is sent.
  *
- * @param opts - Which tracer to use, and what to send.
+ * @param opts - Which tracer and meter to use, and what to send.
  * @returns A tracer for `start`.
  *
  * @example
@@ -103,9 +108,11 @@ export function otel(opts: OtelOptions = {}): Tracer {
   const { content = false, owner = false } = opts;
   const clean = typeof content === 'function' ? content : same;
   const spans = new WeakMap<Span, OtelSpan>();
+  const metrics = measure(opts.meter);
   const tracer: Tracer = {
     start: ({ name, kind, input, run, parent, data }) => {
       const { tracer: from = trace.getTracer('@lyen/otel') } = opts;
+      const done = metrics(about(name, kind));
       const above = parent && spans.get(parent);
       const outer = above ? trace.setSpan(context.active(), above) : context.active();
       const own = from.startSpan(
@@ -125,6 +132,7 @@ export function otel(opts: OtelOptions = {}): Tracer {
       const span: Span = {
         end: (more, output) => {
           own.setAttributes(attributes(more ?? {}));
+          done(more ?? {});
           if (content !== false) {
             own.setAttributes(write(returned(kind, output, more?.reason), clean));
           }
@@ -134,6 +142,7 @@ export function otel(opts: OtelOptions = {}): Tracer {
           const err = cleaned(error instanceof Error ? error : new Error(String(error)), clean);
           own.recordException(err);
           own.setAttribute('error.type', err.name);
+          done({}, err.name);
           own.setStatus({ code: SpanStatusCode.ERROR, message: err.message });
           own.end();
         },

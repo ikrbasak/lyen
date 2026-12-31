@@ -195,6 +195,9 @@ catalogs:
     '@opentelemetry/context-async-hooks':
       specifier: ^3.2.0
       version: 3.2.0
+    '@opentelemetry/sdk-metrics':
+      specifier: ^3.2.0
+      version: 3.2.0
     '@opentelemetry/sdk-trace':
       specifier: ^3.2.0
       version: 3.2.0
@@ -478,6 +481,9 @@ importers:
         specifier: 'catalog:'
         version: 1.10.0
       '@opentelemetry/context-async-hooks':
+        specifier: 'catalog:'
+        version: 3.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-metrics':
         specifier: 'catalog:'
         version: 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/sdk-trace':
@@ -842,6 +848,12 @@ packages:
 
   '@opentelemetry/resources@3.2.0':
     resolution: {integrity: sha512-eMWIdtAd3Yu41Tk+a4dUJT8lq9jkfNZcvDPyml2cuwKDUUNUdlHeuGwX/TnEH7dxpfagHgideFrLK2D0ly+rEg==}
+    engines: {node: '>=22.15.0'}
+    peerDependencies:
+      '@opentelemetry/api': '>=1.10.0 <1.11.0'
+
+  '@opentelemetry/sdk-metrics@3.2.0':
+    resolution: {integrity: sha512-dHwuqtMX6F+4FyaZ0PFuaD6NLWQICMb5bCxc4lq5y3Ho++NkK0+Do1NjPMh/ZzsBSJf5x9Y1rOmU2JiM2Gj3dQ==}
     engines: {node: '>=22.15.0'}
     peerDependencies:
       '@opentelemetry/api': '>=1.10.0 <1.11.0'
@@ -2272,6 +2284,12 @@ snapshots:
       '@opentelemetry/api': 1.10.0
       '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/semantic-conventions': 1.45.0
+
+  '@opentelemetry/sdk-metrics@3.2.0(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/resources': 3.2.0(@opentelemetry/api@1.10.0)
 
   '@opentelemetry/sdk-trace@3.2.0(@opentelemetry/api@1.10.0)':
     dependencies:

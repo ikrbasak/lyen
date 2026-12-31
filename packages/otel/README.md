@@ -6,7 +6,7 @@ Send the traces of a Lyen app to [OpenTelemetry](https://opentelemetry.io), and 
 pnpm add @lyen/core @lyen/otel @opentelemetry/api
 ```
 
-Set up the OpenTelemetry SDK as for any Node app, then:
+Set up the OpenTelemetry SDK, for traces and for metrics if you want both, as for any Node app, then:
 
 ```ts
 import { otel } from '@lyen/otel';
@@ -18,6 +18,16 @@ const app = start({ agents: { chat }, trace: otel(), log });
 - A run belongs to the span that is active when it starts, such as that of a web request.
 - Spans of other libraries, such as a database client, belong to the tool that used them.
 - Models, agents, token counts and tools have the names that OpenTelemetry defines for generative AI. The id of the run is `lyen.run`.
+
+## Metrics
+
+| Name                               | What it counts                                                                           |
+| ---------------------------------- | ---------------------------------------------------------------------------------------- |
+| `gen_ai.client.operation.duration` | Seconds of each call of a model, agent, tool or workflow, with `error.type` if it failed |
+| `gen_ai.client.token.usage`        | Tokens of each call of a model, `input` and `output` apart                               |
+| `lyen.cost`                        | What the models cost, if they have a price. See `priced` in `@lyen/core`                 |
+
+They hold names only, never ids of runs or users. A tool that pauses is counted once it has finished, without the time before the pause.
 
 ## Prompts and answers
 

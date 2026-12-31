@@ -9,7 +9,8 @@
   "type": "module",
   "sideEffects": false,
   "imports": {
-    "#src/*": "./src/*.ts"
+    "#src/*": "./src/*.ts",
+    "#test/*": "./test/*.ts"
   },
   "exports": {
     ".": "./dist/index.mjs",
@@ -33,6 +34,7 @@
     "@lyen/tsconfig": "workspace:*",
     "@types/json-schema": "catalog:",
     "@types/node": "catalog:",
+    "ai": "catalog:",
     "oxlint": "catalog:",
     "pino": "catalog:",
     "tsdown": "catalog:",

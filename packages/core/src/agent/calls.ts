@@ -6,15 +6,11 @@ import { SuspendedError } from '#src/run/error';
 import { many } from '#src/run/many';
 import { nest } from '#src/run/nest';
 import type { Scope } from '#src/run/scope';
-import { exec, find } from '#src/tool/exec';
+import { exec, find, reason } from '#src/tool/exec';
 import type { Unit } from '#src/tool/exec';
 
 function isresult(value: unknown): value is ResultBlock {
   return typeof value === 'object' && value !== null && 'failed' in value;
-}
-
-function reason(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function stranger(input: unknown): unknown {
@@ -41,7 +37,13 @@ async function runcall(
     const tool = find(job.tools, name);
     // A model must not choose whose memory another agent reads.
     const own = tool.input === prompt ? stranger(input) : input;
-    const data = await exec({ name, tool, deps: job.deps, input: own, scope });
+    const data = await exec({
+      name,
+      tool,
+      deps: job.deps,
+      input: own,
+      scope: { ...scope, call: id },
+    });
     const res: ResultBlock = { type: 'result', id, name, data: show(tool, data), failed: false };
     return job.guards.has('result') ? await job.guards.result(res) : res;
   } catch (error) {

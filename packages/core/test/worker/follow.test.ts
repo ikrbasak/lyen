@@ -108,7 +108,7 @@ describe('following a run', () => {
     const worker = to.work();
 
     await expect(stream.result).resolves.toBe('ok');
-    await expect(seen).resolves.toStrictEqual([
+    await expect(seen).resolves.toMatchObject([
       { type: 'start', input: 'a', path: ['work'] },
       { type: 'data', data: 1, path: ['work'] },
       { type: 'end', data: 'ok', path: ['work'] },
@@ -135,7 +135,9 @@ describe('following a run', () => {
 
     await worker.stop();
 
-    await expect(seen).resolves.toContainEqual({ type: 'end', data: 'ok', path: ['work'] });
+    const events = await seen;
+
+    expect(events.at(-1)).toMatchObject({ type: 'end', data: 'ok', path: ['work'] });
   });
 
   test('a run that has ended gives its result, and one that never was is an error', async () => {

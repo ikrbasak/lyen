@@ -201,7 +201,7 @@ describe('runs', () => {
       events.push(event);
     }
 
-    expect(events).toStrictEqual([
+    expect(events).toMatchObject([
       { type: 'start', input: 4, path: ['count'] },
       { type: 'data', data: { half: 2 }, path: ['count'] },
       { type: 'end', data: 4, path: ['count'] },
@@ -223,7 +223,7 @@ describe('runs', () => {
     const stream = start({ tools: { bad }, log }).stream('bad', '');
     const seen = await Array.fromAsync(stream, (event) => event.type);
 
-    expect(seen).toStrictEqual(['start']);
+    expect(seen).toStrictEqual(['start', 'fail']);
     await expect(stream.result).rejects.toThrow('boom');
   });
 

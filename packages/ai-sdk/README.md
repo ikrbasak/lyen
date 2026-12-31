@@ -47,6 +47,36 @@ const recall = { embedder: embedder(openai.embedding('text-embedding-3-small')),
 const memory = createMemory({ store, recall });
 ```
 
+## A chat in the browser
+
+`respond` turns a run into the response that `useChat` of the AI SDK expects. Return it from a route of your own server:
+
+```ts
+import { history, respond } from '@lyen/ai-sdk';
+
+export async function POST(req: Request) {
+  const { id, messages } = await req.json();
+  // An agent with memory reads the rest of the conversation from its own store.
+  const last = history(messages.slice(-1));
+  return respond(app.stream('chat', { messages: last, thread: id }));
+}
+```
+
+Text, thoughts and tool calls show up as usual. Besides that:
+
+| In the browser               | What it is                                                                        |
+| ---------------------------- | --------------------------------------------------------------------------------- |
+| `message.id`                 | The id of the run, for `app.stop`, `app.nudge` and `app.follow`                   |
+| `data-question` in the parts | The run waits for a person. It has the `run` and the `question`, for `app.resume` |
+| `data-progress` in `onData`  | What a tool passed to `emit`                                                      |
+
+- For `resume: true`, return `respond(app.follow('chat', run))` from the route that `useChat` asks after a reload.
+- `history` checks what the browser sent, and leaves out system messages. Without memory, pass all messages, but then a browser can make up what the agent said before.
+- The browser gets the full input and output of the tools. `{ tools: false }` hides them.
+- Errors only say that something went wrong. Pass `error` to write your own texts.
+- The run goes on when the browser goes away. To stop it instead, pass `{ signal: req.signal }` to `app.stream`.
+- `chunks` gives the same pieces without a response, for example for a WebSocket.
+
 ## Settings for one provider
 
 ```ts
@@ -57,4 +87,5 @@ settings: { temperature: 0, extra: { openai: { serviceTier: 'flex' } } }
 
 - It works with models that follow version 4 of the AI SDK's model specification.
 - Tools that a provider runs itself, sources and generated files are left out of the answer.
+- What nested agents say is not shown in a chat, only what they return.
 - The type files of some AI SDK packages only compile with `skipLibCheck`.

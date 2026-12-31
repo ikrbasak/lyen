@@ -84,6 +84,10 @@ export function hopeless(error: unknown): boolean {
   );
 }
 
+export function reason(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 function final(error: unknown, scope: Scope): boolean {
   return error instanceof SuspendedError || hopeless(error) || scope.signal.aborted;
 }
@@ -183,6 +187,21 @@ async function steps(job: Job): Promise<unknown> {
   );
 }
 
+type Ended = { readonly error: unknown; readonly call: string; readonly path: readonly string[] };
+
+// Tells everyone that a tool failed or is waiting.
+function ended({ tool, scope }: Job, { error, call, path }: Ended): void {
+  const { id: run, log, span } = scope;
+  if (error instanceof SuspendedError) {
+    span?.end({ suspended: true });
+    log.info({ tool: tool.id, run }, 'Tool is waiting');
+    return;
+  }
+  span?.fail(error);
+  scope.emit?.({ type: 'fail', error: reason(error), call, path });
+  log.error({ tool: tool.id, run, err: error }, 'Tool failed');
+}
+
 /**
  * Runs any tool the way an app does: validated, traced, retried and with only
  * its own deps.
@@ -192,27 +211,21 @@ async function steps(job: Job): Promise<unknown> {
  */
 export async function exec(job: Job): Promise<unknown> {
   const { tool, input, scope: outer } = job;
-  const { id: run, log } = outer;
+  const { id: run, log, call = crypto.randomUUID() } = outer;
   const path = [...outer.path, job.name];
   const data = { path: path.join('.') };
   const span = outer.trace?.start({ name: tool.id, kind: 'tool', run, parent: outer.span, data });
-  outer.emit?.({ type: 'start', input, path });
+  outer.emit?.({ type: 'start', input, call, path });
   log.debug({ tool: tool.id, run }, 'Tool started');
   try {
-    const scope = { ...outer, path, span: span ?? outer.span };
+    const scope = { ...outer, call: undefined, path, span: span ?? outer.span };
     const res = await within(span, async () => steps({ ...job, scope }));
     span?.end();
-    outer.emit?.({ type: 'end', data: res, path });
+    outer.emit?.({ type: 'end', data: res, call, path });
     log.debug({ tool: tool.id, run }, 'Tool finished');
     return res;
   } catch (error) {
-    if (error instanceof SuspendedError) {
-      span?.end({ suspended: true });
-      log.info({ tool: tool.id, run }, 'Tool is waiting');
-    } else {
-      span?.fail(error);
-      log.error({ tool: tool.id, run, err: error }, 'Tool failed');
-    }
+    ended({ ...job, scope: { ...outer, span } }, { error, call, path });
     throw error;
   }
 }

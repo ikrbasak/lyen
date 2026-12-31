@@ -1,12 +1,13 @@
 {
   "name": "@lyen/chat",
   "version": "0.1.0-alpha.0",
-  "description": "Let agents talk to people on Slack",
+  "description": "Let agents talk to people on Slack and Discord",
   "keywords": [
     "agents",
     "ai",
     "bot",
     "chat",
+    "discord",
     "lyen",
     "slack"
   ],
@@ -50,6 +51,7 @@
     "@lyen/core": "workspace:*",
     "@lyen/tsconfig": "workspace:*",
     "@types/node": "catalog:",
+    "@types/ws": "catalog:",
     "arktype": "catalog:",
     "oxlint": "catalog:",
     "pino": "catalog:",
@@ -57,6 +59,7 @@
     "tsrs": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:",
+    "ws": "catalog:",
     "zod": "catalog:"
   },
   "peerDependencies": {

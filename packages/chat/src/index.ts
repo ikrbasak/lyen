@@ -27,4 +27,6 @@ export type {
 } from '#src/platform';
 export { slack } from '#src/slack/slack';
 export type { SlackOptions } from '#src/slack/slack';
+export { discord } from '#src/discord/discord';
+export type { DiscordOptions } from '#src/discord/discord';
 export type { Fetch } from '#src/http';

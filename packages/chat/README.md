@@ -3,7 +3,7 @@
 > [!WARNING]
 > Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
 
-Let the agents of a [Lyen](https://github.com/ikrbasak/lyen) app talk to people on Slack.
+Let the agents of a [Lyen](https://github.com/ikrbasak/lyen) app talk to people on Slack and Discord.
 
 ```sh
 pnpm add @lyen/chat
@@ -68,6 +68,18 @@ PNG, JPEG, GIF, WebP and PDF files reach the model, up to 5 of each message with
 
 One `slack()` is for one workspace. Without the history scopes, a crash can make an answer come twice, and people must name the bot to reply to a question. Previews of links are off, because they would tell the server of a link what a model wrote into it.
 
+## Discord
+
+```ts
+const platform = discord({ token: env.token, bot: '1187654321098765432' });
+```
+
+1. Create an application with a bot, and invite it with the permissions "View Channels", "Send Messages", "Create Public Threads", "Send Messages in Threads" and "Read Message History".
+2. Messages come over a connection that `chat.work` holds open, so no address is needed. Clicks come over it too. If you set an "Interactions Endpoint URL", point it to `chat.respond` and pass the public key as `key`.
+3. For the text of messages that do not name the bot, turn on the "Message Content Intent" and pass `all: true`. A reply in a channel to a question without buttons needs it.
+
+Every process with `chat.work` holds a connection, so that there is no gap when one stops. Discord allows 1000 new ones a day. Bots in more than 2500 servers need sharding, which is not there yet.
+
 ## Another platform
 
 Write a `Platform`: `receive` checks and reads a request, and `send` writes a message. All else is optional, such as `edit`, without which answers come whole. Throw a `PlatformError` with the right `reason`, so that the chat knows whether to wait, try again or give up. `limit`, `url` and `fetch` make it easy to test.
@@ -82,9 +94,10 @@ Write a `Platform`: `receive` checks and reads a request, and `send` writes a me
 
 **Can an answer come twice?** Not from a message that the platform sends twice. But if a process dies between writing an answer and noting it, only the platform can tell:
 
-| Platform | After such a crash                                                                        |
-| -------- | ----------------------------------------------------------------------------------------- |
-| Slack    | The message is looked for in the history, by a hidden key. This needs the history scopes. |
+| Platform | After such a crash                                                                               |
+| -------- | ------------------------------------------------------------------------------------------------ |
+| Slack    | The message is looked for in the history, by a hidden key. This needs the history scopes.        |
+| Discord  | Discord itself refuses to write it again, but only for a few minutes. After that it comes twice. |
 
 If a process dies while it passes on the answer to a question, the question is asked again. A message that Discord sends while no process is connected is lost, unless one connects again within a short time.
 

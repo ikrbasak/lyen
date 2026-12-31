@@ -15,6 +15,7 @@ First release: tools, agents and workflows that declare the clients they need, a
 - **Tools and skills for one run.** `extra` gives an agent more tools and skills for one run, such as those a customer has turned on. What they need is declared by the agent, so a missing client is still a compile error.
 - **Stored skills.** `createLibrary` keeps skills and instructions in a store, with versions. Activate one, go back, pin one, or try one on a share of your users, without a release. A run that has begun keeps its version.
 - **Hooks.** `before` and `after` run around each tool call of an agent. They can change the input or the result, block a call with a reason for the model, or keep an audit log.
+- **Long runs.** With `compact`, an agent replaces old, long results by short notes in what the model gets, and the model can read them again. What is saved stays whole.
 - **Memory.** Conversations, notes about a user, recall by meaning, and summaries of long conversations, on top of any store and any vectors. `memory.threads` lists, names and branches conversations.
 - **Keywords.** `Keywords` finds texts by their words, in any language and next to `Vectors`, with an in-memory `createKeywords`.
 - **Workflows.** Steps, parallel work, branches, loops, lists, waits, questions and early exits, with the data typed from one stage to the next. `mermaid` draws them. A workflow is a tool too.

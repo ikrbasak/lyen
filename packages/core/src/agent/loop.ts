@@ -1,39 +1,16 @@
 import { callsof, runaside, runcalls } from '#src/agent/calls';
+import { compacted } from '#src/agent/compact';
 import { hire, isstate } from '#src/agent/crew';
 import type { Crew } from '#src/agent/crew';
 import { owed, teller } from '#src/agent/hosted';
-import { hide, permit } from '#src/agent/hidden';
 import { judged, lasting } from '#src/agent/goal';
-import type { Job, Plan, Reply, State } from '#src/agent/job';
+import type { Job, Reply, State } from '#src/agent/job';
 import { spend, within } from '#src/agent/limit';
-import type { Message } from '#src/agent/message';
-import type { ModelRequest } from '#src/agent/model';
 import { answer, append } from '#src/agent/reply';
+import { request } from '#src/agent/request';
 import { ask, nothing } from '#src/agent/step';
 import { item } from '#src/run/item';
 import type { Scope } from '#src/run/scope';
-import { json } from '#src/tool/schema';
-
-function request(job: Job, state: State, plan: Plan): ModelRequest {
-  const { tools, choice = 'auto', settings, messages } = plan;
-  const system = job.system
-    .filter((content) => content !== '')
-    .map((content): Message => ({ role: 'system', content }));
-  const talk = [...job.history, ...job.messages, ...state.messages];
-  const hidden = hide(job, talk);
-  permit(job, hidden, choice);
-  const shown = job.specs.filter(({ name }) => !hidden.has(name));
-  const hosted = job.hosted.filter(({ name }) => tools?.includes(name) ?? true);
-  return {
-    messages: messages ?? [...system, ...talk],
-    tools: tools ? shown.filter(({ name }) => tools.includes(name)) : shown,
-    ...(hosted.length > 0 && { hosted }),
-    choice,
-    format: job.output && json(job.output),
-    settings: { ...job.settings, ...settings },
-    signal: job.scope.signal,
-  };
-}
 
 // One question to the model, and its answer added to the messages.
 async function think(job: Job, state: State): Promise<State> {
@@ -139,7 +116,7 @@ async function work(first: Job, crew: Crew, start: State): Promise<Reply<unknown
  */
 export async function loop(first: Job): Promise<Reply<unknown>> {
   const { tasks, ...state } = await begin(first);
-  const job: Job = { ...first, messages: state.input ?? first.messages };
+  const job = compacted({ ...first, messages: state.input ?? first.messages }, state);
   const crew = hire(first.scope, tasks ? { ...state, tasks } : state, async (call, scope) =>
     runaside(job, call, scope),
   );

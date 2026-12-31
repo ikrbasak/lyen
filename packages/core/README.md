@@ -254,6 +254,19 @@ await app.run('chat', { prompt: 'Where should I go in May?', thread: 't1', user:
 
 A run that names the thread of another user rejects with a `NotFoundError`. `memory.threads` does not know who asks, so check the `user` of a thread before you show or change it.
 
+## Keep long runs and conversations small
+
+```ts
+const coder = agent({ ...rest, compact: { tokens: 100_000 } });
+```
+
+Once the messages have about `tokens` tokens, `compact` replaces old, long results of tools by short notes in what the model gets. What is saved, and what a reply and `memory` hold, stays whole. The model can read a result again, in parts, with a tool named `reread`.
+
+- The last three messages with results, errors, loaded skills and short results stay as they are. So do results of `hosted` tools, because their provider needs them back unchanged.
+- It shrinks to about half of `tokens` at once, and then leaves the messages alone until they are too long again. So the provider can reuse its cache for all steps in between, and the same messages always give the same request, also after a pause or a crash.
+- Tokens are estimated from the length of the text, about four letters for each. Instructions and the list of tools do not count, so leave room for them, and more for languages such as Chinese.
+- The judge of a `goal` reads the shortened messages too. If `plan` returns `messages`, those are sent as they are, and if it returns `tools`, add `reread` to keep that tool.
+
 ## Work in the background
 
 ```ts

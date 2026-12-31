@@ -1,7 +1,9 @@
+import type { Compact } from '#src/agent/compact';
 import { host } from '#src/agent/hosted';
 import type { HostedSpec, HostedTool, ToolSpec } from '#src/agent/model';
 import { finder, toolbox } from '#src/agent/search';
 import type { Finder, SearchOptions } from '#src/agent/search';
+import { reread } from '#src/agent/shrink';
 import { pick } from '#src/agent/setup';
 import type { BeginSetup, Setup } from '#src/agent/setup';
 import { gather, lesson, loader } from '#src/agent/skill';
@@ -60,13 +62,15 @@ export function describe(
   }));
 }
 
+// The part of an agent's options that it needs.
 type Base = {
   readonly id: string;
-  readonly tools: Tools<Bag>;
-  readonly skills: Skills<Bag>;
-  readonly search: true | SearchOptions | undefined;
-  readonly extra: Extra<Bag> | undefined;
-  readonly hosted: Readonly<Record<string, HostedTool>>;
+  readonly tools?: Tools<Bag>;
+  readonly skills?: Skills<Bag>;
+  readonly search?: true | SearchOptions;
+  readonly extra?: Extra<Bag>;
+  readonly hosted?: Readonly<Record<string, HostedTool>>;
+  readonly compact?: Compact;
 };
 
 /** What an agent can use: always, and in one run. */
@@ -85,15 +89,11 @@ export type Outfit = {
  * Prepares the tools and skills of an agent. Throws if two of them share a name.
  *
  * @param def - What the agent was given.
- * @param def.id - The agent.
- * @param def.tools - Its own tools.
- * @param def.skills - Its skills.
- * @param def.search - How it searches its tools.
- * @param def.extra - Adds to them for one run.
- * @param def.hosted - The tools that its provider runs.
  * @returns The set for every run, and a function that adds to it for one run.
  */
-export function outfit({ id, tools, skills, search, extra, hosted }: Base): Outfit {
+export function outfit(def: Base): Outfit {
+  const { id, tools = {}, skills = {}, search, extra, hosted = {} } = def;
+  const taken = def.compact ? [reread] : [];
   // Only sets that change need it, to embed each tool once.
   const seek = search === undefined ? undefined : finder(id, search, extra && new Map());
 
@@ -101,6 +101,10 @@ export function outfit({ id, tools, skills, search, extra, hosted }: Base): Outf
     const found = seek?.(all, known);
     const book = Object.keys(known).length > 0 ? lesson(known) : undefined;
     const whole = found ? { ...all, [toolbox]: found.tool } : all;
+    const reserved = taken.find((name) => Object.hasOwn(whole, name));
+    if (reserved !== undefined) {
+      throw new Error(`Agent "${id}" uses the name "${reserved}" itself, so no tool can have it`);
+    }
     // Made once, and only when it is used.
     const memo: { specs?: readonly ToolSpec[] } = {};
     return {
@@ -108,7 +112,7 @@ export function outfit({ id, tools, skills, search, extra, hosted }: Base): Outf
       skills: known,
       search: found,
       book,
-      hosted: host(id, hosted, [...Object.keys(whole), ...(book ? [loader] : [])]),
+      hosted: host(id, hosted, [...Object.keys(whole), ...taken, ...(book ? [loader] : [])]),
       specs: (): readonly ToolSpec[] => {
         memo.specs ??= describe(book ? { ...whole, [loader]: book } : whole);
         return memo.specs;

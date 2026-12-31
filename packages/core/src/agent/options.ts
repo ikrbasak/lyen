@@ -1,3 +1,4 @@
+import type { Compact } from '#src/agent/compact';
 import type { Extra } from '#src/agent/extra';
 import type { Goal } from '#src/agent/goal';
 import type { Hooks } from '#src/agent/hooks';
@@ -68,6 +69,14 @@ export type AgentOptions<
    * as `{ prompt, thread, user }`.
    */
   readonly memory?: Memory;
+  /**
+   * Keeps long runs and conversations small. Once the messages have about `tokens` tokens, old and
+   * long results are replaced by short notes in what the model gets, and never in what is saved. The
+   * model can read them again with a tool named `reread`; list it in `plan.tools` if you use that.
+   * The last results, errors and loaded skills stay whole, and so do results of `hosted` tools.
+   * Messages from `plan` are sent as they are.
+   */
+  readonly compact?: Compact;
   /** What the agent's own functions need. The needs of its tools, skills and guards are added. */
   readonly needs?: readonly TKey[];
   /** The shape of the answer. The model gets another try if it does not fit. */

@@ -1,3 +1,4 @@
+import type { Compact, Press } from '#src/agent/compact';
 import type { Reached, Referee, Tried } from '#src/agent/goal';
 import type { Bound } from '#src/agent/hooks';
 import type { CallBlock, FileBlock, Message, ResultBlock, SourceBlock } from '#src/agent/message';
@@ -70,6 +71,9 @@ export type Job = {
   readonly hosted: readonly HostedSpec[];
   readonly output: Schema | undefined;
   readonly goal: Referee | undefined;
+  /** How to keep the conversation small, and what does it once the run has begun. */
+  readonly compact: Compact | undefined;
+  readonly press?: Press;
   readonly settings: Settings;
   readonly limit: { readonly steps: number; readonly tokens: number; readonly cost: number };
   readonly plan: ((at: Progress) => Promise<Plan> | Plan) | undefined;

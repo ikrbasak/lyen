@@ -45,8 +45,7 @@ export function build(
 ): Agent<Bag, string, unknown> {
   const { model, instructions, skills = {}, needs = [], output, settings = {}, limit } = def;
   const { guards = [], memory, id, name, description, approve = false, retry, timeout, plan } = def;
-  const { tools: fixed = {}, search, extra, hosted = {} } = def;
-  const { own, dress } = outfit({ id, tools: fixed, skills, search, extra, hosted });
+  const { own, dress } = outfit(def);
   const parts = [...Object.values(own), ...Object.values(skills)];
   const all = new Set([...needs, ...[...parts, ...guards].flatMap((part) => part.needs)]);
   const agent: Agent<Bag, string, unknown> = {
@@ -91,10 +90,11 @@ export function build(
         search: gear.search,
         hosted: gear.hosted,
         made: made(),
-        varied: extra !== undefined,
+        varied: def.extra !== undefined,
         specs: [...gear.specs(), ...describe(known.tools)],
         output,
         goal,
+        compact: def.compact,
         settings,
         limit: {
           steps: limit?.steps ?? defaults.steps,

@@ -2,6 +2,7 @@ import type { Message } from '#src/agent/message';
 import { textof } from '#src/agent/message';
 import type { Model } from '#src/agent/model';
 import { ask } from '#src/agent/step';
+import { total } from '#src/agent/weight';
 import type { MemoryOptions } from '#src/memory/create';
 import type { Turn } from '#src/memory/memory';
 import type { ThreadTurn } from '#src/memory/threads';
@@ -20,8 +21,6 @@ export type Kept = {
 };
 
 const defaults = { last: 20, keep: 4 } as const;
-// Roughly right for English, and only used to decide when to sum up.
-const letters = { token: 4 } as const;
 const digits = { time: 18, fraction: 3 } as const;
 
 export function enc(id: string): string {
@@ -70,21 +69,6 @@ export function talk(messages: readonly Message[]): string {
     .filter(({ text }) => text !== '')
     .map(({ role, text }) => `${role}: ${text}`)
     .join('\n');
-}
-
-// A file costs a model far less than its length, and summing up would lose it.
-function brief(message: Message): unknown {
-  const { content } = message;
-  return typeof content === 'string'
-    ? message
-    : {
-        ...message,
-        content: content.map((block) => (block.type === 'file' ? block.media : block)),
-      };
-}
-
-function size(messages: readonly Message[]): number {
-  return JSON.stringify(messages.map((message) => brief(message))).length / letters.token;
 }
 
 const orders = [
@@ -162,7 +146,7 @@ export function talks({ store, last = defaults.last, compact }: MemoryOptions): 
       const { summary, list } = await res.recent(thread);
       const old = list.slice(0, -(compact.keep ?? defaults.keep));
       const until = old.at(-1)?.key;
-      if (until === undefined || size(messagesof(list)) <= compact.tokens) {
+      if (until === undefined || total(messagesof(list)) <= compact.tokens) {
         return;
       }
       const before = summary ? `Summary so far:\n${summary.text}\n\n` : '';

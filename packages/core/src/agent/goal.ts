@@ -150,9 +150,10 @@ function parse(text: string): unknown {
   }
 }
 
+type Said = { readonly state: State; readonly reply: Reply<unknown> };
 type Heard = { readonly value: unknown; readonly usage: Usage };
 
-async function hear(job: Job, goal: Referee, reply: Reply<unknown>): Promise<Heard> {
+async function hear(job: Job, goal: Referee, { state, reply }: Said): Promise<Heard> {
   if ('check' in goal) {
     const value = await goal.check(reply);
     job.scope.signal.throwIfAborted();
@@ -164,7 +165,9 @@ async function hear(job: Job, goal: Referee, reply: Reply<unknown>): Promise<Hea
     'Judge by what was done and what tools returned, not by what the agent claims.',
     'Answer with JSON: {"reached": boolean, "missing": string}. Say in "missing" what is left to do.',
   ];
-  const messages = [...job.messages, ...reply.messages].map((message) => brief(message));
+  // A judge has no more room than the agent.
+  const own = job.press?.view(state).slice(job.history.length);
+  const messages = (own ?? [...job.messages, ...reply.messages]).map((message) => brief(message));
   const data = { goal: goal.text, earlier: talk(job.history), messages };
   const { text, usage } = await decide(goal.models, { rules, data, format }, job.scope);
   return { value: parse(text), usage };
@@ -181,10 +184,10 @@ function isjudgment(value: unknown): value is Judgment {
   );
 }
 
-type Said = { readonly state: State; readonly goal: Referee; readonly value: Judgment };
+type Ruling = { readonly state: State; readonly goal: Referee; readonly value: Judgment };
 
 // Where the agent goes on from after a verdict.
-function after({ id, scope }: Job, { state, goal, value }: Said): State {
+function after({ id, scope }: Job, { state, goal, value }: Ruling): State {
   const { messages } = state;
   const tries = (state.goal?.tries ?? 0) + 1;
   if (value.reached) {
@@ -225,7 +228,7 @@ export async function judged(
   if ('models' in goal) {
     await within(job, state, false);
   }
-  const { value, usage } = await hear(job, goal, reply);
+  const { value, usage } = await hear(job, goal, { state, reply });
   const next: State = { ...state, usage: spend(job, state.usage, usage) };
   if (!isjudgment(value)) {
     await scope.save?.(next);

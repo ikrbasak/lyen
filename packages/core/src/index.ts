@@ -1,4 +1,5 @@
 export type { Agent, AgentOptions } from '#src/agent/options';
+export type { Compact } from '#src/agent/compact';
 export type { Attempt, Goal, Judgment, Reached } from '#src/agent/goal';
 export type { Extra } from '#src/agent/extra';
 export type { Hooks, HookSetup, ToolCall } from '#src/agent/hooks';

@@ -35,7 +35,7 @@ function islate(value: unknown): value is Late {
 
 type News = { readonly head: string; readonly list: readonly Late[] };
 
-function news(message: Message): News | undefined {
+export function news(message: Message): News | undefined {
   if (message.role !== 'user' || message.from !== 'task' || typeof message.content !== 'string') {
     return undefined;
   }

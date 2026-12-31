@@ -44,7 +44,7 @@ export function unanswered(blocks: readonly Block[]): readonly CallBlock[] {
   );
 }
 
-function islate(specs: readonly HostedSpec[], { name }: CallBlock): boolean {
+export function islate(specs: readonly HostedSpec[], { name }: CallBlock): boolean {
   return specs.some((spec) => spec.name === name && spec.late === true);
 }
 

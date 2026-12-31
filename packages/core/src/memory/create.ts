@@ -4,8 +4,9 @@ import { notebook } from '#src/memory/notes';
 import { directory } from '#src/memory/directory';
 import { createList } from '#src/memory/list';
 import { createRecall } from '#src/memory/recall';
+import { task } from '#src/memory/summary';
 import type { Threads } from '#src/memory/threads';
-import { markof, messagesof, talk, talks, task, turns } from '#src/memory/turns';
+import { markof, messagesof, talk, talks, turns } from '#src/memory/turns';
 import type { Recent } from '#src/memory/turns';
 import type { Scope } from '#src/run/scope';
 import type { Store } from '#src/service/store';
@@ -34,7 +35,10 @@ export type MemoryOptions = {
   };
   /** Names a conversation after its first turn. Without it, the name is the start of the first message. */
   readonly name?: Model;
-  /** Sums up older turns once a conversation is long, instead of cutting them off at `last`. */
+  /**
+   * Sums up older turns once a conversation is long, instead of cutting them off at `last`. This
+   * begins after a run, at about 60 % of `tokens`, and the answer waits for it only beyond `tokens`.
+   */
   readonly compact?: {
     readonly model: Model;
     /** About how many tokens a conversation can have before it is summed up. */

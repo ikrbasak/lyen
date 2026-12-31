@@ -114,8 +114,8 @@ export async function referee(
   };
 }
 
-// What a judge needs of a message, without files and thoughts.
-function brief({ role, content }: Message): unknown {
+// What another model needs of a message, without files and thoughts.
+export function brief({ role, content }: Message): unknown {
   if (typeof content === 'string') {
     return { role, content };
   }

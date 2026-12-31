@@ -23,7 +23,9 @@ async function think(job: Job, old: State): Promise<State> {
   const held = job.guards.has('output') || (job.hosted.length > 0 && job.guards.has('result'));
   const own: Scope = held ? { ...scope, emit: undefined } : scope;
   // A plan that chooses the messages has to make them fit.
-  const fit = plan.messages ? undefined : job.press?.fit(old, (at) => request(job, at, plan));
+  const fit = plan.messages
+    ? undefined
+    : job.press?.fit(old, (at) => request(job, at, plan), scope);
   const step = await ask(models, request(job, old, plan), own, fit?.again);
   const state = fit?.state() ?? old;
   const content = held ? await job.guards.output(step.blocks) : step.blocks;
@@ -94,6 +96,8 @@ async function work(first: Job, crew: Crew, start: State): Promise<Reply<unknown
       state = append(state, await job.guards.input(notes));
     } else if (crew.ready()) {
       state = append(state, [crew.take()]);
+    } else if (job.press?.ready() === true) {
+      state = job.press.take(state);
     } else if (state.messages.at(-1)?.role === 'assistant' && !owed(job.hosted, state)) {
       const res = (await crew.wait()) ? state : await finish(job, state);
       if ('data' in res) {
@@ -126,6 +130,7 @@ export async function loop(first: Job): Promise<Reply<unknown>> {
   try {
     return await work({ ...job, scope: crew.scope }, crew, state);
   } finally {
+    job.press?.close();
     await crew.close();
   }
 }

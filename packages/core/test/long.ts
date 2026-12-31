@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import { z } from 'zod';
 import { createKit } from '#src/index';
 import type {
@@ -66,4 +67,26 @@ export function seen({ messages }: ModelRequest): string {
 
 export function sent(model: MockModel, at: number): readonly Message[] {
   return model.requests[at]?.messages ?? [];
+}
+
+// Gives a summary time to arrive while the agent works.
+export const slow: Work = tool({
+  ...load,
+  run: async ({ input }) => {
+    await setTimeout(2);
+    return page(input);
+  },
+});
+export function notes(count: number): string[] {
+  return Array.from({ length: count }, (_item, at) => `Note ${at + 1}.`);
+}
+
+// The parts of a request that stand for older messages.
+export function summaries(model: MockModel, at: number): string[] {
+  return JSON.stringify(sent(model, at)).match(/Note \d\./gu) ?? [];
+}
+
+// What a run did in all: which results were sent, and which summary.
+export function story(model: MockModel): string[] {
+  return model.requests.map((req, at) => [...summaries(model, at), seen(req)].join(' ').trim());
 }

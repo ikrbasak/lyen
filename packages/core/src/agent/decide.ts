@@ -1,5 +1,5 @@
 import { textof } from '#src/agent/message';
-import type { Model, ModelRequest, Usage } from '#src/agent/model';
+import type { Model, ModelRequest, Reason, Usage } from '#src/agent/model';
 import { ask } from '#src/agent/step';
 import type { Scope } from '#src/run/scope';
 
@@ -20,15 +20,15 @@ function islist(value: Model | readonly Model[]): value is readonly Model[] {
  * @param model - The model, or several to try in order.
  * @param question - The rules, the data and the shape of the answer.
  * @param scope - The run it is part of.
- * @returns What the model wrote, unchecked, and what it used.
+ * @returns What the model wrote, unchecked, and what it used, and why it stopped.
  */
 export async function decide(
   model: Model | readonly Model[],
   question: Question,
   scope: Scope,
-): Promise<{ readonly text: string; readonly usage: Usage }> {
+): Promise<{ readonly text: string; readonly usage: Usage; readonly reason: Reason }> {
   const { rules, data, format } = question;
-  const { blocks, usage } = await ask(
+  const { blocks, usage, reason } = await ask(
     islist(model) ? model : [model],
     {
       messages: [
@@ -43,5 +43,5 @@ export async function decide(
     },
     { ...scope, emit: undefined },
   );
-  return { text: textof({ role: 'assistant', content: blocks }), usage };
+  return { text: textof({ role: 'assistant', content: blocks }), usage, reason };
 }

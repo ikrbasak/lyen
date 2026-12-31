@@ -1,4 +1,5 @@
 import type { Compact, Press } from '#src/agent/compact';
+import type { Gist } from '#src/agent/gist';
 import type { Reached, Referee, Tried } from '#src/agent/goal';
 import type { Bound } from '#src/agent/hooks';
 import type { CallBlock, FileBlock, Message, ResultBlock, SourceBlock } from '#src/agent/message';
@@ -123,6 +124,8 @@ export type State = {
   readonly goal?: Tried;
   /** How many tokens the messages may have, once a model has said that they are too long. */
   readonly cap?: number;
+  /** The summary of the first messages of the run, for the model only. */
+  readonly gist?: Gist;
   /** What was used before a limit was reached. Continuing the run gives it a new allowance. */
   readonly spent?: { readonly steps: number; readonly tokens: number; readonly cost?: number };
 } & Progress;

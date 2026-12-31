@@ -1,7 +1,18 @@
+import { setTimeout } from 'node:timers/promises';
 import { describe, expect, test, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { z } from 'zod';
 import { createKit, createMemory, createStore, createVectors, mockModel } from '#src/index';
-import type { Embedder, Memory, MemoryOptions, MockModel, Prompt } from '#src/index';
+import type {
+  Embedder,
+  Memory,
+  MemoryOptions,
+  MockModel,
+  Model,
+  ModelPart,
+  Prompt,
+} from '#src/index';
+import { crashed } from '#test/crash';
 import { log } from '#test/log';
 
 const { agent, tool, start } = createKit();
@@ -13,13 +24,30 @@ const embedder: Embedder = {
   embed: async (list) => list.map((text) => [text.split('cat').length, text.split('dog').length]),
 };
 
+// A model that answers only once the gate is open.
+function gated(model: Model, gate: Promise<unknown>): Model & { readonly asked: Mock<() => void> } {
+  const asked = vi.fn<() => void>();
+  return {
+    id: 'gated',
+    asked,
+    async *stream(req): AsyncGenerator<ModelPart> {
+      asked();
+      await gate;
+      yield* model.stream(req);
+    },
+  };
+}
+
 type Setup = {
   readonly memory: Memory;
   readonly run: (input: Prompt) => Promise<unknown>;
 };
 
-function setup(model: MockModel, opts: Omit<MemoryOptions, 'store'> = {}): Setup {
-  const memory = createMemory({ store: createStore(), ...opts });
+function setup(
+  model: MockModel,
+  opts: Omit<MemoryOptions, 'store'> = {},
+  memory: Memory = createMemory({ store: createStore(), ...opts }),
+): Setup {
   const chat = agent({ ...about, model, memory });
   const app = start({ agents: { chat }, log });
   return { memory, run: async (input) => app.run('chat', input) };
@@ -100,6 +128,70 @@ describe('memory', () => {
       'c',
     ]);
     expect(small.requests[0]?.messages[1]?.content).toBe('user: a\nassistant: One');
+  });
+
+  test('sums up before the limit without making the answer wait', async () => {
+    const gate = Promise.withResolvers<string>();
+    const inner = mockModel(['Sum']);
+    const small = gated(inner, gate.promise);
+    const model = mockModel(['One', 'Two', 'Three', 'Four']);
+    const { run } = setup(model, { compact: { model: small, tokens: 60, keep: 1 } });
+    await run({ prompt: 'a', thread: 't' });
+    await run({ prompt: 'b', thread: 't' });
+
+    expect(small.asked).toHaveBeenCalledTimes(1);
+    expect(inner.requests).toHaveLength(0);
+
+    gate.resolve('');
+    await vi.waitFor(async () => {
+      await run({ prompt: 'c', thread: 'other' });
+
+      expect(inner.requests).toHaveLength(1);
+    });
+    await run({ prompt: 'd', thread: 't' });
+
+    expect(texts(model, 3)).toMatchObject([
+      'Be kind.',
+      'Earlier in this conversation:\nSum',
+      'b',
+      [{ text: 'Two' }],
+      'd',
+    ]);
+  });
+
+  test('a summary that was cut off by a crash is made by the next run', async () => {
+    const store = createStore();
+    const never = gated(mockModel([]), Promise.withResolvers<string>().promise);
+    const first = createMemory({ store, compact: { model: never, tokens: 60, keep: 1 } });
+    const { run } = setup(mockModel(['One', 'Two']), {}, first);
+    await run({ prompt: 'a', thread: 't' });
+    await run({ prompt: 'b', thread: 't' });
+    const small = mockModel(['Sum']);
+    const compact = { model: small, tokens: 60, keep: 1 };
+    const second = createMemory({ store: await crashed(store), compact });
+    const model = mockModel(['Three']);
+    await setup(model, {}, second).run({ prompt: 'c', thread: 't' });
+
+    expect(texts(model, 0)).toMatchObject(['Be kind.', 'a', [{}], 'b', [{}], 'c']);
+    // Beyond the limit, the answer waits for the summary.
+    expect(small.requests[0]?.messages[1]?.content).toBe(
+      'user: a\nassistant: One\nuser: b\nassistant: Two',
+    );
+    await expect(second.read('t')).resolves.toHaveLength(2);
+    await expect(second.threads.turns('t')).resolves.toHaveLength(3);
+  });
+
+  test('nothing comes back after a conversation is deleted while it is summed up', async () => {
+    const store = createStore();
+    const small = gated(mockModel(['Sum']), setTimeout(5));
+    const memory = createMemory({ store, compact: { model: small, tokens: 60, keep: 1 } });
+    const { run } = setup(mockModel(['One', 'Two']), {}, memory);
+    await run({ prompt: 'a', thread: 't' });
+    await run({ prompt: 'b', thread: 't' });
+    await memory.delete({ thread: 't' });
+
+    expect(small.asked).toHaveBeenCalledTimes(1);
+    await expect(store.list('')).resolves.toStrictEqual([]);
   });
 
   test('a failing embedder does not stop an answer', async () => {

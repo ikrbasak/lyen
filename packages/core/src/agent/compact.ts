@@ -1,9 +1,12 @@
+import { clerk, condensed } from '#src/agent/gist';
+import type { Clerk } from '#src/agent/gist';
 import type { Job, State } from '#src/agent/job';
 import type { Message } from '#src/agent/message';
-import type { ModelRequest, ToolSpec } from '#src/agent/model';
+import type { Model, ModelRequest, ToolSpec } from '#src/agent/model';
 import { recall, reread, shrink } from '#src/agent/shrink';
 import type { Again } from '#src/agent/step';
 import { total } from '#src/agent/weight';
+import type { Scope } from '#src/run/scope';
 import type { Unit } from '#src/tool/exec';
 import { json } from '#src/tool/schema';
 import type { Schema } from '#src/tool/schema';
@@ -21,7 +24,7 @@ const cfg = {
  *
  * @example
  * ```ts
- * const compact: Compact = { tokens: 100_000 };
+ * const compact: Compact = { tokens: 100_000, model: small };
  * ```
  */
 export type Compact =
@@ -33,6 +36,11 @@ export type Compact =
        * than the context of the model.
        */
       readonly tokens: number;
+      /**
+       * Sums up older messages of a run before the limit is reached, while the agent goes on. A
+       * small and fast model is enough. Its tokens count towards `usage` and `limit`.
+       */
+      readonly model?: Model;
     };
 
 /** What makes the conversation of one run fit. */
@@ -40,8 +48,8 @@ export type Press = {
   /** The conversation as the model gets it: first the history, then what the run has. */
   readonly view: (state: State) => readonly Message[];
   /** Prepares to ask again if the model has no room for a step. */
-  readonly fit: (state: State, build: (state: State) => ModelRequest) => Fit;
-};
+  readonly fit: (state: State, build: (state: State) => ModelRequest, scope: Scope) => Fit;
+} & Pick<Clerk, 'ready' | 'take' | 'close'>;
 
 /** Shortens one request for as long as a model rejects it. */
 export type Fit = {
@@ -110,22 +118,35 @@ function part(text: string, from: number): unknown {
   return { text: text.slice(from, end).toWellFormed(), length: text.length, ...more };
 }
 
+type Desk = { readonly press: Press; readonly clerk: Clerk | undefined; readonly scope: Scope };
 type Start = { readonly state: State; readonly build: (state: State) => ModelRequest };
 
-function fitter({ id, scope }: Job, { view }: Press, { state, build }: Start): Fit {
+function fitter(id: string, { press, clerk: sums, scope }: Desk, { state, build }: Start): Fit {
   const now = { state, tries: 0 };
-  function shorter(model: string): ModelRequest | undefined {
-    const size = total(view(now.state));
+  // Results first, because that costs nothing.
+  async function shorter(size: number): Promise<State> {
     const next: State = { ...now.state, cap: Math.floor(size * cfg.full.part) };
-    if (now.tries >= cfg.full.tries || total(view(next)) >= size) {
+    if (!sums || total(press.view(next)) < size) {
+      return next;
+    }
+    const summed = await sums.rush(next);
+    await scope.save?.(summed);
+    return summed;
+  }
+  async function again(model: Model): Promise<ModelRequest | undefined> {
+    const size = total(press.view(now.state));
+    if (now.tries >= cfg.full.tries) {
       return undefined;
     }
     now.tries += 1;
-    now.state = next;
-    scope.log.warn({ agent: id, run: scope.id, model }, 'Context full, shortening old results');
-    return build(next);
+    now.state = await shorter(size);
+    if (total(press.view(now.state)) >= size) {
+      return undefined;
+    }
+    scope.log.warn({ agent: id, run: scope.id, model: model.id }, 'Context full, trying with less');
+    return build(now.state);
   }
-  const res: Fit = { state: () => now.state, again: async (model) => shorter(model.id) };
+  const res: Fit = { state: () => now.state, again };
   return res;
 }
 
@@ -144,8 +165,8 @@ export function compacted(job: Job, first: State): Job {
   // The tool reads what is saved, which is always whole.
   const now = { state: first };
   const most = compact === true ? Infinity : compact.tokens;
-  function whole({ messages }: State): readonly Message[] {
-    return [...job.history, ...job.messages, ...messages];
+  function limit({ cap = Infinity }: State): number {
+    return Math.min(most, cap);
   }
   const tool: Unit = {
     ...about,
@@ -153,21 +174,31 @@ export function compacted(job: Job, first: State): Job {
     approve: () => false,
     run: async ({ input: value }) => {
       const query = read(value);
-      const text = query && recall(whole(now.state), query.call);
+      const text =
+        query && recall([...job.history, ...job.messages, ...now.state.messages], query.call);
       if (text === undefined) {
         throw new Error('There is no result of this call');
       }
       return part(text, query?.from ?? 0);
     },
   };
+  function view(state: State): readonly Message[] {
+    now.state = state;
+    const keep = state.cap === undefined ? cfg.keep.usual : cfg.keep.full;
+    const list = [...job.history, ...job.messages, ...condensed(state)];
+    return shrink(list, { limit: limit(state), keep });
+  }
+  const model = compact === true ? undefined : compact.model;
+  const sums = model && clerk(job, { model, limit, view });
   const press: Press = {
-    view: (state) => {
-      now.state = state;
-      const { cap = Infinity } = state;
-      const keep = cap === Infinity ? cfg.keep.usual : cfg.keep.full;
-      return shrink(whole(state), { limit: Math.min(most, cap), keep });
+    view,
+    fit: (state, build, scope) => {
+      sums?.begin(state);
+      return fitter(job.id, { press, clerk: sums, scope }, { state, build });
     },
-    fit: (state, build) => fitter(job, press, { state, build }),
+    ready: () => sums?.ready() ?? false,
+    take: (state) => sums?.take(state) ?? state,
+    close: () => sums?.close(),
   };
   return {
     ...job,

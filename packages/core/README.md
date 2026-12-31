@@ -257,7 +257,7 @@ A run that names the thread of another user rejects with a `NotFoundError`. `mem
 ## Keep long runs and conversations small
 
 ```ts
-const coder = agent({ ...rest, compact: { tokens: 100_000 } });
+const coder = agent({ ...rest, compact: { tokens: 100_000, model: small } });
 ```
 
 Once the messages have about `tokens` tokens, `compact` replaces old, long results of tools by short notes in what the model gets. What is saved, and what a reply and `memory` hold, stays whole. The model can read a result again, in parts, with a tool named `reread`.
@@ -267,7 +267,14 @@ Once the messages have about `tokens` tokens, `compact` replaces old, long resul
 - Tokens are estimated from the length of the text, about four letters for each. Instructions and the list of tools do not count, so leave room for them, and more for languages such as Chinese.
 - The judge of a `goal` reads the shortened messages too. If `plan` returns `messages`, those are sent as they are, and if it returns `tools`, add `reread` to keep that tool.
 
-A model can also say that it is full. An agent with `compact` then shortens the messages and asks again, up to three times, and keeps to the smaller size for the rest of the run. In that case only the last message with results is sure to stay whole. If that is not enough, the next model of the list is asked, and after the last one the run rejects with a `ContextError`. Set `compact: true` to shorten only then. That needs no number, but costs a rejected request each time, once for each run. A model of your own takes part if it throws a `ContextError` itself; `@lyen/ai-sdk` does that for all its providers.
+With a `model`, older messages of the run are summed up as well. This begins in the background at three quarters of `tokens`, so the agent does not wait, and results are only shortened if the summary comes too late.
+
+- The last quarter or so stays word for word, and so does everything that people wrote and each loaded skill. A call is never parted from its result, so a summary ends before a call in the background that is still running.
+- The summary is saved with the run, next to the messages it stands for, and survives a crash. One that was cut off is begun again. One that fails is logged, and the next try comes ten messages later.
+- Its tokens and cost count for `usage` and `limit`. Only one that is stopped because the agent is done or paused is not counted, because a provider tells the usage at the end.
+- It covers one run. For the runs before it, use `compact` of `createMemory`, which begins at about 60 % of its `tokens` after an answer was given, and makes an answer wait only once a conversation is beyond `tokens`. That summary is not in the `usage` of any run, because the run is over by then. Traces and metrics do count it.
+
+A model can also say that it is full. An agent with `compact` then shortens the messages and asks again, up to three times, and keeps to the smaller size for the rest of the run. In that case only the last message with results is sure to stay whole. If that does not help, a `compact.model` sums up at once. If that is not enough, the next model of the list is asked, and after the last one the run rejects with a `ContextError`. Set `compact: true` to shorten only then. That needs no number, but costs a rejected request each time, once for each run. A model of your own takes part if it throws a `ContextError` itself; `@lyen/ai-sdk` does that for all its providers.
 
 ## Work in the background
 

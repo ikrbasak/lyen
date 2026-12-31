@@ -40,6 +40,7 @@ export type {
 } from '#src/options';
 export type { WorkSettings } from '#src/worker/hub';
 export type { Limit, Limits, Queued } from '#src/worker/limit';
+export type { CronInfo, Crons } from '#src/worker/plan';
 export type { Worker } from '#src/worker/worker';
 export type { Agents, Services, StartOptions, Workflows } from '#src/start';
 export type { Tools } from '#src/tool/tools';

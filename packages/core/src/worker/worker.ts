@@ -132,7 +132,7 @@ export function work(hub: Hub, opts: LooseWork): Worker {
   const closing = new AbortController();
   const { ring: wake, wait } = createBell();
   const now = { open: true, clean: 0 };
-  const { tick } = timer(hub, crons);
+  const { tick } = timer(hub, crons, poll);
   const ttl = opts.lease ?? cfg.lease;
   const gate = createGate(hub.store, opts.limits ?? {}, ttl);
   const run = runner(hub, { ...opts, ttl, gate }, closing.signal);

@@ -27,7 +27,7 @@ export class ValidationError extends Error {
 }
 
 /**
- * Thrown when a name, or the id of a paused run, matches nothing.
+ * Thrown when a name, or the id of a saved run or schedule, matches nothing.
  *
  * @example
  * ```ts
@@ -39,7 +39,7 @@ export class NotFoundError extends Error {
   /** The name or id that was looked up. */
   readonly key: string;
 
-  constructor(kind: 'tool' | 'run', key: string) {
+  constructor(kind: 'tool' | 'run' | 'cron', key: string) {
     super(`Unknown ${kind}: ${key}`);
     this.key = key;
   }

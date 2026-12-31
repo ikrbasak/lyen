@@ -107,6 +107,23 @@ A number in `limits` holds for one worker. `total` and `rate` hold for all worke
 
 `app.answer(id, value)` answers a queued run that waits for a person. The clocks of the processes must roughly agree.
 
+Schedules that change while the app runs, such as one for each user, are kept in the `store`, and any worker fires them:
+
+```ts
+await app.crons.set({
+  id: 'digest-7',
+  name: 'Digest',
+  description: 'Mails what is new',
+  run: 'digest',
+  input: { user: '7' },
+  cron: '0 8 * * *',
+  zone: 'Europe/Paris',
+});
+await app.crons.pause('digest-7');
+```
+
+There are also `resume`, `delete` and `list`. Times that a paused schedule missed do not come back.
+
 ## React to events
 
 ```ts

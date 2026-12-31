@@ -1,7 +1,7 @@
 import { describe, expectTypeOf, test } from 'vitest';
 import { z } from 'zod';
 import { createKit } from '#src/index';
-import type { WorkOptions, Worker } from '#src/index';
+import type { CronInfo, WorkOptions, Worker } from '#src/index';
 import { log } from '#test/log';
 
 type Deps = { user: { name: string } };
@@ -61,6 +61,11 @@ describe('queue and work', () => {
     expectTypeOf({ ...about, run: 'mail', input: 'a', cron } as const).not.toExtend<
       Crons[number]
     >();
+  });
+
+  test('a schedule added later is typed the same way', () => {
+    expectTypeOf(app.crons.set).parameter(0).toEqualTypeOf<Crons[number]>();
+    expectTypeOf(app.crons.list).returns.toEqualTypeOf<Promise<readonly CronInfo[]>>();
   });
 
   test('limits name the tools of the app', () => {

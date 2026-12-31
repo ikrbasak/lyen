@@ -13,6 +13,7 @@ import type { Control } from '#src/run/track';
 import type { Topic } from '#src/run/topic';
 import type { In, Out, Schema } from '#src/tool/schema';
 import type { Data, Own, Tools } from '#src/tool/tools';
+import type { Crons } from '#src/worker/plan';
 import type { Worker } from '#src/worker/worker';
 import type { Stream } from '#src/run/stream';
 
@@ -202,6 +203,15 @@ export type App<TTools extends Tools<never>, TContext = Record<never, never>> = 
     topic: Topic<TSchema>,
     trigger: Trigger<TTools, TContext, TName, Out<TSchema>>,
   ) => void;
+  /**
+   * Schedules that change while the app runs, for example one for each user.
+   *
+   * @example
+   * ```ts
+   * await app.crons.pause("daily");
+   * ```
+   */
+  crons: Crons<TTools, TContext>;
   /**
    * Starts a worker that takes queued runs. A run that sleeps holds no process,
    * and one whose process is gone goes on in another worker from its last saved

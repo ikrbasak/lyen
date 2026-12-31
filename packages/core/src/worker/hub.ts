@@ -31,6 +31,7 @@ export type WorkSettings = {
 export type LooseCron = {
   readonly id: string;
   readonly name: string;
+  readonly description: string;
   readonly run: string;
   readonly input: unknown;
   readonly cron: string;

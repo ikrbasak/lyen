@@ -12,6 +12,8 @@ import { send } from '#src/worker/dispatch';
 import type { LooseTrigger } from '#src/worker/dispatch';
 import { follow } from '#src/worker/follow';
 import type { Hub, LooseWork } from '#src/worker/hub';
+import { schedules } from '#src/worker/plan';
+import type { LooseCrons } from '#src/worker/plan';
 import { result } from '#src/worker/result';
 import { work } from '#src/worker/worker';
 import type { Worker } from '#src/worker/worker';
@@ -36,6 +38,7 @@ export type Background = {
   readonly answer: (id: string, value: unknown) => Promise<void>;
   readonly send: (topic: Topic, data: unknown) => Promise<string>;
   readonly on: (topic: Topic, trigger: LooseTrigger) => void;
+  readonly crons: LooseCrons;
   readonly work: (opts?: LooseWork) => Worker;
 } & Pick<Tracker, 'stop' | 'drop'>;
 
@@ -50,6 +53,7 @@ export function background(
     continue: async (name, id, opts) => again(hub, active, { name, id, base }, opts),
     restart: async (name, id, { from, ...opts }) =>
       again(hub, active, { name, id, from, base }, opts),
+    crons: schedules(hub),
     queue: async (name, input, opts = {}) => hub.queue(name, input, opts),
     result: async (name, id, { signal } = {}) => result(hub, { name, id }, signal),
     follow: (name, id, { signal } = {}) => follow(hub, active, { name, id }, signal),

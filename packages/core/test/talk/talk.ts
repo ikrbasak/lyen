@@ -16,6 +16,7 @@ import type {
   Worker,
 } from '#src/index';
 import { log } from '#test/log';
+import { photo } from '#test/photo';
 
 export type Deps = {
   hook: (input: string, signal: AbortSignal) => Promise<string>;
@@ -55,6 +56,14 @@ export const nap: Work = kit.tool({
   },
 });
 
+// Its picture comes in a message of its own.
+export const later: typeof photo = kit.tool({
+  ...photo,
+  id: 'later',
+  name: 'Later',
+  background: true,
+});
+
 export type Chat = Agent<Deps, 'hook' | 'person', string>;
 export type Process = App<{ readonly chat: Chat; readonly other: Chat }, Pick<Deps, 'person'>>;
 
@@ -82,7 +91,7 @@ export function boot(model: Model, more: More = {}): Process {
     model,
     memory: createMemory({ store }),
     needs: ['person'],
-    tools: { work, sure, aside, nap },
+    tools: { work, sure, aside, nap, photo, later },
     approve,
   } as const;
   const chat = kit.agent({ ...about, id: 'chat' });

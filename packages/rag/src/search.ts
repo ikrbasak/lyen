@@ -15,12 +15,19 @@ export type Doc = {
   readonly data?: Vector['data'];
 };
 
+/** A document with numbered pages, such as a PDF. No piece goes over the end of a page. */
+export type Paged = Omit<Doc, 'text'> & {
+  readonly pages: readonly { readonly page: number; readonly text: string }[];
+};
+
 /** A piece of a document that fits a question. */
 export type Hit = {
   /** The id of the document. */
   readonly doc: string;
   /** The position of the piece in the document. */
   readonly part: number;
+  /** The page it is on, if the document has pages. */
+  readonly page?: number;
   readonly text: string;
   /**
    * How well it fits. Higher is better, and what it means depends on the search:
@@ -52,7 +59,7 @@ export type Search = {
    * database fails, it rejects, and the documents may be missing or be found in
    * only one of two ways until you add them again.
    */
-  add(docs: readonly Doc[], opts?: { readonly signal?: AbortSignal }): Promise<void>;
+  add(docs: readonly (Doc | Paged)[], opts?: { readonly signal?: AbortSignal }): Promise<void>;
   /** Returns the pieces that fit the question, the best first. */
   find(query: string, opts?: FindOptions): Promise<readonly Hit[]>;
   /** Removes a document. Does nothing if it is not there. */
@@ -61,7 +68,7 @@ export type Search = {
 
 /** What {@link createSearch} takes: an embedder with vectors, keywords, or all of them. */
 export type SearchOptions = {
-  /** How to cut documents, or a function that does it. */
+  /** How to cut documents, or a function that does it. It gets each page on its own. */
   readonly split?: SplitOptions | ((doc: Doc) => readonly string[]);
   /** Sorts more hits than asked for again, more carefully, and keeps the best. */
   readonly rank?: Ranker;
@@ -81,11 +88,31 @@ export type SearchOptions = {
 );
 
 // The names of our own values, next to those of the document.
-const own = { doc: '_doc', part: '_part', text: '_text' } as const;
+const own = { doc: '_doc', part: '_part', page: '_page', text: '_text' } as const;
 
 function hit({ data, score }: Match): Hit {
-  const { [own.doc]: doc, [own.part]: part, [own.text]: text, ...rest } = data;
-  return { doc: String(doc), part: Number(part), text: String(text), score, data: rest };
+  const { [own.doc]: doc, [own.part]: part, [own.page]: page, [own.text]: text, ...rest } = data;
+  const res: Hit = {
+    doc: String(doc),
+    part: Number(part),
+    ...(page === undefined ? {} : { page: Number(page) }),
+    text: String(text),
+    score,
+    data: rest,
+  };
+  return res;
+}
+
+type Piece = { readonly text: string; readonly page?: number };
+
+function slice(doc: Doc | Paged, cut: (doc: Doc) => readonly string[]): readonly Piece[] {
+  if (!('pages' in doc)) {
+    return cut(doc).map((text) => ({ text }));
+  }
+  const { pages, ...rest } = doc;
+  return pages.flatMap(({ page, text: whole }) =>
+    cut({ ...rest, text: whole }).map((text) => ({ text, page })),
+  );
 }
 
 // The same steps for each way to search.
@@ -177,14 +204,19 @@ export function createSearch(opts: SearchOptions): Search {
     add: async (docs, { signal = never } = {}) => {
       // A later document with the same id wins.
       const all = new Map(docs.map((doc) => [doc.id, doc]));
-      const pieces = [...all.values()].flatMap((doc) =>
-        cut(doc).map((text, part): Text => {
-          const data = { ...doc.data, [own.doc]: doc.id, [own.part]: part, [own.text]: text };
+      const items = [...all.values()].flatMap((doc) =>
+        slice(doc, cut).map(({ text, page }, part): Text => {
+          const place = { [own.doc]: doc.id, [own.part]: part, [own.text]: text };
+          const data = {
+            ...doc.data,
+            ...place,
+            ...(page === undefined ? {} : { [own.page]: page }),
+          };
           return { id: `${doc.id}#${part}`, text, data };
         }),
       );
       // Embedded first, so a failure leaves the old version in place.
-      const writes = await Promise.all(indexes.map(async (index) => index.add(pieces, signal)));
+      const writes = await Promise.all(indexes.map(async (index) => index.add(items, signal)));
       // Removed everywhere first, so that no index has an old version next to a new one.
       await settle([...all.keys()].map(async (id) => search.delete(id)));
       await settle(writes.map(async (write) => write()));

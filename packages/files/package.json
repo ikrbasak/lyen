@@ -1,0 +1,47 @@
+{
+  "name": "@lyen/files",
+  "version": "0.0.0",
+  "description": "Turn HTML and PDF files into text that an agent can search",
+  "license": "MIT",
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#src/*": "./src/*.ts",
+    "#test/*": "./test/*.ts"
+  },
+  "exports": {
+    ".": "./dist/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsrs --noEmit",
+    "test": "vitest run",
+    "test:types": "vitest run --typecheck.only",
+    "lint": "oxlint --deny-warnings --no-error-on-unmatched-pattern ."
+  },
+  "dependencies": {
+    "htmlparser2": "catalog:",
+    "unpdf": "catalog:"
+  },
+  "devDependencies": {
+    "@lyen/core": "workspace:*",
+    "@lyen/rag": "workspace:*",
+    "@lyen/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "oxlint": "catalog:",
+    "tsdown": "catalog:",
+    "tsrs": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=26"
+  }
+}

@@ -31,6 +31,15 @@ describe('search types', () => {
     expectTypeOf(createSearch({ keywords: vectors })).not.toBeAny();
   });
 
+  test('a document has a text or pages', () => {
+    const search = createSearch({ keywords });
+
+    expectTypeOf(search.add([{ id: 'a', pages: [{ page: 1, text: 'a' }] }])).resolves.toBeVoid();
+    expectTypeOf<Hit['page']>().toEqualTypeOf<number | undefined>();
+    // @ts-expect-error there is nothing to search in
+    expectTypeOf(search.add([{ id: 'a' }])).not.toBeAny();
+  });
+
   test('needs a model for vectors, and plain data', () => {
     const search = createSearch({ embedder, vectors });
 

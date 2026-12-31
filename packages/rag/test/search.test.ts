@@ -46,6 +46,24 @@ describe('search', () => {
     await expect(search.find('cat', { score: 0.5 })).resolves.toStrictEqual([]);
   });
 
+  test('a document with pages gives hits that name theirs', async () => {
+    const search = createSearch({ embedder, vectors: createVectors(), split: { size: 16 } });
+    const pages = [
+      { page: 1, text: 'The cat sleeps.\n\nIt snores.' },
+      { page: 2, text: '' },
+      { page: 3, text: 'The dog barks.' },
+    ];
+    await search.add([{ id: 'pets', pages, data: { team: 'home' } }]);
+
+    await expect(search.find('dog', { top: 1 })).resolves.toStrictEqual([
+      { doc: 'pets', part: 2, page: 3, text: 'The dog barks.', score: 1, data: { team: 'home' } },
+    ]);
+
+    await search.add([{ id: 'pets', pages: pages.slice(0, 1) }]);
+
+    await expect(search.find('dog', { score: 0.5 })).resolves.toStrictEqual([]);
+  });
+
   test('a model can sort the hits', async () => {
     const model = mockModel(['{"scores": [2, 9, 0]}', '{"scores": [1]}']);
     const search = createSearch({

@@ -31,6 +31,7 @@ const data = await app.run('user', { id: '1' });
 - Models come from any AI SDK provider or gateway, through [`@lyen/ai-sdk`](packages/ai-sdk).
 - Paused runs, queued work, memory and cache live in memory, in one file with [`@lyen/sqlite`](packages/sqlite), or in a database that many machines share with [`@lyen/postgres`](packages/postgres) or [`@lyen/redis`](packages/redis).
 - [`@lyen/rag`](packages/rag) lets agents search your documents.
+- [`@lyen/files`](packages/files) turns HTML and PDF files into text to search.
 - [`@lyen/skills`](packages/skills) loads skills from `SKILL.md` files.
 - [`@lyen/otel`](packages/otel) sends traces to OpenTelemetry.
 - [`@lyen/evals`](packages/evals) measures how good the answers are.

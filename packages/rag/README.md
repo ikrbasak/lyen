@@ -15,6 +15,17 @@ await docs.add([{ id: 'guide', text, data: { title: 'Guide', team: 'sales' } }])
 
 `embedder` can come from `@lyen/ai-sdk`, and `vectors` from `@lyen/sqlite` or `createVectors()`. Use one set of vectors for nothing else.
 
+## HTML and PDF
+
+`html` and `pdf` of [`@lyen/files`](../files) turn files into text. A document can have `pages` instead of a `text`, and then each hit has the `page` it is on:
+
+```ts
+const { title, pages } = await pdf(await readFile('report.pdf'));
+await docs.add([{ id: 'report', pages, data: { title } }]);
+```
+
+No piece goes over the end of a page.
+
 ## Names and codes
 
 Meaning finds other words for the same thing, but misses exact terms such as `AB-1234`. Keywords find those. Pass what you want to search with:

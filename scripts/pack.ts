@@ -59,6 +59,7 @@ import { router } from "@lyen/ai-sdk";
 import { calls, evaluate, includes } from "@lyen/evals";
 import { otel } from "@lyen/otel";
 import { readSkills } from "@lyen/skills";
+import { FileError, html, pdf } from "@lyen/files";
 import { createSearch } from "@lyen/rag";
 import { postgres } from "@lyen/postgres";
 import type { Pool } from "@lyen/postgres";
@@ -115,6 +116,24 @@ const [code] = await names.find("ab-1234");
 if (code?.score !== 1) throw new Error("The keywords found nothing");
 // @ts-expect-error there is no embedder
 void (() => createSearch({ vectors: sqlite(":memory:").vectors }));
+if (html("<h1>Hi</h1><script>no</script>").text !== "# Hi") throw new Error("The HTML is wrong");
+const draw = "BT /F1 12 Tf 9 9 Td (Hello) Tj ET";
+const file = [
+  "%PDF-1.4",
+  "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
+  "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
+  "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 99 99] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj",
+  "4 0 obj << /Length " + draw.length + " >>",
+  "stream",
+  draw,
+  "endstream endobj",
+  "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj",
+  "trailer << /Root 1 0 R >>",
+].join("\\n");
+const { pages } = await pdf(new TextEncoder().encode(file));
+if (pages[0]?.text !== "Hello") throw new Error("The PDF is wrong");
+const broken: unknown = await pdf(new Uint8Array()).catch((error: unknown) => error);
+if (!(broken instanceof FileError)) throw new Error("Expected a FileError");
 const pool: Pool = {
   query: async () => ({ rows: [{ value: '"kept"' }] }),
   connect: async () => { throw new Error("Not used"); },
@@ -143,6 +162,7 @@ try {
     'redis',
     'evals',
     'rag',
+    'files',
     'otel',
     'skills',
   ]) {
@@ -160,6 +180,7 @@ try {
     '@lyen/redis': 'file:./redis.tgz',
     '@lyen/evals': 'file:./evals.tgz',
     '@lyen/rag': 'file:./rag.tgz',
+    '@lyen/files': 'file:./files.tgz',
     '@lyen/otel': 'file:./otel.tgz',
     '@lyen/skills': 'file:./skills.tgz',
     ...versions,

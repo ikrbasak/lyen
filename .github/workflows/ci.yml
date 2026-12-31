@@ -16,7 +16,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,10 +28,11 @@ jobs:
       - run: mise install --locked
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @lyen/browser exec playwright-core install --with-deps --only-shell chromium
-      # Vitest would write one summary for each package, without its name.
+      # Vitest would write one summary for each package, without its name. Each suite uses all cores
+      # by itself, so more of them at once run into their time limits.
       - run: >-
           env -u GITHUB_STEP_SUMMARY pnpm turbo run build typecheck test test:types lint
-          format:check --continue=dependencies-successful
+          format:check --continue=dependencies-successful --concurrency=2
       - if: ${{ !cancelled() }}
         run: node scripts/report.ts
       - run: pnpm check:pack

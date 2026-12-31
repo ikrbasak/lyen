@@ -77,6 +77,8 @@ export type Call = {
   readonly context: Bag | undefined;
   /** The saved run this one goes on from. */
   readonly old?: Saved;
+  /** Whether the run goes on from another state than the saved one. */
+  readonly moved?: boolean;
   /** Aborts when another process has taken over a queued run. */
   readonly lost?: AbortSignal | undefined;
 };
@@ -115,6 +117,10 @@ async function track(
       tape.push(event);
       scope.emit?.(event);
     };
+    if (call.moved === true) {
+      // First of all, so that a failure cannot bring the old progress back.
+      await save(scope.state);
+    }
     const data = await work(call, { ...scope, signal, save, emit, inbox: () => inbox.splice(0) });
     await record.finish(data);
     tape.end({ ok: true, data });

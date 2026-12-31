@@ -9,6 +9,8 @@ import type { In, Out, Schema } from '#src/tool/schema';
 import type { AnyTool, Approve, Options, Tool } from '#src/tool/tool';
 import { draw } from '#src/workflow/draw';
 import type { Graph } from '#src/workflow/draw';
+import { unreached } from '#src/workflow/rewind';
+import type { Rewind } from '#src/workflow/rewind';
 import {
   Exit,
   ask,
@@ -47,6 +49,8 @@ export type WorkflowOptions<TSchema extends Schema> = {
 export type Stages<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TData, TEnd = never> = {
   /** The shape of the workflow. Draw it with {@link mermaid}. */
   readonly graph: Graph;
+  /** The names of the stages, which `app.restart` can go back to. A tool gives its id to its stage, and the others are named like the method. One that comes again gets a number. */
+  readonly steps: readonly string[];
   /** Runs a tool with the data so far. Its result is the data of the next stage. */
   step<TStep extends AnyTool<TDeps>>(
     tool: TStep & Fits<TData, TStep>,
@@ -179,6 +183,29 @@ async function play(
   return data.value;
 }
 
+function names(stages: readonly Stage[]): readonly string[] {
+  const seen = new Map<string, number>();
+  return stages.map(({ name }) => {
+    const count = (seen.get(name) ?? 0) + 1;
+    seen.set(name, count);
+    return count > 1 ? `${name} ${count}` : name;
+  });
+}
+
+// The data that a stage began with is in every state saved before or in it.
+function back(steps: readonly string[], at: number, states: readonly unknown[]): unknown {
+  if (at === 0) {
+    return undefined;
+  }
+  // After going back once, there can be later states that no longer count.
+  const now = states.at(-1);
+  const old = states.filter((state) => isstate(state)).findLast((state) => state.at === at);
+  if (!old || !isstate(now) || now.at < at) {
+    throw unreached(steps[at]);
+  }
+  return { at, data: old.data } satisfies State;
+}
+
 // A workflow whose types no longer matter.
 type Loose = {
   readonly graph: Graph;
@@ -192,7 +219,8 @@ type Loose = {
   readonly wait: (topic: Topic, opts?: Parameters<typeof hold>[1]) => Loose;
   readonly ask: (question: Pure<unknown>, schema: Schema) => Loose;
   readonly exit: (when: Pure<boolean>, make?: Pure<unknown>) => Loose;
-} & Unit;
+} & Rewind &
+  Unit;
 
 function chain(opts: WorkflowOptions<Schema>, stages: readonly Stage[]): Loose {
   function add(stage: Stage): Loose {
@@ -200,8 +228,11 @@ function chain(opts: WorkflowOptions<Schema>, stages: readonly Stage[]): Loose {
   }
   const { approve = false, ...rest } = opts;
   const parts = stages.flatMap((stage) => stage.parts);
+  const steps = names(stages);
   const flow: Loose = {
     ...rest,
+    steps,
+    rewind: (at, states) => back(steps, at, states),
     approve: typeof approve === 'boolean' ? (): boolean => approve : approve,
     parts,
     needs: [...new Set(parts.flatMap(({ needs }) => needs))],

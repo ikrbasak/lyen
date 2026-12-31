@@ -44,7 +44,7 @@ type Gate = {
   readonly state?: unknown;
 };
 
-function isgate(state: unknown): state is Gate {
+export function isgate(state: unknown): state is Gate {
   return typeof state === 'object' && state !== null && 'approved' in state;
 }
 

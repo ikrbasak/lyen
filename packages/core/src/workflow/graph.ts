@@ -1,5 +1,5 @@
 import type { Data } from '#src/tool/tools';
-import { many } from '#src/run/many';
+import { many, without } from '#src/run/many';
 import { details, root } from '#src/run/scope';
 import type { Run, Scope } from '#src/run/scope';
 import { exec } from '#src/tool/exec';
@@ -7,6 +7,8 @@ import type { Bag, Unit } from '#src/tool/exec';
 import type { In, Out, Schema } from '#src/tool/schema';
 import type { AnyTool, Tool } from '#src/tool/tool';
 import type { Graph, GraphEdge, GraphNode } from '#src/workflow/draw';
+import { unreached } from '#src/workflow/rewind';
+import type { Rewind } from '#src/workflow/rewind';
 import type { WorkflowOptions } from '#src/workflow/workflow';
 
 /** What the functions of a graph get. */
@@ -50,6 +52,8 @@ type With<TResults, TName extends string, TData> = {
 export type Nodes<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TResults> = {
   /** The shape of the graph. Draw it with {@link mermaid}. */
   readonly graph: Graph;
+  /** The names of the nodes, which `app.restart` can go back to. */
+  readonly steps: readonly (keyof TResults & string)[];
   /** Runs a tool once the nodes in `after` have finished, if `when` allows it. */
   node<
     TName extends string,
@@ -120,7 +124,8 @@ export type Nodes<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TResu
   /** Makes the result of the graph. Without it, the result holds what every node returned. */
   end<TData>(
     make: (at: Place<TResults, Out<TSchema>>) => TData | Promise<TData>,
-  ): Tool<TDeps, TKey, TSchema, TData> & { readonly graph: Graph };
+  ): Tool<TDeps, TKey, TSchema, TData> &
+    Pick<Nodes<TDeps, TKey, TSchema, TResults>, 'graph' | 'steps'>;
 };
 
 /**
@@ -167,8 +172,9 @@ type Loose = {
   readonly graph: Graph;
   readonly node: (name: string, tool: Unit, opts: LooseOptions) => Loose;
   readonly each: (name: string, tool: Unit, opts: LooseOptions) => Loose;
-  readonly end: (make: Make) => Unit & { readonly graph: Graph };
-} & Unit;
+  readonly end: (make: Make) => Loose;
+} & Rewind &
+  Unit;
 
 function draw(nodes: readonly Node[]): Graph {
   const used = new Set(nodes.flatMap(({ after = [] }) => after));
@@ -213,6 +219,27 @@ async function visit(
   );
 }
 
+// Forgets a node and all that depend on it, directly or not.
+function back(nodes: readonly Node[], at: number, states: readonly unknown[]): unknown {
+  const first = nodes[at];
+  const gone = new Set([first?.name]);
+  // A node only waits for earlier ones, so one pass finds them all.
+  for (const { name, after = [] } of nodes) {
+    if (after.some((other) => gone.has(other))) {
+      gone.add(name);
+    }
+  }
+  const places = nodes.flatMap(({ name }, place) => (gone.has(name) ? [place] : []));
+  const needs = nodes.flatMap(({ name }, place) =>
+    (first?.after ?? []).includes(name) ? [place] : [],
+  );
+  const state = without(states.at(-1), places);
+  if (!needs.every((place) => place in state.done)) {
+    throw unreached(first?.name);
+  }
+  return state;
+}
+
 function chain(opts: WorkflowOptions<Schema>, nodes: readonly Node[], make: Make): Loose {
   const { approve = false, ...rest } = opts;
   const parts = nodes.map(({ tool }) => tool);
@@ -227,6 +254,8 @@ function chain(opts: WorkflowOptions<Schema>, nodes: readonly Node[], make: Make
     parts,
     needs: [...new Set(parts.flatMap(({ needs }) => needs))],
     graph: draw(nodes),
+    steps: nodes.map(({ name }) => name),
+    rewind: (at, states) => back(nodes, at, states),
     run: async ({ input, deps, scope = root() }) => {
       const run = details(scope);
       const all = await many(scope, { count: nodes.length, after }, async (at, own, result) => {

@@ -1,5 +1,5 @@
 import { NotFoundError } from '#src/run/error';
-import type { ResultOptions } from '#src/app';
+import type { ResultOptions } from '#src/options';
 import type { Scope } from '#src/run/scope';
 import type { Stream } from '#src/run/stream';
 import type { Topic } from '#src/run/topic';
@@ -25,6 +25,11 @@ export type Background = {
     opts?: LooseOptions,
   ) => Promise<unknown>;
   readonly continue: (name: string, id: string, opts?: LooseOptions) => Promise<unknown>;
+  readonly restart: (
+    name: string,
+    id: string,
+    opts: LooseOptions & { readonly from: string },
+  ) => Promise<unknown>;
   readonly queue: (name: string, input: unknown, opts?: LooseQueue) => Promise<string>;
   readonly result: (name: string, id: string, opts?: ResultOptions) => Promise<unknown>;
   readonly follow: (name: string, id: string, opts?: ResultOptions) => Stream<unknown>;
@@ -43,6 +48,8 @@ export function background(
     resume: async (name, id, value, opts) =>
       again(hub, active, { name, id, answer: { value }, base }, opts),
     continue: async (name, id, opts) => again(hub, active, { name, id, base }, opts),
+    restart: async (name, id, { from, ...opts }) =>
+      again(hub, active, { name, id, from, base }, opts),
     queue: async (name, input, opts = {}) => hub.queue(name, input, opts),
     result: async (name, id, { signal } = {}) => result(hub, { name, id }, signal),
     follow: (name, id, { signal } = {}) => follow(hub, active, { name, id }, signal),

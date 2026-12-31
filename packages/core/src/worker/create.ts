@@ -4,6 +4,7 @@ import type { Tracker } from '#src/run/track';
 import type { Events } from '#src/service/events';
 import type { Logger } from '#src/service/log';
 import type { Store } from '#src/service/store';
+import { find } from '#src/tool/exec';
 import type { Bag } from '#src/tool/exec';
 import type { Tools } from '#src/tool/tools';
 import { enqueue } from '#src/worker/control';
@@ -32,6 +33,7 @@ export function createHub(
     bells: new Set(),
     waiting: new Map(),
     triggers: new Map(),
+    tool: (name) => find(tools, name),
     has: (name) => Object.hasOwn(tools, name),
     go: async (old, { lost }, signal) => {
       const { id, name, input, state, job } = old;

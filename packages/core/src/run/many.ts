@@ -22,6 +22,22 @@ function isstate(value: unknown): value is State {
   return typeof value === 'object' && value !== null && 'done' in value && 'open' in value;
 }
 
+/**
+ * Forgets some parts, so that they run again.
+ *
+ * @param state - What {@link many} saved.
+ * @param places - The positions of the parts.
+ * @returns The progress without them.
+ */
+export function without(state: unknown, places: readonly number[]): State {
+  const { done, open, next }: State = isstate(state) ? state : { done: {}, open: {} };
+  const gone = new Set(places.map(String));
+  function keep<TPart>(parts: Readonly<Record<string, TPart>>): Readonly<Record<string, TPart>> {
+    return Object.fromEntries(Object.entries(parts).filter(([at]) => !gone.has(at)));
+  }
+  return { done: keep(done), open: keep(open), next: gone.has(String(next)) ? undefined : next };
+}
+
 // Hands out each part once, when all that it waits for is done.
 type Queue = {
   readonly first: readonly number[];

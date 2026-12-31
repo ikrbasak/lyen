@@ -25,17 +25,19 @@ export type {
 } from '#src/agent/model';
 export type { Prompt, Turns } from '#src/agent/prompt';
 export type { Matching, Topic, WaitOptions } from '#src/run/topic';
+export type { App } from '#src/app';
 export type {
-  App,
   Cron,
   More,
   NewRunOptions,
   QueueOptions,
+  Restart,
   ResultOptions,
   RunOptions,
+  Steps,
   Trigger,
   WorkOptions,
-} from '#src/app';
+} from '#src/options';
 export type { WorkSettings } from '#src/worker/hub';
 export type { Limit, Limits, Queued } from '#src/worker/limit';
 export type { Worker } from '#src/worker/worker';

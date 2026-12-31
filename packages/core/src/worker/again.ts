@@ -1,12 +1,19 @@
-import type { NewRunOptions } from '#src/app';
+import type { NewRunOptions } from '#src/options';
 import { root } from '#src/run/scope';
 import type { Scope } from '#src/run/scope';
 import type { Tracker } from '#src/run/track';
 import type { Bag } from '#src/tool/exec';
 import type { Hub } from '#src/worker/hub';
+import { rewind } from '#src/workflow/rewind';
 import { announce } from '#src/worker/watch';
 
-type Again = { readonly name: string; readonly id: string; readonly answer?: Scope['answer'] };
+type Again = {
+  readonly name: string;
+  readonly id: string;
+  readonly answer?: Scope['answer'];
+  /** The step to go back to. */
+  readonly from?: string;
+};
 
 export type LooseOptions = { readonly context?: Bag } & NewRunOptions;
 
@@ -14,16 +21,20 @@ export type LooseOptions = { readonly context?: Bag } & NewRunOptions;
 export async function again(
   hub: Hub,
   { load, go }: Tracker,
-  { name, id, answer, base }: Again & { readonly base: Pick<Scope, 'cache' | 'trace'> },
+  { name, id, answer, from, base }: Again & { readonly base: Pick<Scope, 'cache' | 'trace'> },
   { context, signal, ...rest }: LooseOptions = {},
 ): Promise<unknown> {
-  const { store, log, jobs } = hub;
+  const { store, log, jobs, saved } = hub;
   async function next(lost?: AbortSignal): Promise<unknown> {
     const old = await load(name, id);
-    const { input, state, job } = old;
+    const { input, job } = old;
+    const moved = from !== undefined;
+    const state = moved
+      ? rewind(hub.tool(name), from, await saved.progress.history(id, old.from))
+      : old.state;
     const ends = AbortSignal.any([signal, lost].filter((item) => item !== undefined));
     const scope = root({ ...base, ...rest, store, log, id, state, answer, signal: ends });
-    return go({ name, input, context: context ?? job?.context, old, lost }, scope);
+    return go({ name, input, context: context ?? job?.context, old, lost, moved }, scope);
   }
   const { job } = await load(name, id);
   if (!job) {

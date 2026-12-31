@@ -1,114 +1,20 @@
 import type { Vitals } from '#src/health';
+import type {
+  More,
+  NewRunOptions,
+  QueueOptions,
+  Restart,
+  ResultOptions,
+  Steps,
+  Trigger,
+  WorkOptions,
+} from '#src/options';
 import type { Control } from '#src/run/track';
 import type { Topic } from '#src/run/topic';
 import type { In, Out, Schema } from '#src/tool/schema';
 import type { Data, Own, Tools } from '#src/tool/tools';
-import type { WorkSettings } from '#src/worker/hub';
-import type { Limits } from '#src/worker/limit';
 import type { Worker } from '#src/worker/worker';
 import type { Stream } from '#src/run/stream';
-
-/** The last argument of a run: required only if the tool needs context. */
-export type More<TContext, TOptions = RunOptions> = [keyof TContext] extends [never]
-  ? [opts?: TOptions]
-  : [opts: TOptions & { readonly context: TContext }];
-
-/** Settings for one run. */
-export type RunOptions = {
-  /** Cancels the run when it aborts. */
-  readonly signal?: AbortSignal;
-};
-
-/** Settings for a new run. */
-export type NewRunOptions = {
-  /** A unique id for the run. A random one by default. */
-  readonly id?: string;
-} & RunOptions;
-
-/** Settings for a queued run. */
-export type QueueOptions = {
-  /** A unique id for the run. An id that is already queued is not queued again. A random one by default. */
-  readonly id?: string;
-  /** Milliseconds to wait before it may start. */
-  readonly delay?: number;
-  /**
-   * How often a run that failed starts again, from its last saved progress. The
-   * wait doubles each time and starts at `delay`. 3 times and one second by default.
-   */
-  readonly retry?: { readonly max: number; readonly delay?: number };
-  /** Milliseconds for which `app.result` finds the result. One hour by default, and 0 keeps nothing. */
-  readonly keep?: number;
-};
-
-/** When to stop waiting for a run. */
-export type ResultOptions = {
-  /** Stops waiting when it aborts. The run goes on. */
-  readonly signal?: AbortSignal;
-};
-
-// Context is only asked for when the tool needs it.
-type Late<TContext> = [keyof TContext] extends [never]
-  ? { readonly context?: never }
-  : { readonly context: TContext };
-
-/**
- * Queues a run each time a schedule comes. `cron` has five fields: minute, hour,
- * day, month and weekday.
- *
- * @example
- * ```ts
- * const daily = {
- *   id: "daily",
- *   name: "Daily report",
- *   description: "Mails the numbers of the day before",
- *   run: "report",
- *   input: {},
- *   cron: "0 9 * * 1-5",
- *   zone: "Europe/Paris",
- * } as const;
- * app.work({ crons: [daily] });
- * ```
- */
-export type Cron<TTools extends Tools<never>, TContext> = {
-  readonly [TName in keyof TTools]: {
-    /** A unique id for the schedule. */
-    readonly id: string;
-    /** What people see. */
-    readonly name: string;
-    /** What it is for. */
-    readonly description: string;
-    /** The key of the tool. */
-    readonly run: TName;
-    readonly input: In<TTools[TName]['input']>;
-    readonly cron: string;
-    /** UTC by default. */
-    readonly zone?: string;
-  } & Late<Own<TContext, TTools[TName]>>;
-}[keyof TTools];
-
-/** Which tool an event runs, and with what. */
-export type Trigger<TTools extends Tools<never>, TContext, TName extends keyof TTools, TEvent> = {
-  /** A unique id for the trigger. */
-  readonly id: string;
-  /** What people see. */
-  readonly name: string;
-  /** What it is for. */
-  readonly description: string;
-  /** The key of the tool. */
-  readonly run: TName;
-  /** Runs the tool only if this returns true. */
-  readonly when?: (data: TEvent) => boolean;
-  readonly input: (data: TEvent) => In<TTools[TName]['input']>;
-} & ([keyof Own<TContext, TTools[TName]>] extends [never]
-  ? { readonly context?: never }
-  : { readonly context: (data: TEvent) => Own<TContext, TTools[TName]> });
-
-/** What `app.work` takes. */
-export type WorkOptions<TTools extends Tools<never>, TContext> = {
-  /** How often each tool may run. A number is how many may be active at once in this worker. */
-  readonly limits?: Limits<TTools, TContext>;
-  readonly crons?: readonly Cron<TTools, TContext>[];
-} & WorkSettings;
 
 /**
  * A set of tools with their dependencies filled in. Returned by the `start`
@@ -184,6 +90,22 @@ export type App<TTools extends Tools<never>, TContext = Record<never, never>> = 
     name: TName,
     id: string,
     ...more: More<Own<TContext, TTools[TName]>>
+  ) => Promise<Data<TTools[TName]>>;
+  /**
+   * Goes back to a step of a workflow, or a node of a graph, and does it and
+   * all that follows again. Works on a run that is still saved: one that
+   * failed, was stopped or is paused. The names are in `steps`. Rejects if the
+   * run has not reached the step.
+   *
+   * @example
+   * ```ts
+   * await app.restart("onboard", id, { from: "mail" });
+   * ```
+   */
+  restart: <TName extends keyof TTools>(
+    name: TName,
+    id: string,
+    ...more: Restart<Own<TContext, TTools[TName]>, Steps<TTools[TName]>>
   ) => Promise<Data<TTools[TName]>>;
   /**
    * Leaves a run to a worker, and resolves to its id once it is saved. The

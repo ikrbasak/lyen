@@ -53,17 +53,20 @@ Get a `model` from [`@lyen/ai-sdk`](https://www.npmjs.com/package/@lyen/ai-sdk),
 
 ## Control a run
 
-| Method                          | What it does                                        |
-| ------------------------------- | --------------------------------------------------- |
-| `app.run(name, input)`          | Runs it and returns the result                      |
-| `app.stream(name, input)`       | The same, with text and events on the way           |
-| `app.resume(name, id, answer)`  | Answers a run that waits for a person               |
-| `app.nudge(id, message)`        | Sends a message to an agent while it works          |
-| `app.stop(id)`                  | Stops a run and keeps its progress                  |
-| `app.continue(name, id)`        | Goes on after a stop, a failure, a limit or a crash |
-| `app.runs()` and `app.drop(id)` | Lists the saved runs, and forgets one               |
+| Method                            | What it does                                                                       |
+| --------------------------------- | ---------------------------------------------------------------------------------- |
+| `app.run(name, input)`            | Runs it and returns the result                                                     |
+| `app.stream(name, input)`         | The same, with text and events on the way                                          |
+| `app.resume(name, id, answer)`    | Answers a run that waits for a person                                              |
+| `app.nudge(id, message)`          | Sends a message to an agent while it works                                         |
+| `app.stop(id)`                    | Stops a run and keeps its progress                                                 |
+| `app.continue(name, id)`          | Goes on after a stop, a failure, a limit or a crash                                |
+| `app.restart(name, id, { from })` | Goes back to a step of a workflow or graph, and does it and all that follows again |
+| `app.runs()` and `app.drop(id)`   | Lists the saved runs, and forgets one                                              |
 
 A tool pauses with `ask`, or before it starts with `approve`. The run then rejects with a `SuspendedError` that has its `id` and the `question`.
+
+`app.restart` works on runs that failed, were stopped or are paused, since a finished run is not kept. `flow.steps` lists the names: the id of a tool, the name of a node, or the method, such as `map`. A name that comes again gets a number, such as `mail 2`.
 
 Progress is kept in memory unless you pass a `store`. A tool call that a crash cut off runs again, so wrap work that must not repeat in `step`.
 

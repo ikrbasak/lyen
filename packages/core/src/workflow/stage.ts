@@ -25,6 +25,8 @@ export type Work = {
 } & Omit<Point<unknown, unknown>, 'run'>;
 
 export type Stage = {
+  /** What `app.restart` calls it. */
+  readonly name: string;
   readonly parts: readonly Unit[];
   readonly run: (work: Work) => Promise<unknown>;
 } & Drawing;
@@ -39,6 +41,7 @@ type Waiting = {
 
 export function step(tool: Unit): Stage {
   return {
+    name: tool.id,
     kind: 'step',
     label: tool.name,
     parts: [tool],
@@ -49,6 +52,7 @@ export function step(tool: Unit): Stage {
 
 export function map(change: Pure<unknown>): Stage {
   return {
+    name: 'map',
     kind: 'map',
     label: 'map',
     parts: [],
@@ -60,6 +64,7 @@ export function map(change: Pure<unknown>): Stage {
 export function parallel(tools: Units): Stage {
   const list = Object.entries(tools);
   return {
+    name: 'parallel',
     kind: 'step',
     label: 'parallel',
     inner: Object.keys(tools),
@@ -85,6 +90,7 @@ function ischosen(state: unknown): state is Chosen {
 
 export function branch(choose: Pure<string>, tools: Units): Stage {
   return {
+    name: 'branch',
     kind: 'choice',
     label: 'choose',
     inner: Object.keys(tools),
@@ -120,6 +126,7 @@ export function loop(
   until: (at: { data: unknown; count: number; run: Run }) => boolean | Promise<boolean>,
 ): Stage {
   return {
+    name: tool.id,
     kind: 'loop',
     label: tool.name,
     parts: [tool],
@@ -152,6 +159,7 @@ export function loop(
 
 export function each(tool: Unit, limit: number | undefined): Stage {
   return {
+    name: tool.id,
     kind: 'each',
     label: `each: ${tool.name}`,
     parts: [tool],
@@ -166,6 +174,7 @@ export function each(tool: Unit, limit: number | undefined): Stage {
 
 export function sleep(delay: number): Stage {
   return {
+    name: 'sleep',
     kind: 'sleep',
     label: `sleep ${delay} ms`,
     parts: [],
@@ -179,6 +188,7 @@ export function sleep(delay: number): Stage {
 export function hold(topic: Topic, opts: Waiting): Stage {
   const { match, timeout } = opts;
   return {
+    name: 'wait',
     kind: 'wait',
     label: topic.name,
     parts: [],
@@ -192,6 +202,7 @@ export function hold(topic: Topic, opts: Waiting): Stage {
 
 export function ask(question: Pure<unknown>, schema: Schema): Stage {
   return {
+    name: 'ask',
     kind: 'ask',
     label: 'ask',
     parts: [],
@@ -213,6 +224,7 @@ export class Exit {
 
 export function exit(when: Pure<boolean>, make: Pure<unknown> = ({ data }) => data): Stage {
   return {
+    name: 'exit',
     kind: 'exit',
     label: 'exit',
     parts: [],

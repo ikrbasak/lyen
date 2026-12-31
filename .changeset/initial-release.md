@@ -12,6 +12,7 @@ First release: tools, agents and workflows that declare the clients they need, a
 - **Tool search.** With `search`, an agent with very many tools shows the model only a few and lets it find the others by what they do, by words or by meaning.
 - **Tools of the provider.** With `hosted`, an agent uses what the provider of its model runs, such as a web search. The reply has the `sources` and the `files` that the model made.
 - **Guards.** Rules that block or change what people send, what an agent writes and what its tools return. Built in: personal data, prompt injection, moderation, length, hidden characters, and any rule a model can judge.
+- **Tools and skills for one run.** `extra` gives an agent more tools and skills for one run, such as those a customer has turned on. What they need is declared by the agent, so a missing client is still a compile error.
 - **Hooks.** `before` and `after` run around each tool call of an agent. They can change the input or the result, block a call with a reason for the model, or keep an audit log.
 - **Memory.** Conversations, notes about a user, recall by meaning, and summaries of long conversations, on top of any store and any vectors. `memory.threads` lists, names and branches conversations.
 - **Keywords.** `Keywords` finds texts by their words, in any language and next to `Vectors`, with an in-memory `createKeywords`.

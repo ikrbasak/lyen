@@ -1,36 +1,25 @@
+import { describe, outfit } from '#src/agent/extra';
+import { isstate } from '#src/agent/crew';
 import { loop } from '#src/agent/loop';
 import { referee } from '#src/agent/goal';
 import { bind } from '#src/agent/hooks';
 import type { Plan } from '#src/agent/job';
 import type { Agent, AgentOptions } from '#src/agent/options';
-import type { Model, ToolSpec } from '#src/agent/model';
+import type { Model } from '#src/agent/model';
 import { prompt } from '#src/agent/prompt';
 import type { Needs, Tools } from '#src/tool/tools';
-import { host } from '#src/agent/hosted';
-import { finder, toolbox } from '#src/agent/search';
 import { settle } from '#src/agent/setup';
-import { gather, lesson, load, loader } from '#src/agent/skill';
+import { load, loader } from '#src/agent/skill';
 import type { Skills, Taught } from '#src/agent/skill';
 import { fence } from '#src/guard/guard';
 import type { Guards } from '#src/guard/guard';
 import type { Remembered } from '#src/memory/memory';
 import { details, root } from '#src/run/scope';
-import type { Bag, Unit } from '#src/tool/exec';
-import { json } from '#src/tool/schema';
+import type { Bag } from '#src/tool/exec';
 import type { Out, Schema } from '#src/tool/schema';
 
 const defaults = { steps: 20 } as const;
 const nothing: Remembered = { facts: [], messages: [], tools: {} };
-
-function describe(
-  tools: Readonly<Record<string, Pick<Unit, 'description' | 'input'>>>,
-): readonly ToolSpec[] {
-  return Object.entries(tools).map(([name, { description, input }]) => ({
-    name,
-    description,
-    input: json(input),
-  }));
-}
 
 function islist(value: Model | readonly Model[]): value is readonly Model[] {
   return Array.isArray(value);
@@ -56,15 +45,10 @@ export function build(
 ): Agent<Bag, string, unknown> {
   const { model, instructions, skills = {}, needs = [], output, settings = {}, limit } = def;
   const { guards = [], memory, id, name, description, approve = false, retry, timeout, plan } = def;
-  const own = gather(id, def.tools ?? {}, skills);
-  const search = def.search === undefined ? undefined : finder(id, own, skills, def.search);
-  const tools = search ? { ...own, [toolbox]: search.tool } : own;
-  const book = Object.keys(skills).length > 0 ? lesson(skills) : undefined;
-  const hosted = host(id, def.hosted ?? {}, [...Object.keys(tools), ...(book ? [loader] : [])]);
+  const { tools: fixed = {}, search, extra, hosted = {} } = def;
+  const { own, dress } = outfit({ id, tools: fixed, skills, search, extra, hosted });
   const parts = [...Object.values(own), ...Object.values(skills)];
   const all = new Set([...needs, ...[...parts, ...guards].flatMap((part) => part.needs)]);
-  // Made once per agent, and only when it is used.
-  const memo: { specs?: readonly ToolSpec[] } = {};
   const agent: Agent<Bag, string, unknown> = {
     id,
     name,
@@ -82,15 +66,17 @@ export function build(
     show: ({ data, goal }) =>
       goal?.reached === false ? { answer: data, missing: goal.missing } : data,
     run: async ({ input, deps, scope = root() }) => {
-      memo.specs ??= describe(book ? { ...tools, [loader]: book } : tools);
       const ctx = { input, deps, signal: scope.signal, run: details(scope) };
-      const [chosen, system, known, goal] = await Promise.all([
+      const old = isstate(scope.state) ? scope.state.made : undefined;
+      const [chosen, system, known, goal, { gear, made }] = await Promise.all([
         settle(model, needs, ctx),
         settle(instructions, needs, ctx),
         memory ? memory.load(input, input.messages, scope) : nothing,
         referee(def.goal, needs, ctx),
+        dress(needs, ctx, old),
       ]);
-      const mine = book ? { ...tools, [loader]: load(skills, book, ctx) } : tools;
+      const { tools, book } = gear;
+      const mine = book ? { ...tools, [loader]: load(gear.skills, book, ctx) } : tools;
       return loop({
         id,
         models: islist(chosen) ? chosen : [chosen],
@@ -99,10 +85,12 @@ export function build(
         messages: input.messages,
         keep: memory && (async (turn): Promise<void> => memory.save(input, turn, scope)),
         tools: { ...mine, ...known.tools },
-        skills,
-        search,
-        specs: [...memo.specs, ...describe(known.tools)],
-        hosted,
+        skills: gear.skills,
+        search: gear.search,
+        hosted: gear.hosted,
+        made: made && made.length > 0 ? { extra: made } : undefined,
+        varied: extra !== undefined,
+        specs: [...gear.specs(), ...describe(known.tools)],
         output,
         goal,
         settings,

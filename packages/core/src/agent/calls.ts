@@ -34,6 +34,9 @@ async function perform({ job, hidden }: Desk, call: CallBlock, scope: Scope): Pr
     if (hidden.has(name)) {
       throw new Error(hidden.why(name));
     }
+    if (job.varied && !Object.hasOwn(job.tools, name)) {
+      throw new Error(`The tool "${name}" does not exist, or is no longer available`);
+    }
     const tool = find(job.tools, name);
     const data = await exec({
       name,

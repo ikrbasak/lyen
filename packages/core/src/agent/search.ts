@@ -11,6 +11,8 @@ import type { Schema } from '#src/tool/schema';
 import type { Tools } from '#src/tool/tools';
 
 const defaults = { top: 5 } as const;
+// How many vectors to keep for sets of tools that change.
+const cfg = { known: 10_000 } as const;
 
 /**
  * How an agent searches its tools.
@@ -73,9 +75,13 @@ const input: Schema<{ query: string }> = {
   },
 };
 
+/** The vectors of tools by their text, for sets of tools that change. */
+export type Known = Map<string, readonly number[]>;
+
 function ranker(
   list: readonly Listed[],
   { top = defaults.top, embedder }: SearchOptions,
+  known: Known = new Map(),
 ): (query: string, scope: Scope) => Promise<readonly string[]> {
   // Made at the first search, once per agent.
   const memo: { words?: Lookup; vectors?: Vectors } = {};
@@ -84,11 +90,18 @@ function ranker(
     const texts = list.map(({ key, name, description }) =>
       [...new Set([key, name, description])].join(': '),
     );
-    const found = await from.embed(texts, signal);
+    const fresh = texts.filter((text) => !known.has(text));
+    const found = fresh.length > 0 ? await from.embed(fresh, signal) : [];
+    if (known.size + fresh.length > cfg.known) {
+      known.clear();
+    }
+    for (const [at, vector] of found.entries()) {
+      known.set(fresh[at] ?? '', vector);
+    }
     const vectors = createVectors();
     await vectors.set(
       list.flatMap(({ key: id }, at) => {
-        const vector = found[at];
+        const vector = known.get(texts[at] ?? '');
         return vector ? [{ id, vector, data: {} }] : [];
       }),
     );
@@ -116,32 +129,21 @@ function ranker(
   };
 }
 
-/**
- * Prepares the search of an agent. Tools of skills are left out, because a
- * skill shows them. Throws if a tool has the name of the search.
- *
- * @param id - The agent.
- * @param all - Its tools, with those of its skills.
- * @param skills - Its skills.
- * @param opts - What the agent was given as `search`.
- * @returns The search.
- */
-export function finder(
+function seek(
   id: string,
-  all: Tools<Bag>,
-  skills: Skills<Bag>,
-  opts: true | SearchOptions,
+  { all, skills }: { readonly all: Tools<Bag>; readonly skills: Skills<Bag> },
+  search: SearchOptions,
+  known: Known | undefined,
 ): Finder {
   if (Object.hasOwn(all, toolbox)) {
     throw new Error(`Agent "${id}" searches its tools, so none can be named "${toolbox}"`);
   }
-  const search = opts === true ? {} : opts;
   const taught = Object.values(skills).flatMap(({ tools }) => Object.keys(tools));
   const shown = new Set([...(search.always ?? []), ...taught]);
   const list = Object.entries(all)
     .filter(([key]) => !shown.has(key))
     .map(([key, { name, description }]): Listed => ({ key, name, description }));
-  const rank = ranker(list, search);
+  const rank = ranker(list, search, known);
   const tool: Unit = {
     id: toolbox,
     name: 'Find tools',
@@ -158,6 +160,23 @@ export function finder(
     },
   };
   return { tool, covers: new Set(list.map(({ key }) => key)) };
+}
+
+/**
+ * Prepares the search of an agent. Tools of skills are left out, because a
+ * skill shows them.
+ *
+ * @param id - The agent.
+ * @param opts - What the agent was given as `search`.
+ * @param known - Keeps vectors from one set of tools to the next.
+ * @returns A function that makes the search for a set of tools and skills. It throws if a tool has the name of the search.
+ */
+export function finder(
+  id: string,
+  opts: true | SearchOptions,
+  known?: Known,
+): (all: Tools<Bag>, skills: Skills<Bag>) => Finder {
+  return (all, skills) => seek(id, { all, skills }, opts === true ? {} : opts, known);
 }
 
 /**

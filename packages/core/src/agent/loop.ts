@@ -63,9 +63,9 @@ async function think(job: Job, state: State): Promise<State> {
 }
 
 // Where the run stands: where it stopped, or at the start with a checked input.
-async function begin({ scope, guards, messages }: Job): Promise<State> {
+async function begin({ scope, guards, messages, made }: Job): Promise<State> {
   if (isstate(scope.state)) {
-    return scope.state;
+    return made ? { ...scope.state, made } : scope.state;
   }
   const empty: State = {
     // Finer than `Date.now`, so that runs that follow at once keep their order.
@@ -74,8 +74,11 @@ async function begin({ scope, guards, messages }: Job): Promise<State> {
     usage: nothing,
     steps: 0,
     reason: 'other',
+    ...(made && { made }),
   };
   if (!guards.has('input')) {
+    // A crash must not undo what was chosen for this run.
+    await (made && scope.save?.(empty));
     return empty;
   }
   const input = await guards.input(messages);

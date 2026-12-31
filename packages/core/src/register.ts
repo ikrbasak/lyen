@@ -2,8 +2,7 @@ import type { Bag } from '#src/tool/exec';
 import type { Part } from '#src/tool/tool';
 import type { Tools } from '#src/tool/tools';
 
-// Two things with one id could not be told apart in logs and traces.
-function unique(parts: readonly Part[], seen = new Map<string, Part>()): void {
+function visit(parts: readonly Part[], seen: Map<string, Part>): void {
   for (const part of parts) {
     const { id } = part;
     const old = seen.get(id);
@@ -12,9 +11,14 @@ function unique(parts: readonly Part[], seen = new Map<string, Part>()): void {
     }
     if (!old) {
       seen.set(id, part);
-      unique(part.parts ?? [], seen);
+      visit(part.parts ?? [], seen);
     }
   }
+}
+
+// Two things with one id could not be told apart in logs and traces.
+export function unique(parts: readonly Part[]): void {
+  visit(parts, new Map());
 }
 
 // Everything that can be run, by name.

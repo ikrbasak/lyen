@@ -78,6 +78,24 @@ Some providers search the web or run code themselves while the model answers. Ly
 - `priced` counts tokens only, not what a provider charges for each search.
 - What an agent finds stays with it. An agent that calls it gets only its answer.
 
+### Tools and skills for one run
+
+```ts
+const support = agent({
+  ...rest,
+  tools: { order },
+  needs: ['shops'],
+  extra: async ({ input, deps }) => ({ tools: await deps.shops.tools(input.user) }),
+});
+```
+
+`extra` adds `tools` and `skills` to those the agent always has, for example what a customer has turned on. What they need must be in the agent's own `needs`; anything else is a compile error, so `start` still asks for all of it. They work with `search`, `plan` and `background` like any other tool.
+
+- `extra` runs once when a run begins, and again when the run goes on after a pause or a crash. If a tool that the model called is gone by then, the model reads that it is no longer available.
+- Put a choice that must stay the same for the whole run in `step`, such as `await step(() => pickVersion())`. Going on then returns the first choice.
+- If `extra` rejects, so does the run. Catch what the agent can do without, such as a server that is down.
+- Two things with the same name or `id` make the run reject. Tools that differ between customers need different ids, because an `id` is also the key of a tool's `cache`.
+
 ### Hooks around tool calls
 
 ```ts

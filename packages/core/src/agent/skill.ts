@@ -18,7 +18,7 @@ export type Skill<TDeps, TKey extends keyof TDeps> = {
   /** What the model reads once it has loaded the skill. */
   readonly instructions: Dynamic<Pick<TDeps, TKey>, string>;
   /** What the model can call once it has loaded the skill. */
-  readonly tools: Tools<TDeps>;
+  readonly tools: Tools<Pick<TDeps, TKey>>;
   readonly needs: readonly TKey[];
 } & Part;
 

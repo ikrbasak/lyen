@@ -174,6 +174,20 @@ describe('tools that the provider runs', () => {
     }
   });
 
+  test('a tool for one run cannot have the name of one', async () => {
+    const { model } = scripted();
+    const chat = agent({
+      ...about,
+      model,
+      hosted: { web },
+      extra: () => ({ tools: { web: own } }),
+    });
+
+    await expect(start({ agents: { chat }, log }).run('chat', 'Hi')).rejects.toThrow(
+      'Agent "chat" has two tools named "web"',
+    );
+  });
+
   test('a trace counts them', async () => {
     const end = vi.fn<Span['end']>();
     const { model } = scripted([search, found, words('Done'), finish()]);

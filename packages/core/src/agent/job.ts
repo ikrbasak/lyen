@@ -1,3 +1,4 @@
+import type { Made } from '#src/agent/extra';
 import type { Reached, Referee, Tried } from '#src/agent/goal';
 import type { Bound } from '#src/agent/hooks';
 import type { CallBlock, FileBlock, Message, ResultBlock, SourceBlock } from '#src/agent/message';
@@ -60,6 +61,10 @@ export type Job = {
   readonly tools: Readonly<Record<string, Unit>>;
   readonly skills: Skills<Bag>;
   readonly search: Finder | undefined;
+  /** What the steps of the agent's own functions returned, unless there are none. */
+  readonly made: State['made'];
+  /** Whether the set of tools can change while the run waits. */
+  readonly varied: boolean;
   readonly specs: readonly ToolSpec[];
   /** The tools that the provider of the model runs. */
   readonly hosted: readonly HostedSpec[];
@@ -108,6 +113,8 @@ export type State = {
     readonly next?: string | undefined;
     readonly answer?: { readonly value: unknown } | undefined;
   };
+  /** What the steps of the agent's own functions returned, by the name of the function. */
+  readonly made?: Readonly<Record<string, Made>> | undefined;
   /** What the judge of the goal has said. */
   readonly goal?: Tried;
   /** What was used before a limit was reached. Continuing the run gives it a new allowance. */

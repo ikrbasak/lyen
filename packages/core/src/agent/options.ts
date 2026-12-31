@@ -1,3 +1,4 @@
+import type { Extra } from '#src/agent/extra';
 import type { Goal } from '#src/agent/goal';
 import type { Hooks } from '#src/agent/hooks';
 import type { Plan, Progress, Reply } from '#src/agent/job';
@@ -49,6 +50,8 @@ export type AgentOptions<
   readonly search?: true | SearchOptions<keyof NoInfer<TTools> & string>;
   /** Know-how with its own tools, which the model loads when it needs it. */
   readonly skills?: TSkills;
+  /** Adds tools and skills for one run. The agent's own `needs` must hold what they need. */
+  readonly extra?: Extra<Pick<TDeps, NoInfer<TKey>>>;
   /**
    * Rules for what people send, what the agent writes and what its tools return, in the order they
    * run. With a guard on the output, text is streamed step by step instead of word by word, and so

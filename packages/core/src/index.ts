@@ -1,5 +1,6 @@
 export type { Agent, AgentOptions } from '#src/agent/options';
 export type { Attempt, Goal, Judgment, Reached } from '#src/agent/goal';
+export type { Extra, ExtraSetup } from '#src/agent/extra';
 export type { Hooks, HookSetup, ToolCall } from '#src/agent/hooks';
 export type { Dynamic, Setup } from '#src/agent/setup';
 export type { SearchOptions } from '#src/agent/search';

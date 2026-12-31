@@ -1,6 +1,6 @@
 {
   "name": "@lyen/postgres",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0-alpha.2",
   "description": "Keep the runs, cache, vectors, keywords and events of a Lyen app in Postgres",
   "keywords": [
     "agents",

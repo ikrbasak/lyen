@@ -1,5 +1,11 @@
 # @lyen/core
 
+## 0.1.0-alpha.2
+
+### Patch Changes
+
+- Released from GitHub Actions for the first time. The code is the same as in the version before.
+
 ## 0.1.0-alpha.1
 
 ### Minor Changes

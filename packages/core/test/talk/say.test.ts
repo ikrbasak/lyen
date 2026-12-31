@@ -176,7 +176,7 @@ describe('saying something in a conversation', () => {
     const model = mockModel(['All']);
     const app = boot(model);
     begin(app);
-    const { run } = await app.say('chat', line('a'), { ...opts, delay: 50 });
+    const { run } = await app.say('chat', line('a'), { ...opts, delay: 500 });
     await app.say('chat', line('b'), opts);
     await app.say('chat', line('c'), opts);
     await app.result('chat', String(run));

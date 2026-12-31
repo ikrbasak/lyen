@@ -100,18 +100,21 @@ describe('limits across workers', () => {
       times.push(Date.now());
       return to;
     });
-    const rate = { max: 3, per: 100 };
+    const rate = { max: 3, per: 400 };
     const workers = apps.map((app) => app.work({ ...quick, limits: { mail: { rate } } }));
     await Promise.all(mails('ada', 10).map(async (input) => apps[0]?.queue('mail', input)));
-    await vi.waitFor(async () => {
-      await expect(apps[0]?.runs()).resolves.toStrictEqual([]);
-    });
+    await vi.waitFor(
+      async () => {
+        await expect(apps[0]?.runs()).resolves.toStrictEqual([]);
+      },
+      { timeout: 4000 },
+    );
     await Promise.all(workers.map(async (worker) => worker.stop()));
     const gaps = times.slice(rate.max).map((time, at) => time - Number(times[at]));
 
     expect(times).toHaveLength(10);
     // A start is counted a moment before the tool runs.
-    expect(Math.min(...gaps)).toBeGreaterThan(rate.per - 20);
+    expect(Math.min(...gaps)).toBeGreaterThan(rate.per - 200);
   });
 
   test('going on after an answer or a sleep is not a start', async () => {

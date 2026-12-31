@@ -48,7 +48,7 @@ function change(from: string, to: string): Plain {
 describe('guards that run together', () => {
   test('those that only refuse do not wait for each other', async () => {
     const seen: string[] = [];
-    await sent('Hi', [slow('a', 20, seen), slow('b', 10, seen), slow('c', 1, seen)]);
+    await sent('Hi', [slow('a', 400, seen), slow('b', 200, seen), slow('c', 1, seen)]);
 
     expect(seen).toStrictEqual(['a Hi', 'b Hi', 'c Hi', 'c done', 'b done', 'a done']);
   });

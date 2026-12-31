@@ -96,6 +96,37 @@ const search = tool({
 
 What a document says can try to mislead an agent. The `injection` guard of `@lyen/core` checks what tools return.
 
+## Knowledge that grows
+
+`createKnowledge` is a place where agents and people save what they learned, and where other agents and later runs find it. The entries are in a `Store`, and a search finds them, by keywords, by meaning or by both:
+
+```ts
+import { createKnowledge, createSearch } from '@lyen/rag';
+
+const lessons = createKnowledge({
+  id: 'lessons',
+  name: 'Lessons',
+  description: 'What the support agents learned',
+  store,
+  search: createSearch({ keywords }), // use its keywords and vectors for nothing else
+  scope: ['team'],
+});
+
+const team = lessons.within({ team: session.team }, { user: session.user });
+
+const entry = await team.add({ title: 'Refunds', text: 'They take 5 days.' });
+await team.change(entry.id, { version: entry.version, text: 'They take 3 days.' });
+const [best] = await team.find('How long does a refund take?');
+```
+
+- **Scopes:** entries can only be reached through `within`, which must name every part of the scope. Only entries with exactly these values are in it. Whatever the search returns is read again from the store within the scope, so not even a wrong index can show anything else. With `scope: []`, everyone shares all entries.
+- **Versions:** each change makes a new version with its author and time. `versions` lists them, `get(id, { version })` reads one, and `restore(id, { version, to })` brings one back. `delete` only hides an entry, so it can be restored too. `forget` removes it with all its versions, for good.
+- **Two writers:** `change`, `restore` and `delete` take the `version` you read. If someone else was faster, they reject with a `ConflictError` and write nothing.
+- **Pages:** `list({ first: 20, after: last })` lists the last added first.
+- **Your own ids:** `add` takes an `id`. Adding the same title and text with it again changes nothing, so a script that fills the knowledge base can run twice.
+
+The store is the truth, and the search follows. If indexing fails after an entry was written, the write does not reject: it returns `indexed: false`, and tells your `log`. Until the entry is indexed, `find` leaves it out rather than show an old text, but `get` and `list` have it. The next change of the entry tries again. `lessons.rebuild()` indexes every entry of every scope, for example after a crash, or into an empty index when you change the embedder.
+
 ## Better hits
 
 - `split` takes `size` and `overlap` in characters, or your own function. With `markdown`, each piece begins with the headings above it.

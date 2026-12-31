@@ -28,5 +28,10 @@ jobs:
       - run: mise install --locked
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @lyen/browser exec playwright-core install --with-deps --only-shell chromium
-      - run: pnpm turbo run build typecheck test test:types lint format:check
+      # Vitest would write one summary for each package, without its name.
+      - run: >-
+          env -u GITHUB_STEP_SUMMARY pnpm turbo run build typecheck test test:types lint
+          format:check --continue=dependencies-successful
+      - if: ${{ !cancelled() }}
+        run: node scripts/report.ts
       - run: pnpm check:pack

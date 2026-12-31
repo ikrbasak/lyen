@@ -1,5 +1,6 @@
 import type { Vitals } from '#src/health';
 import type {
+  AnswerOptions,
   More,
   NewRunOptions,
   QueueOptions,
@@ -175,7 +176,8 @@ export type App<TTools extends Tools<never>, TContext = Record<never, never>> = 
   /**
    * Answers a queued run that waits for a person, and leaves it to a worker. An
    * answer that turns out to be invalid is logged, and the run waits for another.
-   * Rejects with a {@link NotFoundError} if no queued run with this id waits.
+   * Rejects with a {@link NotFoundError} if no queued run with this id waits, or
+   * if it has paused again since `time`.
    * It does not check who asks: make sure that the run belongs to the caller.
    *
    * @example
@@ -183,7 +185,7 @@ export type App<TTools extends Tools<never>, TContext = Record<never, never>> = 
    * await app.answer(id, true);
    * ```
    */
-  answer: (id: string, value: unknown) => Promise<void>;
+  answer: (id: string, value: unknown, opts?: AnswerOptions) => Promise<void>;
   /**
    * Says something in a conversation. If no run is active in it, a worker starts one; if there is
    * one, `busy` decides whether that reads the message, is interrupted, or is waited for. So there

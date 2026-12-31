@@ -65,7 +65,7 @@ async function change({ hub, signal }: Ear, { id, status, time, until }: Row): P
 // Tells how a run stands that is not at work, or that cannot be heard. Returns whether it is over.
 function stand(ear: Ear, run: Saved, outcome: Outcome | false): boolean {
   const { push, told } = ear;
-  const { id, status, question, until } = run;
+  const { id, status, question, time, until } = run;
   const all = whole(run);
   if (outcome === false) {
     tell(ear, id, all);
@@ -73,7 +73,7 @@ function stand(ear: Ear, run: Saved, outcome: Outcome | false): boolean {
   // Otherwise its events have told them.
   told.set(id, all.length);
   if (status === 'paused') {
-    push({ type: 'paused', run: id, question, until });
+    push({ type: 'paused', run: id, question, time, until });
     return false;
   }
   const error = halted(run);

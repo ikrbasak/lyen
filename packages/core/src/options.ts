@@ -45,6 +45,15 @@ export type QueueOptions = {
   readonly keep?: number;
 };
 
+/** Which question an answer is for. */
+export type AnswerOptions = {
+  /**
+   * When the run paused, from `app.runs` or `app.listen`. The answer then only counts for that
+   * pause, so a late click cannot answer a question that came after it.
+   */
+  readonly time?: number;
+};
+
 /** When to stop waiting for a run. */
 export type ResultOptions = {
   /** Stops waiting when it aborts. The run goes on. */

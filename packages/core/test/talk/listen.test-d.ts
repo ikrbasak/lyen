@@ -27,6 +27,7 @@ describe('listening to a conversation', () => {
     expectTypeOf<Extract<Heard, { type: 'message' }>['message']>().toEqualTypeOf<Message>();
     expectTypeOf<Extract<Heard, { type: 'text' | 'reasoning' }>['text']>().toEqualTypeOf<string>();
     expectTypeOf<Extract<Heard, { type: 'paused' }>['question']>().toEqualTypeOf<unknown>();
+    expectTypeOf<Extract<Heard, { type: 'paused' }>['time']>().toEqualTypeOf<number>();
   });
 
   test('needs an agent and a thread', () => {

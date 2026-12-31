@@ -389,7 +389,7 @@ The agent needs a `memory`, and at least one worker must run. There is never mor
 - Messages that wait are read together. With `delay`, a new run waits so many milliseconds for more of them.
 - A run only reads messages of the same agent, `user` and `context`. Others get a run of their own.
 - In a group, pass the `author` of a message: `{ id, name }`. `user` is then what the people share, such as their channel. The model reads such a message as JSON, `{"from":{"id":"U1","name":"Ada"},"text":"Hi"}`, so nobody can write a text that looks like one of someone else. Names can be chosen freely, so decide by the `id`.
-- A message is never the answer to a question. If the run waits for a person, `say` returns the `question`, and `app.answer(run, value)` answers it. With `busy: 'stop'` the question is dropped, unless it is whether the agent may start at all.
+- A message is never the answer to a question. If the run waits for a person, `say` returns the `question`, and `app.answer(run, value)` answers it. Pass the `time` of the pause as well, and a late click cannot answer a question that came after it. With `busy: 'stop'` the question is dropped, unless it is whether the agent may start at all.
 - `listen` begins with the last 20 turns, or as many as `last` says, and with what the active run has done. After a crash or a lost connection, part of an answer can come again as a whole message.
 - Without `events`, an interruption can take a second, and listeners in other processes get whole messages only.
 

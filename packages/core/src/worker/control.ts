@@ -1,5 +1,6 @@
 import { newid } from '#src/run/id';
 import { NotFoundError } from '#src/run/error';
+import type { AnswerOptions } from '#src/options';
 import type { Row } from '#src/run/record';
 import { turnof } from '#src/run/progress';
 import type { Tracker } from '#src/run/track';
@@ -60,11 +61,16 @@ function waits(run: Row | undefined): run is Row {
 }
 
 // Leaves the answer of a person to a worker.
-export async function reply(hub: Hub, id: string, value: unknown): Promise<void> {
+export async function reply(
+  hub: Hub,
+  id: string,
+  value: unknown,
+  { time }: AnswerOptions = {},
+): Promise<void> {
   const { saved, jobs } = hub;
   await jobs.hold(id, async () => {
     const run = await saved.peek(id);
-    if (!waits(run) || !run.job) {
+    if (!waits(run) || !run.job || (time !== undefined && run.time !== time)) {
       throw new NotFoundError('run', id);
     }
     const job = { ...run.job, tries: 0, answer: { value } };

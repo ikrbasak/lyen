@@ -88,6 +88,12 @@ export type ListenOptions = {
 export type Heard = { readonly run: string } & (
   | Event
   | { readonly type: 'message'; readonly message: Message }
-  | { readonly type: 'paused'; readonly question: unknown; readonly until?: number | undefined }
+  | {
+      readonly type: 'paused';
+      readonly question: unknown;
+      /** When it paused. Pass it to `app.answer`, so that the answer is for this question only. */
+      readonly time: number;
+      readonly until?: number | undefined;
+    }
   | { readonly type: 'ended'; readonly error?: string }
 );

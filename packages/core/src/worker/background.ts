@@ -1,5 +1,5 @@
 import { NotFoundError } from '#src/run/error';
-import type { ResultOptions } from '#src/options';
+import type { AnswerOptions, ResultOptions } from '#src/options';
 import type { Scope } from '#src/run/scope';
 import type { Stream } from '#src/run/stream';
 import type { Topic } from '#src/run/topic';
@@ -39,7 +39,7 @@ export type Background = {
   readonly queue: (name: string, input: unknown, opts?: LooseQueue) => Promise<string>;
   readonly result: (name: string, id: string, opts?: ResultOptions) => Promise<unknown>;
   readonly follow: (name: string, id: string, opts?: ResultOptions) => Stream<unknown>;
-  readonly answer: (id: string, value: unknown) => Promise<void>;
+  readonly answer: (id: string, value: unknown, opts?: AnswerOptions) => Promise<void>;
   readonly say: (name: string, line: Line, opts?: LooseSay) => Promise<Said>;
   readonly listen: (name: string, talking: Talking, opts?: ListenOptions) => AsyncIterable<Heard>;
   readonly send: (topic: Topic, data: unknown) => Promise<string>;
@@ -63,7 +63,7 @@ export function background(
     queue: async (name, input, opts = {}) => hub.queue(name, input, opts),
     result: async (name, id, { signal } = {}) => result(hub, { name, id }, signal),
     follow: (name, id, { signal } = {}) => follow(hub, active, { name, id }, signal),
-    answer: async (id, value) => reply(hub, id, value),
+    answer: async (id, value, opts) => reply(hub, id, value, opts),
     say: async (name, line, opts = {}) => say(hub, name, line, opts),
     listen: (name, talking, opts = {}) => listen(hub, active.tape, name, { ...opts, ...talking }),
     send: async (topic, data) => send(hub, topic, data),

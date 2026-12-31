@@ -59,11 +59,11 @@ describe('traces', () => {
     const tree = spans.map((span) => [span.name, ids.get(String(span.parentSpanContext?.spanId))]);
 
     expect(tree).toStrictEqual([
-      ['chat mock', 'execute_tool chat'],
+      ['chat mock', 'invoke_agent chat'],
       ['query', 'execute_tool find'],
-      ['execute_tool find', 'execute_tool chat'],
-      ['chat mock', 'execute_tool chat'],
-      ['execute_tool chat', 'request'],
+      ['execute_tool find', 'invoke_agent chat'],
+      ['chat mock', 'invoke_agent chat'],
+      ['invoke_agent chat', 'request'],
       ['request', undefined],
     ]);
     expect(spans[0]?.attributes).toStrictEqual({

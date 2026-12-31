@@ -92,7 +92,7 @@ export type { Draft, Drafted } from '#src/run/draft';
 export type { Stream } from '#src/run/stream';
 export type { Schema } from '#src/tool/schema';
 export type { Approve, Keep, Part, Tool } from '#src/tool/tool';
-export type { Span, Tracer } from '#src/service/trace';
+export type { Span, Traced, Tracer } from '#src/service/trace';
 export { mermaid } from '#src/workflow/draw';
 export type { Graph, GraphEdge, GraphNode } from '#src/workflow/draw';
 export type { Condition, Fanout, GraphTool, NodeOptions, Nodes, Place } from '#src/workflow/graph';

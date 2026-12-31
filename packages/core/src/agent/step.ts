@@ -87,13 +87,14 @@ async function traced(model: Model, req: ModelRequest, scope: Scope): Promise<St
   const span = scope.trace?.start({
     name: model.id,
     kind: 'model',
+    input: req,
     run: scope.id,
     parent: scope.span,
     data: { messages: req.messages.length, tools: req.tools.length },
   });
   try {
     const step = await within(span, async () => call(model, req, scope));
-    span?.end({ ...step.usage, reason: step.reason });
+    span?.end({ ...step.usage, reason: step.reason }, { role: 'assistant', content: step.blocks });
     return step;
   } catch (error) {
     span?.fail(error);

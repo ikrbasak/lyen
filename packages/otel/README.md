@@ -17,8 +17,20 @@ const app = start({ agents: { chat }, trace: otel(), log });
 - Each tool, agent, workflow and model call is a span, nested as they call each other.
 - A run belongs to the span that is active when it starts, such as that of a web request.
 - Spans of other libraries, such as a database client, belong to the tool that used them.
-- Models, token counts and tools have the names that OpenTelemetry defines for generative AI. The id of the run is `lyen.run`.
+- Models, agents, token counts and tools have the names that OpenTelemetry defines for generative AI. The id of the run is `lyen.run`.
 
-## Privacy
+## Prompts and answers
 
-Inputs, messages and results are never sent. The text of an error is, so keep personal data out of error messages.
+They are not sent unless you ask for them, because they can hold personal data. The text of an error always is.
+
+```ts
+const trace = otel({
+  content: (text) => text.replaceAll(/\S+@\S+/gu, '[mail]'),
+  owner: true,
+});
+```
+
+- `content` sends the instructions, messages and answers of models and agents, and what tools get and return. `true` sends them as they are. A function changes every text first, also those of errors, but not the names of fields. If it throws, nothing of them is sent, and the span has `lyen.content: "failed"`.
+- `owner` sends the `thread` and `user` of a prompt as `gen_ai.conversation.id` and `user.id`.
+- Guards do not change what a trace shows, so an answer that a guard blocked is in it.
+- Files are only named. Each step of an agent sends the whole conversation again, so long ones make large spans. The OpenTelemetry SDK can limit the length of attributes, which cuts them off.

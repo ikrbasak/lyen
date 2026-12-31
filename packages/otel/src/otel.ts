@@ -1,11 +1,21 @@
 import { SpanKind, SpanStatusCode, context, trace } from '@opentelemetry/api';
 import type { Attributes, Tracer as Otel, Span as OtelSpan } from '@opentelemetry/api';
 import type { Span, Tracer } from '@lyen/core';
+import { given, isdata, returned, write } from '#src/content';
+import type { Clean, Kind } from '#src/content';
 
 /** What {@link otel} takes. */
 export type OtelOptions = {
   /** Creates the spans. The one of the global provider by default. */
   readonly tracer?: Otel;
+  /**
+   * Sends prompts, answers, and what tools get and return. Off by default, because they can hold
+   * personal data. A function changes every text in them first, and the texts of errors. If it
+   * throws, nothing of them is sent. Files are only named.
+   */
+  readonly content?: boolean | ((text: string) => string);
+  /** Sends the `thread` and `user` of a prompt with the span of its agent. Off by default. */
+  readonly owner?: boolean;
 };
 
 type Data = Readonly<Record<string, unknown>>;
@@ -16,6 +26,8 @@ const names: Readonly<Record<string, string>> = {
   output: 'gen_ai.usage.output_tokens',
   cached: 'gen_ai.usage.cache_read.input_tokens',
 };
+
+const titles = { model: 'chat', agent: 'invoke_agent', tool: 'execute_tool' } as const;
 
 function attributes(data: Data): Attributes {
   const res: Attributes = {};
@@ -33,50 +45,93 @@ function attributes(data: Data): Attributes {
   return res;
 }
 
-function about(name: string, kind: 'tool' | 'model'): Attributes {
-  return kind === 'model'
-    ? { 'gen_ai.operation.name': 'chat', 'gen_ai.request.model': name }
-    : { 'gen_ai.operation.name': 'execute_tool', 'gen_ai.tool.name': name };
+function about(name: string, kind: Kind): Attributes {
+  if (kind === 'model') {
+    return { 'gen_ai.operation.name': titles.model, 'gen_ai.request.model': name };
+  }
+  return kind === 'agent'
+    ? { 'gen_ai.operation.name': titles.agent, 'gen_ai.agent.name': name }
+    : { 'gen_ai.operation.name': titles.tool, 'gen_ai.tool.name': name };
+}
+
+function talker(kind: Kind, input: unknown): Attributes {
+  const { thread, user } = kind === 'agent' && isdata(input) ? input : {};
+  return {
+    ...(typeof thread === 'string' && { 'gen_ai.conversation.id': thread }),
+    ...(typeof user === 'string' && { 'user.id': user }),
+  };
+}
+
+function same(text: string): string {
+  return text;
+}
+
+// An error with cleaned texts. One that cannot be cleaned only keeps its name.
+function cleaned(error: Error, clean: Clean): Error {
+  const res = new Error('The error could not be cleaned');
+  res.name = error.name;
+  res.stack = '';
+  try {
+    const [message, stack] = [clean(error.message), clean(error.stack ?? '')];
+    return Object.assign(res, { message, stack });
+  } catch {
+    return res;
+  }
 }
 
 /**
  * Sends a span for every tool, agent, workflow and model call to
  * OpenTelemetry. They belong to the span that is active when a run starts, such
  * as that of a web request, and spans of other libraries belong to them. It
- * never sends inputs, messages or results, but an error is sent with its text.
+ * sends no inputs, messages or results unless you set `content`, but an error is
+ * sent with its text.
  *
  * Set up the OpenTelemetry SDK first. Without it, nothing is sent.
  *
- * @param opts - Which tracer to use.
+ * @param opts - Which tracer to use, and what to send.
  * @returns A tracer for `start`.
  *
  * @example
  * ```ts
  * const app = start({ agents: { chat }, trace: otel(), log });
+ *
+ * const hide = (text: string) => text.replaceAll(/\S+@\S+/gu, "[mail]");
+ * const open = start({ agents: { chat }, trace: otel({ content: hide }), log });
  * ```
  */
 export function otel(opts: OtelOptions = {}): Tracer {
+  const { content = false, owner = false } = opts;
+  const clean = typeof content === 'function' ? content : same;
   const spans = new WeakMap<Span, OtelSpan>();
   const tracer: Tracer = {
-    start: ({ name, kind, run, parent, data }) => {
+    start: ({ name, kind, input, run, parent, data }) => {
       const { tracer: from = trace.getTracer('@lyen/otel') } = opts;
       const above = parent && spans.get(parent);
       const outer = above ? trace.setSpan(context.active(), above) : context.active();
       const own = from.startSpan(
-        `${kind === 'model' ? 'chat' : 'execute_tool'} ${name}`,
+        `${titles[kind]} ${name}`,
         {
           kind: kind === 'model' ? SpanKind.CLIENT : SpanKind.INTERNAL,
-          attributes: { ...about(name, kind), 'lyen.run': run, ...attributes(data) },
+          attributes: {
+            ...about(name, kind),
+            'lyen.run': run,
+            ...attributes(data),
+            ...(owner && talker(kind, input)),
+            ...(content !== false && write(given(kind, input), clean)),
+          },
         },
         outer,
       );
       const span: Span = {
-        end: (more = {}) => {
-          own.setAttributes(attributes(more));
+        end: (more, output) => {
+          own.setAttributes(attributes(more ?? {}));
+          if (content !== false) {
+            own.setAttributes(write(returned(kind, output, more?.reason), clean));
+          }
           own.end();
         },
         fail: (error) => {
-          const err = error instanceof Error ? error : new Error(String(error));
+          const err = cleaned(error instanceof Error ? error : new Error(String(error)), clean);
           own.recordException(err);
           own.setAttribute('error.type', err.name);
           own.setStatus({ code: SpanStatusCode.ERROR, message: err.message });

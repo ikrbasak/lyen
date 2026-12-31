@@ -1,7 +1,12 @@
+import type { ModelRequest } from '#src/agent/model';
+
 /** A timed piece of work. Exactly one of `end` and `fail` is called. */
 export type Span = {
-  /** Ends the span. `data` holds results such as token counts. */
-  end(data?: Readonly<Record<string, unknown>>): void;
+  /**
+   * Ends the span. `data` holds results such as token counts, and `output` what was returned: for a
+   * model its `Message`, and for an agent its `Reply`. A paused run has no output.
+   */
+  end(data?: Readonly<Record<string, unknown>>, output?: unknown): void;
   /** Ends the span with the error that stopped it. */
   fail(error: unknown): void;
   /** Does the work inside the span, so that spans of other libraries, such as a database client, belong to it. */
@@ -16,6 +21,18 @@ export async function within<TData>(
 }
 
 /**
+ * What a span is about. `input` can hold personal data, so a tracer should send
+ * it only if it was asked to.
+ */
+export type Traced =
+  | {
+      readonly kind: 'tool' | 'agent';
+      /** What it was given, not checked yet. */
+      readonly input: unknown;
+    }
+  | { readonly kind: 'model'; readonly input: ModelRequest };
+
+/**
  * Receives a span for every tool, agent, workflow and model call.
  *
  * @example
@@ -26,12 +43,13 @@ export async function within<TData>(
  * ```
  */
 export type Tracer = {
-  start(opts: {
-    name: string;
-    kind: 'tool' | 'model';
-    /** The id of the run that the span belongs to. */
-    run: string;
-    parent: Span | undefined;
-    data: Readonly<Record<string, unknown>>;
-  }): Span;
+  start(
+    opts: Traced & {
+      readonly name: string;
+      /** The id of the run that the span belongs to. */
+      readonly run: string;
+      readonly parent: Span | undefined;
+      readonly data: Readonly<Record<string, unknown>>;
+    },
+  ): Span;
 };

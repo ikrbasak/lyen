@@ -1,3 +1,4 @@
+import { prompt } from '#src/agent/prompt';
 import {
   DeclinedError,
   GuardError,
@@ -214,13 +215,14 @@ export async function exec(job: Job): Promise<unknown> {
   const { id: run, log, call = crypto.randomUUID() } = outer;
   const path = [...outer.path, job.name];
   const data = { path: path.join('.') };
-  const span = outer.trace?.start({ name: tool.id, kind: 'tool', run, parent: outer.span, data });
+  const kind = tool.input === prompt ? 'agent' : 'tool';
+  const span = outer.trace?.start({ name: tool.id, kind, input, run, parent: outer.span, data });
   outer.emit?.({ type: 'start', input, call, path });
   log.debug({ tool: tool.id, run }, 'Tool started');
   try {
     const scope = { ...outer, call: undefined, path, span: span ?? outer.span };
     const res = await within(span, async () => steps({ ...job, scope }));
-    span?.end();
+    span?.end({}, res);
     outer.emit?.({ type: 'end', data: res, call, path });
     log.debug({ tool: tool.id, run }, 'Tool finished');
     return res;

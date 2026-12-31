@@ -1,0 +1,196 @@
+import { createKit, mockModel } from '@lyen/core';
+import type { Logger, Tracer } from '@lyen/core';
+import {
+  InMemorySpanExporter,
+  SimpleSpanProcessor,
+  TracerProvider,
+} from '@opentelemetry/sdk-trace';
+import type { ReadableSpan } from '@opentelemetry/sdk-trace';
+import { pino } from 'pino';
+import { describe, expect, test } from 'vitest';
+import { z } from 'zod';
+import { otel } from '#src/index';
+import type { OtelOptions } from '#src/index';
+
+const log: Logger = pino({ enabled: false });
+
+type Traces = { readonly trace: Tracer; readonly spans: () => readonly ReadableSpan[] };
+
+function record(opts: OtelOptions): Traces {
+  const exporter = new InMemorySpanExporter();
+  const provider = new TracerProvider({
+    spanProcessors: [new SimpleSpanProcessor({ exporter })],
+  });
+  return {
+    trace: otel({ tracer: provider.getTracer('test'), ...opts }),
+    spans: () => exporter.getFinishedSpans(),
+  };
+}
+
+function hide(text: string): string {
+  return text.replaceAll(/\S+@\S+/gu, '***');
+}
+
+const { tool, agent, start } = createKit();
+const find = tool({
+  id: 'find',
+  name: 'Find',
+  description: 'Finds an order',
+  input: z.object({ mail: z.string() }),
+  needs: [],
+  run: async ({ input }) => ({ order: 7, mail: input.mail }),
+});
+
+const file = { type: 'file', data: 'c2VjcmV0', media: 'image/png', name: 'me.png' } as const;
+const input = {
+  messages: [{ role: 'user', content: [{ type: 'text', text: 'I am ada@x.io' }, file] }],
+  thread: 'one',
+  user: 'ada',
+} as const;
+
+// Runs an agent that calls one tool.
+async function traced(opts: OtelOptions): Promise<readonly ReadableSpan[]> {
+  const chat = agent({
+    id: 'chat',
+    name: 'Chat',
+    description: 'Chats',
+    instructions: 'Help.',
+    model: mockModel([[{ name: 'find', input: { mail: 'ada@x.io' } }], 'Sent to ada@x.io']),
+    tools: { find },
+  });
+  const { trace, spans } = record(opts);
+  const app = start({ agents: { chat }, trace, log });
+  await app.run('chat', input);
+  return spans();
+}
+
+function parsed(value: unknown): unknown {
+  return JSON.parse(String(value));
+}
+
+describe('content in traces', () => {
+  test('is left out unless asked for, and so is who talks', async () => {
+    const list = await traced({});
+    const text = JSON.stringify(list.map((span) => span.attributes));
+
+    expect(text).not.toMatch(/ada|Help|gen_ai\.(?:input|output|conversation|tool\.call)/u);
+  });
+
+  test('has the prompts, answers and calls in the form of OpenTelemetry', async () => {
+    const [ask, call, answer, whole] = await traced({ content: true });
+    const user = {
+      role: 'user',
+      parts: [
+        { type: 'text', content: 'I am ada@x.io' },
+        { type: 'file', mime_type: 'image/png', name: 'me.png' },
+      ],
+    };
+    const asked = {
+      type: 'tool_call',
+      id: '1-0',
+      name: 'find',
+      arguments: { mail: 'ada@x.io' },
+    };
+
+    expect(ask?.attributes['gen_ai.system_instructions']).toBe(
+      '[{"type":"text","content":"Help."}]',
+    );
+    expect(parsed(ask?.attributes['gen_ai.input.messages'])).toStrictEqual([user]);
+    expect(parsed(ask?.attributes['gen_ai.output.messages'])).toStrictEqual([
+      { role: 'assistant', parts: [asked], finish_reason: 'tool_call' },
+    ]);
+    expect(parsed(call?.attributes['gen_ai.tool.call.arguments'])).toStrictEqual({
+      mail: 'ada@x.io',
+    });
+    expect(parsed(call?.attributes['gen_ai.tool.call.result'])).toStrictEqual({
+      order: 7,
+      mail: 'ada@x.io',
+    });
+    expect(parsed(answer?.attributes['gen_ai.input.messages'])).toStrictEqual([
+      user,
+      { role: 'assistant', parts: [asked] },
+      {
+        role: 'tool',
+        parts: [
+          { type: 'tool_call_response', id: '1-0', response: { order: 7, mail: 'ada@x.io' } },
+        ],
+      },
+    ]);
+    expect(parsed(whole?.attributes['gen_ai.input.messages'])).toStrictEqual([user]);
+    expect(parsed(whole?.attributes['gen_ai.output.messages'])).toStrictEqual([
+      {
+        role: 'assistant',
+        parts: [{ type: 'text', content: 'Sent to ada@x.io' }],
+        finish_reason: 'stop',
+      },
+    ]);
+  });
+
+  test('is cleaned wherever a text is, also in errors', async () => {
+    const list = await traced({ content: hide });
+    const text = JSON.stringify(list.map((span) => span.attributes));
+
+    expect(text).toContain('***');
+    expect(text).not.toContain('ada@x.io');
+
+    const lose = tool({
+      id: 'lose',
+      name: 'Lose',
+      description: 'Fails',
+      input: z.string(),
+      needs: [],
+      run: async ({ input: mail }): Promise<string> => {
+        throw new Error(`No order of ${mail}`);
+      },
+    });
+    const { trace, spans } = record({ content: hide });
+    const app = start({ tools: { lose }, trace, log });
+
+    await expect(app.run('lose', 'ada@x.io')).rejects.toThrow('ada@x.io');
+
+    const [span] = spans();
+
+    expect(span?.status.message).toBe('No order of ***');
+    expect(JSON.stringify([span?.events, span?.attributes])).not.toContain('ada@x.io');
+  });
+
+  test('that cannot be cleaned or written is left out, and the run goes on', async () => {
+    const list = await traced({
+      content: () => {
+        throw new Error('broken');
+      },
+    });
+
+    expect(list).toHaveLength(4);
+    expect(list[1]?.attributes).toMatchObject({ 'lyen.content': 'failed' });
+    expect(JSON.stringify(list.map((span) => span.attributes))).not.toContain('ada');
+
+    const count = tool({
+      id: 'count',
+      name: 'Count',
+      description: 'Counts',
+      input: z.bigint(),
+      needs: [],
+      run: async ({ input: number }) => number,
+    });
+    const { trace, spans } = record({ content: true });
+    const app = start({ tools: { count }, trace, log });
+
+    await expect(app.run('count', 5n)).resolves.toBe(5n);
+    expect(spans()[0]?.attributes['lyen.content']).toBe('failed');
+  });
+
+  test('can name the conversation and the user', async () => {
+    const list = await traced({ owner: true });
+    const [ask] = list;
+    const whole = list.at(-1);
+
+    expect(whole?.name).toBe('invoke_agent chat');
+    expect(whole?.attributes).toMatchObject({
+      'gen_ai.agent.name': 'chat',
+      'gen_ai.conversation.id': 'one',
+      'user.id': 'ada',
+    });
+    expect(ask?.attributes['gen_ai.input.messages']).toBeUndefined();
+  });
+});

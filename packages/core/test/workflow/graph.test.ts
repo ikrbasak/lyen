@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { createKit, createStore, mermaid } from '#src/index';
+import { createKit, createStore } from '#src/index';
 import type { Store } from '#src/index';
 import { log } from '#test/log';
 import { paused } from '#test/pause';
@@ -149,20 +149,21 @@ describe('graph', () => {
       .each('two', say, { with: () => [] })
       .node('end', say, { after: ['one', 'two'], when: () => true, with: () => '' });
 
-    expect(mermaid(flow.graph)).toBe(
-      [
-        'flowchart TD',
-        '  n_start["start"]',
-        '  n_s_one["one"]',
-        '  n_s_two["each: two"]',
-        '  n_s_end["end"]',
-        '  n_end["end"]',
-        '  n_start --> n_s_one',
-        '  n_start --> n_s_two',
-        '  n_s_one -->|"if"| n_s_end',
-        '  n_s_two -->|"if"| n_s_end',
-        '  n_s_end --> n_end',
-      ].join('\n'),
-    );
+    expect(flow.graph).toStrictEqual({
+      nodes: [
+        { id: 'start', kind: 'start', label: 'start' },
+        { id: 's_one', kind: 'step', label: 'one' },
+        { id: 's_two', kind: 'each', label: 'each: two' },
+        { id: 's_end', kind: 'step', label: 'end' },
+        { id: 'end', kind: 'end', label: 'end' },
+      ],
+      edges: [
+        { from: 'start', to: 's_one' },
+        { from: 'start', to: 's_two' },
+        { from: 's_one', to: 's_end', label: 'if' },
+        { from: 's_two', to: 's_end', label: 'if' },
+        { from: 's_end', to: 'end' },
+      ],
+    });
   });
 });

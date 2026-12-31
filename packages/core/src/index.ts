@@ -130,7 +130,6 @@ export type { Stream } from '#src/run/stream';
 export type { Schema } from '#src/tool/schema';
 export type { Approve, Keep, Part, Tool } from '#src/tool/tool';
 export type { Rated, Span, Traced, Tracer } from '#src/service/trace';
-export { mermaid } from '#src/workflow/draw';
 export type { Graph, GraphEdge, GraphNode } from '#src/workflow/draw';
 export type { Condition, Fanout, GraphTool, NodeOptions, Nodes, Place } from '#src/workflow/graph';
 export type { Point } from '#src/workflow/stage';

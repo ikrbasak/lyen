@@ -1,4 +1,4 @@
-/** One box of a {@link Graph}. */
+/** A step of a {@link Graph}. */
 export type GraphNode = {
   readonly id: string;
   readonly kind:
@@ -23,7 +23,10 @@ export type GraphEdge = {
   readonly label?: string;
 };
 
-/** The shape of a workflow, for drawing it. */
+/**
+ * The shape of a workflow or graph, as plain data that can be sent as JSON. The
+ * parents of a node are where its arrows come from, and it can have several.
+ */
 export type Graph = {
   readonly nodes: readonly GraphNode[];
   readonly edges: readonly GraphEdge[];
@@ -72,36 +75,4 @@ export function draw(stages: readonly Drawing[]): Graph {
   }
   add([{ id: 'end', kind: 'end', label: 'end' }], ends);
   return { nodes, edges };
-}
-
-function safe(text: string): string {
-  return text.replaceAll('"', '#quot;');
-}
-
-// Every id gets a prefix, because `end` is a word of the Mermaid language.
-function slug(id: string): string {
-  return `n_${id.replaceAll(/\W/gu, '_')}`;
-}
-
-/**
- * Writes a graph as a Mermaid flowchart, which GitHub and many editors draw.
- *
- * @param graph - The graph of a workflow.
- * @returns The Mermaid text.
- *
- * @example
- * ```ts
- * console.log(mermaid(onboard.graph));
- * ```
- */
-export function mermaid(graph: Graph): string {
-  const nodes = graph.nodes.map(({ id, kind, label }) => {
-    const text = `"${safe(label)}"`;
-    return `  ${slug(id)}${kind === 'choice' || kind === 'exit' ? `{${text}}` : `[${text}]`}`;
-  });
-  const edges = graph.edges.map(({ from, to, label }) => {
-    const arrow = label === undefined ? '-->' : `-->|"${safe(label)}"|`;
-    return `  ${slug(from)} ${arrow} ${slug(to)}`;
-  });
-  return ['flowchart TD', ...nodes, ...edges].join('\n');
 }

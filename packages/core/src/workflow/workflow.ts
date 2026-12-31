@@ -47,7 +47,7 @@ export type WorkflowOptions<TSchema extends Schema> = {
 
 /** The methods that add stages to a {@link Workflow}. */
 export type Stages<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TData, TEnd = never> = {
-  /** The shape of the workflow. Draw it with {@link mermaid}. */
+  /** The shape of the workflow, as plain data. */
   readonly graph: Graph;
   /** The names of the stages, which `app.restart` can go back to. A tool gives its id to its stage, and the others are named like the method. One that comes again gets a number. */
   readonly steps: readonly string[];

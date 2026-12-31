@@ -1,7 +1,7 @@
 import { setTimeout } from 'node:timers/promises';
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { createKit, createStore, mermaid } from '#src/index';
+import { createKit, createStore } from '#src/index';
 import { log } from '#test/log';
 import { paused } from '#test/pause';
 
@@ -170,23 +170,24 @@ describe('workflow', () => {
       .step(double)
       .branch(() => 'double', { double, negate });
 
-    expect(mermaid(flow.graph)).toBe(
-      [
-        'flowchart TD',
-        '  n_start["start"]',
-        '  n_s0["double"]',
-        '  n_s1{"choose"}',
-        '  n_s1_double["double"]',
-        '  n_s1_negate["negate"]',
-        '  n_end["end"]',
-        '  n_start --> n_s0',
-        '  n_s0 --> n_s1',
-        '  n_s1 -->|"double"| n_s1_double',
-        '  n_s1 -->|"negate"| n_s1_negate',
-        '  n_s1_double --> n_end',
-        '  n_s1_negate --> n_end',
-      ].join('\n'),
-    );
+    expect(flow.graph).toStrictEqual({
+      nodes: [
+        { id: 'start', kind: 'start', label: 'start' },
+        { id: 's0', kind: 'step', label: 'double' },
+        { id: 's1', kind: 'choice', label: 'choose' },
+        { id: 's1_double', kind: 'step', label: 'double' },
+        { id: 's1_negate', kind: 'step', label: 'negate' },
+        { id: 'end', kind: 'end', label: 'end' },
+      ],
+      edges: [
+        { from: 'start', to: 's0' },
+        { from: 's0', to: 's1' },
+        { from: 's1', to: 's1_double', label: 'double' },
+        { from: 's1', to: 's1_negate', label: 'negate' },
+        { from: 's1_double', to: 'end' },
+        { from: 's1_negate', to: 'end' },
+      ],
+    });
   });
 
   test('exit ends the workflow early, and only that one', async () => {
@@ -225,18 +226,19 @@ describe('workflow', () => {
       .exit(({ data }) => data === 0)
       .step(double);
 
-    expect(mermaid(flow.graph)).toBe(
-      [
-        'flowchart TD',
-        '  n_start["start"]',
-        '  n_s0{"exit"}',
-        '  n_s1["double"]',
-        '  n_end["end"]',
-        '  n_start --> n_s0',
-        '  n_s0 -->|"yes"| n_end',
-        '  n_s0 --> n_s1',
-        '  n_s1 --> n_end',
-      ].join('\n'),
-    );
+    expect(flow.graph).toStrictEqual({
+      nodes: [
+        { id: 'start', kind: 'start', label: 'start' },
+        { id: 's0', kind: 'exit', label: 'exit' },
+        { id: 's1', kind: 'step', label: 'double' },
+        { id: 'end', kind: 'end', label: 'end' },
+      ],
+      edges: [
+        { from: 'start', to: 's0' },
+        { from: 's0', to: 'end', label: 'yes' },
+        { from: 's0', to: 's1' },
+        { from: 's1', to: 'end' },
+      ],
+    });
   });
 });

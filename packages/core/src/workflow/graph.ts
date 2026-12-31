@@ -44,13 +44,16 @@ type Unused<TName, TResults> = TName extends keyof TResults
   ? { readonly 'This graph already has a node with this name': TName }
   : unknown;
 
-type With<TResults, TName extends string, TData> = {
-  readonly [TKey in keyof TResults | TName]: TKey extends keyof TResults ? TResults[TKey] : TData;
-};
+// A result of its own type for each node. An alias for the whole intersection would hold the one
+// before it, and the compiler gives up on aliases that are nested too deep.
+type Added<TName extends string, TData> = Readonly<Record<TName, TData>>;
+
+// Shows the results as one object.
+type Whole<TResults> = { readonly [TKey in keyof TResults]: TResults[TKey] };
 
 /** The methods that add nodes to a {@link GraphTool}. */
 export type Nodes<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TResults> = {
-  /** The shape of the graph. Draw it with {@link mermaid}. */
+  /** The shape of the graph, as plain data. */
   readonly graph: Graph;
   /** The names of the nodes, which `app.restart` can go back to. */
   readonly steps: readonly (keyof TResults & string)[];
@@ -68,7 +71,7 @@ export type Nodes<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TResu
     TDeps,
     TKey | TStep['needs'][number],
     TSchema,
-    With<TResults, TName, Data<TStep> | undefined>
+    TResults & Added<TName, Data<TStep> | undefined>
   >;
   /** Runs a tool once the nodes in `after` have finished. */
   node<
@@ -79,7 +82,7 @@ export type Nodes<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TResu
     name: TName & Unused<TName, TResults>,
     tool: TStep,
     opts: NodeOptions<Place<Pick<TResults, TAfter>, Out<TSchema>>, TAfter, In<TStep['input']>>,
-  ): GraphTool<TDeps, TKey | TStep['needs'][number], TSchema, With<TResults, TName, Data<TStep>>>;
+  ): GraphTool<TDeps, TKey | TStep['needs'][number], TSchema, TResults & Added<TName, Data<TStep>>>;
   /** Runs a tool for each item of the list that `with` returns, if `when` allows it. Keeps the order. */
   each<
     TName extends string,
@@ -99,7 +102,7 @@ export type Nodes<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TResu
     TDeps,
     TKey | TStep['needs'][number],
     TSchema,
-    With<TResults, TName, readonly Data<TStep>[] | undefined>
+    TResults & Added<TName, readonly Data<TStep>[] | undefined>
   >;
   /** Runs a tool for each item of the list that `with` returns. Keeps the order. */
   each<
@@ -119,7 +122,7 @@ export type Nodes<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TResu
     TDeps,
     TKey | TStep['needs'][number],
     TSchema,
-    With<TResults, TName, readonly Data<TStep>[]>
+    TResults & Added<TName, readonly Data<TStep>[]>
   >;
   /** Makes the result of the graph. Without it, the result holds what every node returned. */
   end<TData>(
@@ -151,7 +154,7 @@ export type GraphTool<TDeps, TKey extends keyof TDeps, TSchema extends Schema, T
   TDeps,
   TKey,
   TSchema,
-  TResults
+  Whole<TResults>
 > &
   Nodes<TDeps, TKey, TSchema, TResults>;
 

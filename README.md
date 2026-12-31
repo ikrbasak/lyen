@@ -97,7 +97,7 @@ const report = graph({
   });
 ```
 
-`mermaid(report.graph)` draws it.
+`report.graph` is its shape as plain data, with `nodes` and `edges`, for a drawing of your own.
 
 Dependencies that differ per run, such as the signed-in user, are typed as well. List them in `context` and pass them with each run:
 

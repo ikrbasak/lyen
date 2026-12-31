@@ -63,8 +63,12 @@ export type AgentOptions<
    */
   readonly goal?: Goal<Pick<TDeps, TKey>, Out<TOutput>>;
   readonly settings?: Settings;
-  /** When to give up. 20 steps by default. */
-  readonly limit?: { readonly steps?: number; readonly tokens?: number };
+  /**
+   * When to give up. 20 steps by default. `cost` needs models with a price, see `priced`. Tokens and
+   * cost are checked before each call of a model, so the last one can go over. Subagents have limits
+   * of their own.
+   */
+  readonly limit?: { readonly steps?: number; readonly tokens?: number; readonly cost?: number };
   /** Runs before each step, and can change the messages, model or tools for it. */
   readonly plan?: (at: Progress & Setup<Pick<TDeps, TKey>>) => Plan | Promise<Plan>;
   /** Asks a person before a run: always, or when the function returns true. */

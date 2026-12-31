@@ -6,6 +6,10 @@ export type Usage = {
   readonly output: number;
   /** The part of `input` that was read from a cache. */
   readonly cached: number;
+  /** The part of `input` that was written to a cache, if the provider says so. */
+  readonly written?: number;
+  /** What it cost, if the model has a price. Calls of models without one are not in it. */
+  readonly cost?: number;
 };
 
 /** Why a model stopped. */

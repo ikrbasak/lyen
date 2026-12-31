@@ -102,7 +102,11 @@ export function build(
         output,
         goal,
         settings,
-        limit: { steps: limit?.steps ?? defaults.steps, tokens: limit?.tokens ?? Infinity },
+        limit: {
+          steps: limit?.steps ?? defaults.steps,
+          tokens: limit?.tokens ?? Infinity,
+          cost: limit?.cost ?? Infinity,
+        },
         plan:
           plan &&
           (async (at): Promise<Plan> =>

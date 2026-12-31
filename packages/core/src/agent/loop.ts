@@ -4,11 +4,11 @@ import type { Crew } from '#src/agent/crew';
 import { hide, permit } from '#src/agent/hidden';
 import { judged, lasting } from '#src/agent/goal';
 import type { Job, Plan, Reply, State } from '#src/agent/job';
-import { within } from '#src/agent/limit';
+import { spend, within } from '#src/agent/limit';
 import type { Message } from '#src/agent/message';
 import { textof } from '#src/agent/message';
 import type { ModelRequest } from '#src/agent/model';
-import { add, ask, nothing } from '#src/agent/step';
+import { ask, nothing } from '#src/agent/step';
 import { ValidationError } from '#src/run/error';
 import { item } from '#src/run/item';
 import type { Scope } from '#src/run/scope';
@@ -72,7 +72,7 @@ async function think(job: Job, state: State): Promise<State> {
   }
   return {
     ...append(state, [{ role: 'assistant', content }]),
-    usage: add(state.usage, step.usage),
+    usage: spend(job, state.usage, step.usage),
     steps: state.steps + 1,
     reason: step.reason,
   };

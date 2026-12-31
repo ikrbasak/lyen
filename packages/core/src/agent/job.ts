@@ -51,7 +51,7 @@ export type Job = {
   readonly output: Schema | undefined;
   readonly goal: Referee | undefined;
   readonly settings: Settings;
-  readonly limit: { readonly steps: number; readonly tokens: number };
+  readonly limit: { readonly steps: number; readonly tokens: number; readonly cost: number };
   readonly plan: ((at: Progress) => Promise<Plan> | Plan) | undefined;
   readonly deps: Bag;
   readonly guards: Fence;
@@ -95,5 +95,5 @@ export type State = {
   /** What the judge of the goal has said. */
   readonly goal?: Tried;
   /** What was used before a limit was reached. Continuing the run gives it a new allowance. */
-  readonly spent?: { readonly steps: number; readonly tokens: number };
+  readonly spent?: { readonly steps: number; readonly tokens: number; readonly cost?: number };
 } & Progress;

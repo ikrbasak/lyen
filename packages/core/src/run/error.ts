@@ -77,10 +77,10 @@ export class LimitError extends Error {
   override readonly name = 'LimitError';
   /** The id of the agent. */
   readonly tool: string;
-  readonly kind: 'steps' | 'tokens';
+  readonly kind: 'steps' | 'tokens' | 'cost';
   readonly max: number;
 
-  constructor(tool: string, kind: 'steps' | 'tokens', max: number) {
+  constructor(tool: string, kind: 'steps' | 'tokens' | 'cost', max: number) {
     super(`Agent "${tool}" stopped at its limit of ${max} ${kind}`);
     this.tool = tool;
     this.kind = kind;

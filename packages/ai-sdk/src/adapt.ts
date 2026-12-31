@@ -13,10 +13,12 @@ const reasons: Readonly<Record<string, Reason>> = {
 type Part<TType> = Extract<LanguageModelV4StreamPart, { type: TType }>;
 
 function usage({ usage: from }: Part<'finish'>): Usage {
+  const { cacheWrite: written } = from.inputTokens;
   return {
     input: from.inputTokens.total ?? 0,
     output: from.outputTokens.total ?? 0,
     cached: from.inputTokens.cacheRead ?? 0,
+    ...(written !== undefined && { written }),
   };
 }
 

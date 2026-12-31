@@ -14,6 +14,8 @@ export type {
 } from '#src/agent/message';
 export { cached } from '#src/agent/cached';
 export type { CachedOptions } from '#src/agent/cached';
+export { priced } from '#src/agent/priced';
+export type { Price } from '#src/agent/priced';
 export { mockModel } from '#src/agent/model';
 export type {
   Choice,

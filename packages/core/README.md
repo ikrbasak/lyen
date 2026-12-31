@@ -240,6 +240,17 @@ Each has a version in memory, and any backend that fits the type can take its pl
 | `events` | `stop` and `nudge` for runs that are in other processes | `createEvents()` |
 | `log`    | Your Pino logger, required                              |                  |
 
+### Know and limit what it costs
+
+```ts
+const model = priced(gpt, { input: 1.25, output: 10, cached: 0.125 }); // for a million tokens
+const chat = agent({ ...rest, model, limit: { cost: 0.5 } });
+
+const { usage } = await app.run('chat', 'Hi'); // usage.cost
+```
+
+Lyen knows no prices, because they change and depend on your contract. `usage.cost` adds up all steps and the judge of a goal, but not subagents, which have a `usage` and a `limit` of their own. A limit is checked before each call of a model, so the last call can go over it. An agent with `limit.cost` rejects a model without a price. The metric `lyen.cost` of `@lyen/otel` counts every call, also those of subagents.
+
 ### Reuse the answers of a model
 
 ```ts

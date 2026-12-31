@@ -11,11 +11,19 @@ export type Step = {
 
 export const nothing: Usage = { input: 0, output: 0, cached: 0 };
 
+function sum(left: number | undefined, right: number | undefined): number | undefined {
+  return left === undefined && right === undefined ? undefined : (left ?? 0) + (right ?? 0);
+}
+
 export function add(left: Usage, right: Usage): Usage {
+  const written = sum(left.written, right.written);
+  const cost = sum(left.cost, right.cost);
   return {
     input: left.input + right.input,
     output: left.output + right.output,
     cached: left.cached + right.cached,
+    ...(written !== undefined && { written }),
+    ...(cost !== undefined && { cost }),
   };
 }
 

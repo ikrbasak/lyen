@@ -24,6 +24,7 @@ First release: tools, agents and workflows that declare the clients they need, a
 - **Events.** `topic` defines a typed event and `app.send` sends it. `app.on` runs a tool for each one, and `wait` pauses a tool or workflow until the right one comes.
 - **Reliable runs.** Retries that repeat only what failed, timeouts, cancellation, and `step`, which never repeats finished work after a pause.
 - **Cached results.** Give a tool `cache: { ttl, key }` and it reuses results for a while. The `key` is required, so one user never sees what was fetched for another by accident.
+- **Cost.** `priced` gives a model your prices. The reply then says what a run cost, and `limit.cost` ends an agent that gets too expensive.
 - **Cached answers.** `cached` wraps any model, so that the same request gets the same answer without asking the provider again. `key` keeps the answers of customers apart.
 - **One clear start.** `start` takes `agents`, `workflows`, `tools`, `deps` and your own Pino logger as `log`, and every line carries the tool and the run. Names and ids are unique, and `name` and `description` tell people what a thing is.
 - **Watch results.** `app.watch` calls a function with each finished run, for example to score it or to count tokens.

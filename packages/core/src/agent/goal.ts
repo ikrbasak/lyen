@@ -1,11 +1,11 @@
 import { decide } from '#src/agent/decide';
 import type { Job, Reply, State } from '#src/agent/job';
-import { within } from '#src/agent/limit';
+import { spend, within } from '#src/agent/limit';
 import type { Message } from '#src/agent/message';
 import type { Model, Usage } from '#src/agent/model';
 import { pick, settle } from '#src/agent/setup';
 import type { Dynamic, Setup } from '#src/agent/setup';
-import { add, nothing } from '#src/agent/step';
+import { nothing } from '#src/agent/step';
 import { talk } from '#src/memory/turns';
 import { item } from '#src/run/item';
 import type { Bag } from '#src/tool/exec';
@@ -215,7 +215,7 @@ export async function judged(
     await within(job, state, false);
   }
   const { value, usage } = await hear(job, goal, reply);
-  const next: State = { ...state, usage: add(state.usage, usage) };
+  const next: State = { ...state, usage: spend(job, state.usage, usage) };
   if (!isjudgment(value)) {
     await scope.save?.(next);
     throw new Error('The judge did not say whether the goal is reached');

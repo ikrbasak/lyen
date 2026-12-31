@@ -1,3 +1,4 @@
+import { randomUUIDv7 } from 'node:crypto';
 import { NotFoundError } from '@lyen/core';
 import type { Approve, Kit, Run, Schema, Tool } from '@lyen/core';
 import type { Author, Entry } from '#src/entry';
@@ -125,7 +126,7 @@ export function knowledgeTools<TDeps, TKey extends keyof TDeps>(
       show: saved,
       run: async ({ input: { title, text }, deps, run, step, signal }) => {
         // Kept before the write, so that a run that is cut off does not add the entry twice.
-        const id = await step(async () => crypto.randomUUID());
+        const id = await step(async () => randomUUIDv7());
         return open({ deps }).add({ id, title, text }, { by: author(run), signal });
       },
     }),

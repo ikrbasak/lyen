@@ -1,3 +1,4 @@
+import { newid } from '#src/run/id';
 import { NotFoundError } from '#src/run/error';
 import type { Row } from '#src/run/record';
 import { turnof } from '#src/run/progress';
@@ -31,7 +32,7 @@ type Queueing = {
 
 // The record of a run that waits for a worker.
 export function create(call: Queueing): Row {
-  const { name, input, id = crypto.randomUUID(), context, retry, keep = cfg.keep, talk } = call;
+  const { name, input, id = newid(), context, retry, keep = cfg.keep, talk } = call;
   const from = turnof();
   const retries = { max: cfg.max, delay: cfg.delay, ...retry };
   const job = { context, tries: 0, keep, retry: retries, ...(talk && { talk }) };

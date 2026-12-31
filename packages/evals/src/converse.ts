@@ -1,3 +1,4 @@
+import { randomUUIDv7 } from 'node:crypto';
 import type { Message, Model } from '@lyen/core';
 import { ask } from '#src/ask';
 import { textof } from '#src/scorer';
@@ -95,7 +96,7 @@ function transcript(turns: readonly Exchange[]): string {
 export async function converse(opts: ConverseOptions): Promise<Conversation> {
   const { say, max = cfg.max, signal = new AbortController().signal } = opts;
   const person = script(opts.first, opts.user);
-  const thread = crypto.randomUUID();
+  const thread = randomUUIDv7();
   const turns: Exchange[] = [];
   const messages: Message[] = [];
   let next = await person(turns, signal);

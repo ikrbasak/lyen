@@ -267,7 +267,7 @@ Progress is kept in memory unless you pass a `store`. A tool call that a crash c
 
 ### Check who asks
 
-Lyen does not know your users. `resume`, `answer`, `stop`, `nudge` and `follow` act for anyone who has the id of a run, and so do `continue`, `restart`, `result` and `drop`. `app.runs()` lists the runs of everyone. An id is not a secret, so your API must check that a run belongs to the caller before it calls them. Choose the id yourself, and save its owner before the run starts:
+Lyen does not know your users. `resume`, `answer`, `stop`, `nudge` and `follow` act for anyone who has the id of a run, and so do `continue`, `restart`, `result` and `drop`. `app.runs()` lists the runs of everyone. An id is not a secret: those that Lyen makes are UUIDs of version 7, which show when they were made. So your API must check that a run belongs to the caller before it calls them. Choose the id yourself, and save its owner before the run starts:
 
 ```ts
 // `user` comes from your own session, never from the request.

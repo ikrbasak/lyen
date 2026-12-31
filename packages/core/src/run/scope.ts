@@ -1,3 +1,4 @@
+import { newid } from '#src/run/id';
 import type { FileBlock, Message, SourceBlock } from '#src/agent/message';
 import { silent } from '#src/service/log';
 import type { Logger } from '#src/service/log';
@@ -149,7 +150,7 @@ export type Context = {
 
 export function root(opts: Partial<Scope> = {}): Scope {
   return {
-    id: crypto.randomUUID(),
+    id: newid(),
     path: [],
     signal: new AbortController().signal,
     log: silent,

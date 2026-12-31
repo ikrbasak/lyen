@@ -1,3 +1,4 @@
+import { randomUUIDv7 } from 'node:crypto';
 import type { Entry, Store } from '@lyen/core';
 
 const cfg = {
@@ -56,7 +57,7 @@ function back(time: number): string {
  */
 export function idof(item: Omit<Saved, 'id' | 'time'>): string {
   const { run, message = '', by } = item;
-  const who = by === undefined ? `new-${crypto.randomUUID()}` : `by-${encodeURIComponent(by)}`;
+  const who = by === undefined ? `new-${randomUUIDv7()}` : `by-${encodeURIComponent(by)}`;
   return `${encodeURIComponent(run)}/${encodeURIComponent(message)}/${who}`;
 }
 

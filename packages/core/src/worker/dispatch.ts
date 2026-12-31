@@ -1,3 +1,4 @@
+import { newid } from '#src/run/id';
 import { BusyError, ValidationError } from '#src/run/error';
 import { wait } from '#src/run/scope';
 import { deliver, fits, isticket, ticketkey } from '#src/run/topic';
@@ -54,7 +55,7 @@ export function sentat(key: string): number {
 // Saves an event for a worker.
 export async function send(hub: Hub, topic: Topic, data: unknown): Promise<string> {
   await parse(topic.data, data, topic.id);
-  const id = crypto.randomUUID();
+  const id = newid();
   const key = `${cfg.prefix}${String(Date.now()).padStart(cfg.digits, '0')}/${id}`;
   await hub.store.set(key, { id, topic: topic.id, data, queued: false } satisfies Sent);
   await ring(hub);

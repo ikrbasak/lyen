@@ -1,3 +1,4 @@
+import { randomUUIDv7 } from 'node:crypto';
 import type { Schema, Store } from '@lyen/core';
 import type { About } from '#src/scorer';
 
@@ -141,7 +142,7 @@ export function createDataset<TInput, TCase extends { readonly input: unknown }>
     description,
     add: async (cases, note) => {
       await Promise.all(cases.map(async (value) => check(value)));
-      return change({ set: cases.map((value) => ({ id: crypto.randomUUID(), value })) }, note);
+      return change({ set: cases.map((value) => ({ id: randomUUIDv7(), value })) }, note);
     },
     set: async (id, value, note) => {
       await check(value);

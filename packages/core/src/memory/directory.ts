@@ -1,3 +1,4 @@
+import { newid } from '#src/run/id';
 import { textof } from '#src/agent/message';
 import type { List } from '#src/memory/list';
 import type { Owner, Turn } from '#src/memory/memory';
@@ -55,7 +56,7 @@ function manage({ list, kept, notes, recall }: Parts): Threads {
       await list.put({ ...old, ...change }, old);
     },
     turns: async (id, { last } = {}) => kept.turns(id, last),
-    copy: async (from, { id = crypto.randomUUID(), until, name } = {}) => {
+    copy: async (from, { id = newid(), until, name } = {}) => {
       const old = await need(from);
       if (await list.get(id)) {
         throw new Error(`There is already a thread "${id}"`);

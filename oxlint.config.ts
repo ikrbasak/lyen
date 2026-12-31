@@ -116,7 +116,11 @@ export default defineConfig({
     },
     {
       // These use what Node itself offers instead of a dependency.
-      files: ['packages/{evals,files,mcp,postgres,sandbox,skills,sqlite}/**'],
+      files: [
+        'packages/{evals,files,mcp,postgres,rag,sandbox,skills,sqlite}/**',
+        // The global `crypto` has no `randomUUIDv7`.
+        'packages/core/src/run/id.ts',
+      ],
       rules: { 'import/no-nodejs-modules': 'off' },
     },
     {

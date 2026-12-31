@@ -1,3 +1,4 @@
+import { randomUUIDv7 } from 'node:crypto';
 import { NotFoundError } from '@lyen/core';
 import { ConflictError } from '#src/entry';
 import type { Entry } from '#src/entry';
@@ -75,7 +76,7 @@ async function edit(
 
 async function add(
   place: Place,
-  { id = crypto.randomUUID(), ...texts }: Parameters<Knowledge['add']>[0],
+  { id = randomUUIDv7(), ...texts }: Parameters<Knowledge['add']>[0],
   { by, signal }: WriteOptions = {},
 ): Promise<Written> {
   const { book, store, scope } = place;

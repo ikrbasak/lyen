@@ -1,3 +1,4 @@
+import { newid } from '#src/run/id';
 import { BusyError } from '#src/run/error';
 import { turnof } from '#src/run/progress';
 import type { Row } from '#src/run/record';
@@ -62,7 +63,7 @@ export async function advance(hub: Hub, thread: string): Promise<Row | undefined
     if (!next) {
       return undefined;
     }
-    const run = crypto.randomUUID();
+    const run = newid();
     if (await claim(store, thread, turn, { run, key: next.key })) {
       return launch(hub, thread, run, next);
     }

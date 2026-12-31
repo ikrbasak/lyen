@@ -1,3 +1,4 @@
+import { randomUUIDv7 } from 'node:crypto';
 import { DeclinedError, SuspendedError } from '@lyen/core';
 import type { Stream } from '@lyen/core';
 import type { ServerContext } from '@modelcontextprotocol/server';
@@ -123,7 +124,7 @@ export async function perform<TPause = never>(
   if (wrong !== undefined) {
     throw new PublicError(wrong);
   }
-  const id = crypto.randomUUID();
+  const id = randomUUIDv7();
   const { app, context } = desk;
   const opts = { id, context, signal: ctx.mcpReq.signal };
   const token = ctx.mcpReq[meta]?.progressToken;

@@ -1,3 +1,4 @@
+import { newid } from '#src/run/id';
 import { prompt } from '#src/agent/prompt';
 import {
   ContextError,
@@ -214,7 +215,7 @@ function ended({ tool, scope }: Job, { error, call, path }: Ended): void {
  */
 export async function exec(job: Job): Promise<unknown> {
   const { tool, input, scope: outer } = job;
-  const { id: run, log, call = crypto.randomUUID() } = outer;
+  const { id: run, log, call = newid() } = outer;
   const path = [...outer.path, job.name];
   const data = { path: path.join('.') };
   const kind = tool.input === prompt ? 'agent' : 'tool';

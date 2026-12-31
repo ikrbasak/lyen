@@ -1,3 +1,4 @@
+import { newid } from '#src/run/id';
 import type { State } from '#src/agent/job';
 import type { Block, CallBlock, FileBlock, Message, SourceBlock } from '#src/agent/message';
 import type { HostedSpec, HostedTool, ModelPart } from '#src/agent/model';
@@ -108,7 +109,7 @@ function happening(
  */
 export function teller(scope: Scope, specs: readonly HostedSpec[] = []): Teller {
   const { emit, path } = scope;
-  const message = crypto.randomUUID();
+  const message = newid();
   const res: Teller = {
     tell: (part) => {
       const event = emit && happening(part, message, path);

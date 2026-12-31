@@ -3,7 +3,7 @@
 > [!WARNING]
 > Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
 
-Let the agents of a [Lyen](https://github.com/ikrbasak/lyen) app talk to people on Slack and Discord.
+Let the agents of a [Lyen](https://github.com/ikrbasak/lyen) app talk to people on Slack, Discord and Telegram.
 
 ```sh
 pnpm add @lyen/chat
@@ -80,6 +80,14 @@ const platform = discord({ token: env.token, bot: '1187654321098765432' });
 
 Every process with `chat.work` holds a connection, so that there is no gap when one stops. Discord allows 1000 new ones a day. Bots in more than 2500 servers need sharding, which is not there yet.
 
+## Telegram
+
+```ts
+const platform = telegram({ token: env.token, secret: env.secret, bot: 'my_bot' });
+```
+
+Call `setWebhook` once, with the address, a `secret_token` and `allowed_updates: ['message', 'callback_query']`. A group is one conversation, and so is each topic in it. In a group the bot only gets messages that name it or reply to it, unless you turn off its privacy mode.
+
 ## Another platform
 
 Write a `Platform`: `receive` checks and reads a request, and `send` writes a message. All else is optional, such as `edit`, without which answers come whole. Throw a `PlatformError` with the right `reason`, so that the chat knows whether to wait, try again or give up. `limit`, `url` and `fetch` make it easy to test.
@@ -98,6 +106,7 @@ Write a `Platform`: `receive` checks and reads a request, and `send` writes a me
 | -------- | ------------------------------------------------------------------------------------------------ |
 | Slack    | The message is looked for in the history, by a hidden key. This needs the history scopes.        |
 | Discord  | Discord itself refuses to write it again, but only for a few minutes. After that it comes twice. |
+| Telegram | Nobody can tell, so one message can come twice.                                                  |
 
 If a process dies while it passes on the answer to a question, the question is asked again. A message that Discord sends while no process is connected is lost, unless one connects again within a short time.
 

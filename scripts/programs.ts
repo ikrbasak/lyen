@@ -49,7 +49,7 @@ import { createKnowledge, createSearch, embed, knowledgeTools } from "@lyen/rag"
 import type { KnowledgeBase } from "@lyen/rag";
 import { SandboxError, docker, sandboxTools, unsandboxed } from "@lyen/sandbox";
 import { PageError, browserTools, createBrowser } from "@lyen/browser";
-import { createChat, discord, slack } from "@lyen/chat";
+import { createChat, discord, slack, telegram } from "@lyen/chat";
 import { chromium } from "playwright-core";
 import { postgres } from "@lyen/postgres";
 import type { Pool } from "@lyen/postgres";
@@ -159,7 +159,7 @@ const url = "https://shop.test/mcp";
 const platform = slack({ token: "x", secret: "x", bot: "U1" });
 const team = createChat(app, "chat", { ...remote, platform, store, allow: () => false });
 if ((await team.respond(new Request(url))).status !== 405) throw new Error("The chat is wrong");
-void discord({ token: "x", bot: "1" });
+void [discord({ token: "x", bot: "1" }), telegram({ token: "1:x", secret: "x", bot: "b" })];
 const near = createClient({
   ...remote,
   server: { url, fetch: async (at, init) => offered.fetch(new Request(at, init)) },

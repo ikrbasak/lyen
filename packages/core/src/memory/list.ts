@@ -1,6 +1,6 @@
 import { pages } from '#src/service/pages';
 import type { Aged } from '#src/service/pages';
-import { enc } from '#src/memory/turns';
+import { enc } from '#src/memory/keys';
 import type { ThreadInfo } from '#src/memory/threads';
 import type { Store } from '#src/service/store';
 

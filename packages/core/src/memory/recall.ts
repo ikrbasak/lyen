@@ -1,7 +1,7 @@
 import type { MemoryOptions } from '#src/memory/create';
 import type { Owner } from '#src/memory/memory';
+import type { Kept } from '#src/memory/keys';
 import { talk } from '#src/memory/turns';
-import type { Kept } from '#src/memory/turns';
 
 const defaults = { top: 3, score: 0.3, more: 20 } as const;
 

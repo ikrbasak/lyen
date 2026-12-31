@@ -4,52 +4,21 @@ import type { Message } from '#src/agent/message';
 import { textof } from '#src/agent/message';
 import { total } from '#src/agent/weight';
 import type { MemoryOptions } from '#src/memory/create';
+import { enc, iskept, markof, prefixof, runof, turns } from '#src/memory/keys';
+import type { Kept } from '#src/memory/keys';
+import { expose, resolve, timeof } from '#src/memory/late';
 import type { Turn } from '#src/memory/memory';
 import { writer } from '#src/memory/summary';
-import type { Summary } from '#src/memory/summary';
+import type { Summary, Writer } from '#src/memory/summary';
 import type { ThreadTurn } from '#src/memory/threads';
 import type { Scope } from '#src/run/scope';
-import type { Entry } from '#src/service/store';
-
-export type Kept = {
-  readonly key: string;
-  readonly messages: readonly Message[];
-};
 
 const defaults = { last: 20, keep: 4 } as const;
 // The part of the limit at which a summary begins, so that it is done before it is needed.
 const cfg = { begin: 0.6 } as const;
-const digits = { time: 18, fraction: 3 } as const;
-
-export function enc(id: string): string {
-  return encodeURIComponent(id);
-}
-
-function prefixof(thread: string): string {
-  return `thread/${enc(thread)}/`;
-}
-
-// The part of a key that says which turn it is, and is the same in every copy.
-export function markof(key: string): string {
-  return key.replace(/^[^/]*\/[^/]*\//u, '');
-}
-
-function runof(key: string): string {
-  return decodeURIComponent(markof(key).split('/')[1] ?? '');
-}
 
 function issummary(value: unknown): value is Summary {
   return typeof value === 'object' && value !== null && 'text' in value && 'until' in value;
-}
-
-function iskept(value: unknown): value is Pick<Kept, 'messages'> {
-  return typeof value === 'object' && value !== null && 'messages' in value;
-}
-
-export function turns(entries: readonly Entry[]): readonly Kept[] {
-  return entries.flatMap(({ key, value }) =>
-    iskept(value) ? [{ key, messages: value.messages }] : [],
-  );
 }
 
 export function messagesof(list: readonly Kept[]): readonly Message[] {
@@ -102,39 +71,59 @@ function reader({ store, last = defaults.last, compact }: MemoryOptions): Read {
     if (!issummary(summary)) {
       return { list: turns(await store.list(prefix)) };
     }
-    return { summary, list: turns(await store.list(prefix, { after: summary.until })) };
+    const rest = await store.list(prefix, { after: summary.until });
+    return { summary, list: await resolve(store, thread, rest) };
   };
+}
+
+// Writes the summaries, if the memory has any.
+function summing({ store, compact }: MemoryOptions, recent: Read): Writer | undefined {
+  if (!compact) {
+    return undefined;
+  }
+  return writer({
+    model: compact.model,
+    read: async (thread) => {
+      const { summary, list } = await recent(thread);
+      const old = list.slice(0, -(compact.keep ?? defaults.keep));
+      const covers = old.map(({ key, place = key }) => place);
+      const until = covers.at(-1);
+      const before = summary ? `Summary so far:\n${summary.text}\n\n` : '';
+      const text = before + talk(messagesof(old));
+      return until === undefined ? undefined : { text, until, covers, after: summary?.until };
+    },
+    write: async (thread, { text, until, covers, after = '' }) => {
+      // Another process may have deleted the conversation meanwhile.
+      if ((await store.get(until)) === undefined) {
+        return;
+      }
+      await store.set(`summary/${enc(thread)}`, { text, until } satisfies Summary);
+      // A run that ended meanwhile looks for the summary after it has saved its turn. This
+      // looks for the turn after it has saved the summary, so one of the two finds the other.
+      const known = new Set(covers);
+      const all = turns(await store.list(prefixof(thread), { after }));
+      for (const { key } of all.filter((turn) => turn.key <= until && !known.has(turn.key))) {
+        await expose(store, thread, key, until);
+      }
+    },
+  });
 }
 
 export function talks(opts: MemoryOptions): Talks {
   const { store, compact } = opts;
   const recent = reader(opts);
-  const sums =
-    compact &&
-    writer({
-      model: compact.model,
-      read: async (thread) => {
-        const { summary, list } = await recent(thread);
-        const old = list.slice(0, -(compact.keep ?? defaults.keep));
-        const until = old.at(-1)?.key;
-        const before = summary ? `Summary so far:\n${summary.text}\n\n` : '';
-        return until === undefined ? undefined : { text: before + talk(messagesof(old)), until };
-      },
-      write: async (thread, summary) => {
-        // Another process may have deleted the conversation meanwhile.
-        if ((await store.get(summary.until)) !== undefined) {
-          await store.set(`summary/${enc(thread)}`, summary);
-        }
-      },
-    });
+  const sums = summing(opts, recent);
 
   const res: Talks = {
     recent,
     add: async (thread, { messages, time }, { id, path }) => {
       // The same run always writes the same key, so saving twice changes nothing.
-      const at = time.toFixed(digits.fraction).padStart(digits.time, '0');
-      const key = `${prefixof(thread)}${at}/${enc(id)}/${enc(path.join('.'))}`;
+      const key = `${prefixof(thread)}${timeof(time)}/${enc(id)}/${enc(path.join('.'))}`;
       await store.set(key, { messages });
+      const summary = compact && (await store.get(`summary/${enc(thread)}`));
+      if (issummary(summary) && key <= summary.until) {
+        await expose(store, thread, key, summary.until);
+      }
       return key;
     },
     shorten: async (thread, scope) => {
@@ -149,15 +138,19 @@ export function talks(opts: MemoryOptions): Talks {
       }
     },
     turns: async (thread, count) => {
-      const list = await store.list(prefixof(thread), count === undefined ? {} : { last: count });
-      return turns(list).map(({ key, messages }) => {
+      const last = await store.list(prefixof(thread), count === undefined ? {} : { last: count });
+      const part = turns(last);
+      // Some entries only point to a turn that was late.
+      const whole = part.length === last.length || count === undefined;
+      const list = whole ? part : turns(await store.list(prefixof(thread))).slice(-count);
+      return list.map(({ key, messages }) => {
         const [time = '', run = ''] = markof(key).split('/');
         return { run: decodeURIComponent(run), time: Number(time), messages };
       });
     },
     copy: async (from, to, until) => {
       const all = await store.list(prefixof(from));
-      const end = all.findLastIndex(({ key }) => runof(key) === until) + 1;
+      const end = all.findLastIndex(({ key, value }) => iskept(value) && runof(key) === until) + 1;
       const list = until === undefined ? all : all.slice(0, end);
       const copies = list.map(({ key, value }) => ({ key: prefixof(to) + markof(key), value }));
       await Promise.all(copies.map(async ({ key, value }) => store.set(key, value)));

@@ -46,12 +46,20 @@ export async function task(
 /** A summary that is being written. */
 type Work = { readonly stop: AbortController; readonly done: Promise<void> };
 
+/** What to sum up, or its summary. */
+type Draft = {
+  /** The keys of all turns it covers, besides those of the summary before it. */
+  readonly covers: readonly string[];
+  /** Where the summary before it ends. */
+  readonly after: string | undefined;
+} & Summary;
+
 type Desk = {
   readonly model: Model;
   /** What to sum up, if there is anything. */
-  readonly read: (thread: string) => Promise<Summary | undefined>;
+  readonly read: (thread: string) => Promise<Draft | undefined>;
   /** Keeps a summary, unless the conversation is gone. */
-  readonly write: (thread: string, summary: Summary) => Promise<void>;
+  readonly write: (thread: string, summary: Draft) => Promise<void>;
 };
 
 /** Sums up conversations after the runs that made them long. */
@@ -73,7 +81,7 @@ export function writer({ model, read, write }: Desk): Writer {
       if (old) {
         const text = await task(model, { order: orders, text: old.text }, scope);
         scope.signal.throwIfAborted();
-        await write(thread, { text, until: old.until });
+        await write(thread, { ...old, text });
       }
     } catch (error) {
       if (!scope.signal.aborted) {

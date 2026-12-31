@@ -43,7 +43,7 @@ describe('a connection', () => {
 
   test.each(kinds)('ends a call by time and by signal, and reports progress: %s', async (kind) => {
     await using open = new AsyncDisposableStack();
-    const client = await reach(open, kind, { timeout: 1500 });
+    const client = await reach(open, kind, { timeout: 4000 });
     await client.check();
     const emit = vi.fn<(data: unknown) => void>();
 

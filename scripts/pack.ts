@@ -11,9 +11,26 @@ const versions = {
   typescript: '7.1.2',
   zod: '4.6.7',
   '@opentelemetry/api': '1.10.0',
+  'playwright-core': '1.66.1',
   '@ai-sdk/openai': '4.0.145',
   '@ai-sdk/anthropic': '4.0.129',
 };
+
+const names = [
+  'core',
+  'ai-sdk',
+  'sqlite',
+  'postgres',
+  'redis',
+  'evals',
+  'rag',
+  'files',
+  'sandbox',
+  'browser',
+  'otel',
+  'skills',
+  'mcp',
+];
 
 const source = `
 import { createKit, ValidationError } from "@lyen/core";
@@ -64,6 +81,8 @@ import { FileError, html, pdf } from "@lyen/files";
 import { createKnowledge, createSearch, embed, knowledgeTools } from "@lyen/rag";
 import type { KnowledgeBase } from "@lyen/rag";
 import { SandboxError, docker, sandboxTools, unsandboxed } from "@lyen/sandbox";
+import { PageError, browserTools, createBrowser } from "@lyen/browser";
+import { chromium } from "playwright-core";
 import { postgres } from "@lyen/postgres";
 import type { Pool } from "@lyen/postgres";
 import { redis } from "@lyen/redis";
@@ -188,6 +207,19 @@ const { read } = sandboxTools(shell, { id: "code", name: "Code", description: "A
 const reader = shell.start({ tools: { read }, deps: { box }, log });
 const part = await reader.run("read", { path: "made/here" });
 if (part.text !== "Hello") throw new Error("The tool read something else");
+const web = createBrowser({
+  id: "web", name: "Web", description: "Pages",
+  browser: () => chromium.launch(), hosts: ["shop.example"], log,
+});
+const surf = createKit<{ web: typeof web }>();
+const { visit } = browserTools(surf, {
+  id: "web", name: "Web", description: "A shop",
+  needs: ["web"], open: ({ deps, run }) => deps.web.within(run.id), approve: false,
+});
+const surfer = surf.start({ tools: { visit }, deps: { web }, log });
+const refused: unknown = await surfer.run("visit", { url: "file:///etc/passwd" }).catch((error: unknown) => error);
+if (!(refused instanceof PageError) || refused.reason !== "blocked") throw new Error("Expected a PageError");
+await web.close();
 const pool: Pool = {
   query: async () => ({ rows: [{ value: '"kept"' }] }),
   connect: async () => { throw new Error("Not used"); },
@@ -226,20 +258,7 @@ function inspect(name: string): void {
 }
 
 try {
-  for (const name of [
-    'core',
-    'ai-sdk',
-    'sqlite',
-    'postgres',
-    'redis',
-    'evals',
-    'rag',
-    'files',
-    'sandbox',
-    'otel',
-    'skills',
-    'mcp',
-  ]) {
+  for (const name of names) {
     run(
       'pnpm',
       ['--filter', `@lyen/${name}`, 'pack', '--out', path.join(dir, `${name}.tgz`)],
@@ -247,21 +266,10 @@ try {
     );
     inspect(name);
   }
-  const deps = {
-    '@lyen/core': 'file:./core.tgz',
-    '@lyen/ai-sdk': 'file:./ai-sdk.tgz',
-    '@lyen/sqlite': 'file:./sqlite.tgz',
-    '@lyen/postgres': 'file:./postgres.tgz',
-    '@lyen/redis': 'file:./redis.tgz',
-    '@lyen/evals': 'file:./evals.tgz',
-    '@lyen/rag': 'file:./rag.tgz',
-    '@lyen/files': 'file:./files.tgz',
-    '@lyen/sandbox': 'file:./sandbox.tgz',
-    '@lyen/otel': 'file:./otel.tgz',
-    '@lyen/skills': 'file:./skills.tgz',
-    '@lyen/mcp': 'file:./mcp.tgz',
-    ...versions,
-  };
+  const deps: Record<string, string> = { ...versions };
+  for (const name of names) {
+    deps[`@lyen/${name}`] = `file:./${name}.tgz`;
+  }
   writeFileSync(
     path.join(dir, 'package.json'),
     JSON.stringify({ name: 'consumer', private: true, type: 'module', dependencies: deps }),

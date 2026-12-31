@@ -36,6 +36,7 @@ const data = await app.run('user', { id: '1' });
 - [`@lyen/rag`](packages/rag) lets agents search your documents, and share what they learned.
 - [`@lyen/files`](packages/files) turns HTML and PDF files into text to search.
 - [`@lyen/sandbox`](packages/sandbox) lets agents run programs and work on files.
+- [`@lyen/browser`](packages/browser) lets agents use web pages, only on the hosts that you allow.
 - [`@lyen/skills`](packages/skills) loads skills from `SKILL.md` files.
 - [`@lyen/mcp`](packages/mcp) uses the tools of MCP servers, and offers an app as one.
 - [`@lyen/otel`](packages/otel) sends traces to OpenTelemetry.

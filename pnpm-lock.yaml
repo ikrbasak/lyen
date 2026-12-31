@@ -240,6 +240,9 @@ catalogs:
     pino:
       specifier: ^10.4.0
       version: 10.4.0
+    playwright-core:
+      specifier: ^1.66.1
+      version: 1.66.1
     redis:
       specifier: ^6.4.0
       version: 6.4.0
@@ -352,6 +355,42 @@ importers:
       pino:
         specifier: 'catalog:'
         version: 10.4.0
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.13(tsrs@7.1.0)(tsrs@7.1.0)
+      tsrs:
+        specifier: 'catalog:'
+        version: 7.1.0
+      typescript:
+        specifier: 'catalog:'
+        version: tsrs@7.1.0
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1))
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+
+  packages/browser:
+    devDependencies:
+      '@lyen/core':
+        specifier: workspace:*
+        version: link:../core
+      '@lyen/tsconfig':
+        specifier: workspace:*
+        version: link:../../tooling/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.100.0
+      pino:
+        specifier: 'catalog:'
+        version: 10.4.0
+      playwright-core:
+        specifier: 'catalog:'
+        version: 1.66.1
       tsdown:
         specifier: 'catalog:'
         version: 0.23.13(tsrs@7.1.0)(tsrs@7.1.0)
@@ -1892,6 +1931,11 @@ packages:
     resolution: {integrity: sha512-vCc54+qyIfKC5e2UN28AZKElwqjLINgiIV3RKI8pDu93TjaAJoB3QrgMzEBouy8yOKsXVXdAinO1QArJf9x5WA==}
     engines: {node: '>=16.20.0'}
 
+  playwright-core@1.66.1:
+    resolution: {integrity: sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg==}
+    engines: {node: '>=20'}
+    hasBin: true
+
   postcss@8.5.35:
     resolution: {integrity: sha512-BcO2AITrmcLMT9E6ePMePF2b8zIO3bDQrwcojnCZFncJ0V5cdITS09TOST7mj1wm/lCCMPmwkYUX3kY5zdLifA==}
     engines: {node: ^10 || ^12 || >=14}
@@ -3058,6 +3102,8 @@ snapshots:
       thread-stream: 4.2.1
 
   pkce-challenge@5.0.2: {}
+
+  playwright-core@1.66.1: {}
 
   postcss@8.5.35:
     dependencies:

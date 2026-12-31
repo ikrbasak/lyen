@@ -47,6 +47,8 @@ async function connect(every?: number): Promise<Line> {
 
 function drop({ lines }: DiscordMock, code: number): void {
   for (const line of lines) {
+    // At once, because the client can be back before anyone has seen that it was gone.
+    lines.delete(line);
     line.close(code);
   }
 }
@@ -59,9 +61,6 @@ describe('the connection to Discord', () => {
       expect(got).toStrictEqual(['1']);
     }, wait);
     drop(mock, 1001);
-    await vi.waitFor(() => {
-      expect(mock.lines.size).toBe(0);
-    }, wait);
     mock.tell('MESSAGE_CREATE', said({ id: '2' }));
     await vi.waitFor(() => {
       expect(got).toStrictEqual(['1', '2']);

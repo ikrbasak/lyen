@@ -1,3 +1,4 @@
+import { cpuUsage } from 'node:process';
 import { split } from '@lyen/rag';
 import { describe, expect, test } from 'vitest';
 import { FileError, html } from '#src/index';
@@ -96,7 +97,13 @@ describe('reading HTML', () => {
     ['spaces', `a${' \n'.repeat(1_000_000)}b`],
     ['spaces apart', `a${' <b> </b>'.repeat(200_000)}b`],
     ['signs', '<&#'.repeat(700_000)],
-  ])('hostile HTML is read in a short time: %s', { timeout: 5000 }, (_name, source) => {
-    expect(read(source).length).toBeLessThan(source.length * 6);
+  ])('hostile HTML is read in a short time: %s', { timeout: 30_000 }, (_name, source) => {
+    // The time of the processor, because a busy machine makes everything take longer.
+    const before = cpuUsage();
+    const { length } = read(source);
+    const { user, system } = cpuUsage(before);
+
+    expect(length).toBeLessThan(source.length * 6);
+    expect((user + system) / 1000).toBeLessThan(3000);
   });
 });

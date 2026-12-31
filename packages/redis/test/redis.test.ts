@@ -1,0 +1,123 @@
+import { cache, events, store } from '@lyen/contract';
+import { createKit } from '@lyen/core';
+import { pino } from 'pino';
+import { describe, expect, test, vi } from 'vitest';
+import { z } from 'zod';
+import { ignore, open } from '#test/clients';
+
+const log = pino({ enabled: false });
+const { tool, topic, start } = createKit<Record<never, never>>();
+
+describe('the services in a Redis server', () => {
+  test.each(store)('store: $name', async ({ run, expected }) => {
+    await using own = await open();
+
+    await expect(run(own.db.store)).resolves.toStrictEqual(expected);
+  });
+
+  test.each(cache)('cache: $name', async ({ run, expected }) => {
+    await using own = await open();
+
+    await expect(run(own.db.cache)).resolves.toStrictEqual(expected);
+  });
+
+  test.each(events)('events: $name', async ({ run, expected }) => {
+    await using own = await open();
+
+    await expect(run(own.db.events)).resolves.toStrictEqual(expected);
+  });
+
+  test('a list can be long', async () => {
+    await using own = await open();
+    const keys = Array.from({ length: 2500 }).keys();
+    await Promise.all([...keys].map(async (key) => own.db.store.set(`a/${key}`, key)));
+    const list = await own.db.store.list('a/');
+
+    expect(list).toHaveLength(2500);
+    expect(list.filter(({ key, value }) => key !== `a/${String(value)}`)).toStrictEqual([]);
+  });
+
+  test('a cache takes any time', async () => {
+    await using own = await open();
+    await own.db.cache.set('none', 1, 0);
+    await own.db.cache.set('part', 1, 60_000.5);
+    await vi.waitFor(async () => {
+      await expect(own.db.cache.get('none')).resolves.toBeUndefined();
+    });
+
+    await expect(own.db.cache.get('part')).resolves.toBe(1);
+  });
+
+  test('events reach other processes, also after a lost connection', async () => {
+    await using own = await open();
+    const other = await own.again();
+    const seen: unknown[] = [];
+    await own.db.events.subscribe('a', (data) => {
+      seen.push(data);
+    });
+    await other.events.publish('a', 1);
+    await vi.waitFor(() => {
+      expect(seen).toStrictEqual([1]);
+    });
+    await own.send('CLIENT', 'KILL', 'TYPE', 'pubsub');
+    await vi.waitFor(
+      async () => {
+        await other.events.publish('a', 2);
+
+        expect(seen).toContain(2);
+      },
+      { timeout: 5000, interval: 100 },
+    );
+
+    expect(seen[0]).toBe(1);
+  });
+
+  test('closed events cannot be subscribed to', async () => {
+    await using own = await open();
+    await own.db.close();
+
+    await expect(own.db.events.subscribe('a', ignore)).rejects.toThrow('closed');
+  });
+
+  test('workers in several processes share the work, and an event wakes a run', async () => {
+    await using own = await open();
+    const paid = topic({
+      id: 'paid',
+      name: 'Paid',
+      description: 'An order was paid',
+      data: z.object({ order: z.string() }),
+    });
+    const seen: string[] = [];
+    const work = tool({
+      id: 'work',
+      name: 'Work',
+      description: 'Works',
+      input: z.string(),
+      needs: [],
+      run: async ({ input, wait }) => {
+        await wait(paid, { match: { order: input } });
+        seen.push(input);
+      },
+    });
+    const dbs = await Promise.all([1, 2, 3].map(async () => own.again()));
+    const [first, ...others] = dbs.map(({ store: kept, events: sent }) =>
+      start({ tools: { work }, store: kept, events: sent, log }),
+    );
+    const inputs = ['a', 'b', 'c', 'd', 'e', 'f'];
+    await Promise.all(inputs.map(async (input) => first?.queue('work', input)));
+    const workers = others.map((app) => app.work({ poll: 20 }));
+    await vi.waitFor(async () => {
+      await expect(own.db.store.list('wait/')).resolves.toHaveLength(inputs.length);
+    });
+    await Promise.all(inputs.map(async (order) => first?.send(paid, { order })));
+    await vi.waitFor(
+      async () => {
+        await expect(first?.runs()).resolves.toStrictEqual([]);
+      },
+      { timeout: 5000 },
+    );
+    await Promise.all(workers.map(async (worker) => worker.stop()));
+
+    expect(seen.toSorted()).toStrictEqual(inputs);
+  });
+});

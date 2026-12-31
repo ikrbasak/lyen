@@ -29,7 +29,7 @@ const data = await app.run('user', { id: '1' });
 - `start` asks for exactly what its tools need. A missing dependency is a compile error.
 - Invalid input throws a `ValidationError` with the schema's issues, and the tool does not run.
 - Models come from any AI SDK provider or gateway, through [`@lyen/ai-sdk`](packages/ai-sdk).
-- Paused runs, queued work, memory and cache live in memory, in one file with [`@lyen/sqlite`](packages/sqlite), or in a database that many machines share with [`@lyen/postgres`](packages/postgres).
+- Paused runs, queued work, memory and cache live in memory, in one file with [`@lyen/sqlite`](packages/sqlite), or in a database that many machines share with [`@lyen/postgres`](packages/postgres) or [`@lyen/redis`](packages/redis).
 - [`@lyen/rag`](packages/rag) lets agents search your documents.
 - [`@lyen/skills`](packages/skills) loads skills from `SKILL.md` files.
 - [`@lyen/otel`](packages/otel) sends traces to OpenTelemetry.

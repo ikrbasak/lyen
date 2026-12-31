@@ -62,6 +62,8 @@ import { readSkills } from "@lyen/skills";
 import { createSearch } from "@lyen/rag";
 import { postgres } from "@lyen/postgres";
 import type { Pool } from "@lyen/postgres";
+import { redis } from "@lyen/redis";
+import type { Client } from "@lyen/redis";
 import { sqlite } from "@lyen/sqlite";
 import { createKit } from "@lyen/core";
 import type { Logger } from "@lyen/core";
@@ -113,6 +115,12 @@ const pool: Pool = {
 };
 const db = await postgres(pool);
 if ((await db.store.get("a")) !== "kept") throw new Error("The store found nothing");
+const client: Client = {
+  sendCommand: async (args) => JSON.stringify(args),
+  duplicate: () => { throw new Error("Not used"); },
+};
+const sent = JSON.stringify(await redis(client).store.get("a"));
+if (sent !== '["HGET","{lyen}:store","a"]') throw new Error(sent);
 `;
 
 function run(cmd: string, args: string[], cwd: string): void {
@@ -121,7 +129,17 @@ function run(cmd: string, args: string[], cwd: string): void {
 }
 
 try {
-  for (const name of ['core', 'ai-sdk', 'sqlite', 'postgres', 'evals', 'rag', 'otel', 'skills']) {
+  for (const name of [
+    'core',
+    'ai-sdk',
+    'sqlite',
+    'postgres',
+    'redis',
+    'evals',
+    'rag',
+    'otel',
+    'skills',
+  ]) {
     run(
       'pnpm',
       ['--filter', `@lyen/${name}`, 'pack', '--out', path.join(dir, `${name}.tgz`)],
@@ -133,6 +151,7 @@ try {
     '@lyen/ai-sdk': 'file:./ai-sdk.tgz',
     '@lyen/sqlite': 'file:./sqlite.tgz',
     '@lyen/postgres': 'file:./postgres.tgz',
+    '@lyen/redis': 'file:./redis.tgz',
     '@lyen/evals': 'file:./evals.tgz',
     '@lyen/rag': 'file:./rag.tgz',
     '@lyen/otel': 'file:./otel.tgz',

@@ -1,5 +1,8 @@
 # @lyen/sandbox
 
+> [!WARNING]
+> Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
+
 Let agents run programs and work on files.
 
 ```sh

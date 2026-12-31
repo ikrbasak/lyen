@@ -1,5 +1,8 @@
 # Lyen
 
+> [!WARNING]
+> Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
+
 A lightweight, TypeScript-first framework for AI tools with typed dependency injection. The name is a respelling of the French _lien_, meaning "link".
 
 Tools declare the clients they need. The runtime passes them in, fully typed, with no factory wrappers.

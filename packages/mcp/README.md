@@ -1,5 +1,8 @@
 # @lyen/mcp
 
+> [!WARNING]
+> Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
+
 Use the tools of [MCP](https://modelcontextprotocol.io) servers in Lyen, and offer your own app as one.
 
 ```sh

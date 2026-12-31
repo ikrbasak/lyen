@@ -1,5 +1,8 @@
 # @lyen/ai-sdk
 
+> [!WARNING]
+> Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
+
 Use any [AI SDK](https://ai-sdk.dev) provider or gateway as the model of a Lyen agent: OpenAI, Anthropic, Google, OpenRouter and many more.
 
 ```sh

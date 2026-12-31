@@ -1,5 +1,8 @@
 # @lyen/files
 
+> [!WARNING]
+> Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
+
 Turn HTML and PDF files into text that an agent can search.
 
 ```sh

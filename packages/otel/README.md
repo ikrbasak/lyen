@@ -1,5 +1,8 @@
 # @lyen/otel
 
+> [!WARNING]
+> Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
+
 Send the traces of a Lyen app to [OpenTelemetry](https://opentelemetry.io), and from there to Grafana, Datadog, Langfuse or any other backend that takes them.
 
 ```sh

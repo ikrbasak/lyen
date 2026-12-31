@@ -1,5 +1,8 @@
 # @lyen/contract
 
+> [!WARNING]
+> Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
+
 What every store, cache, set of events, set of keywords and set of vectors must do, as test cases. An adapter runs them against its own backend:
 
 ```ts

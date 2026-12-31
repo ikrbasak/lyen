@@ -1,5 +1,8 @@
 # @lyen/skills
 
+> [!WARNING]
+> Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
+
 Load the skills of a Lyen agent from `SKILL.md` files, in the [Agent Skills](https://agentskills.io) format that Claude Code and others use.
 
 ```sh

@@ -1,4 +1,5 @@
 import { loop } from '#src/agent/loop';
+import { referee } from '#src/agent/goal';
 import type { Plan } from '#src/agent/job';
 import type { Agent, AgentOptions } from '#src/agent/options';
 import type { Model, ToolSpec } from '#src/agent/model';
@@ -73,20 +74,23 @@ export function build(
     ...(timeout !== undefined && { timeout }),
     input: prompt,
     needs: [...all],
-    show: ({ data }) => data,
+    // Another agent must not take a poor answer for a good one.
+    show: ({ data, goal }) =>
+      goal?.reached === false ? { answer: data, missing: goal.missing } : data,
     run: async ({ input, deps, scope = root() }) => {
       memo.specs ??= describe(book ? { ...tools, [loader]: book } : tools);
       const ctx = { input, deps, signal: scope.signal, run: details(scope) };
-      const [chosen, system, known] = await Promise.all([
+      const [chosen, system, known, goal] = await Promise.all([
         settle(model, needs, ctx),
         settle(instructions, needs, ctx),
         memory ? memory.load(input, input.messages, scope) : nothing,
+        referee(def.goal, needs, ctx),
       ]);
       const mine = book ? { ...tools, [loader]: load(skills, book, ctx) } : tools;
       return loop({
         id,
         models: islist(chosen) ? chosen : [chosen],
-        system: [system, ...known.facts],
+        system: [system, goal ? `Your goal: ${goal.text}` : '', ...known.facts],
         history: known.messages,
         messages: input.messages,
         keep: memory && (async (turn): Promise<void> => memory.save(input, turn, scope)),
@@ -95,6 +99,7 @@ export function build(
         search,
         specs: [...memo.specs, ...describe(known.tools)],
         output,
+        goal,
         settings,
         limit: { steps: limit?.steps ?? defaults.steps, tokens: limit?.tokens ?? Infinity },
         plan:

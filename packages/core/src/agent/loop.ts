@@ -1,11 +1,13 @@
 import { callsof, runcalls } from '#src/agent/calls';
 import { hide, permit } from '#src/agent/hidden';
+import { judged, lasting } from '#src/agent/goal';
 import type { Job, Plan, Reply, State } from '#src/agent/job';
+import { within } from '#src/agent/limit';
 import type { Message } from '#src/agent/message';
 import { textof } from '#src/agent/message';
 import type { ModelRequest } from '#src/agent/model';
 import { add, ask, nothing } from '#src/agent/step';
-import { LimitError, ValidationError } from '#src/run/error';
+import { ValidationError } from '#src/run/error';
 import { item } from '#src/run/item';
 import type { Scope } from '#src/run/scope';
 import { json, parse } from '#src/tool/schema';
@@ -48,17 +50,6 @@ async function read(job: Job, text: string): Promise<unknown> {
   return parse(job.output, decode(job.id, text), job.id);
 }
 
-function over({ id, limit }: Job, state: State): LimitError | undefined {
-  const { steps, usage, spent = { steps: 0, tokens: 0 } } = state;
-  if (steps - spent.steps >= limit.steps) {
-    return new LimitError(id, 'steps', limit.steps);
-  }
-  if (usage.input + usage.output - spent.tokens >= limit.tokens) {
-    return new LimitError(id, 'tokens', limit.tokens);
-  }
-  return undefined;
-}
-
 function append({ calls: _calls, ...state }: State, messages: readonly Message[]): State {
   return { ...state, messages: [...state.messages, ...messages.map((message) => item(message))] };
 }
@@ -67,12 +58,7 @@ function append({ calls: _calls, ...state }: State, messages: readonly Message[]
 async function think(job: Job, state: State): Promise<State> {
   const { scope } = job;
   scope.signal.throwIfAborted();
-  const error = over(job, state);
-  if (error) {
-    const { steps, usage } = state;
-    await scope.save?.({ ...state, spent: { steps, tokens: usage.input + usage.output } });
-    throw error;
-  }
+  await within(job, state);
   const plan = (await job.plan?.(state)) ?? {};
   const models = plan.model ? [plan.model] : job.models;
   // Guards must see a text before anyone else does, so it is not streamed.
@@ -157,9 +143,11 @@ export async function loop(first: Job): Promise<Reply<unknown>> {
     } else if (notes.length > 0) {
       state = append(state, await job.guards.input(notes));
     } else if (state.messages.at(-1)?.role === 'assistant') {
-      const res = await answer(job, state);
+      const tried = await answer(job, state);
+      const res = 'data' in tried ? await judged(job, state, tried) : tried;
       if ('data' in res) {
-        await job.keep?.({ time: state.time, messages: [...job.messages, ...res.messages] });
+        const messages = [...job.messages, ...lasting(res.messages)];
+        await job.keep?.({ time: state.time, messages });
         return res;
       }
       state = res;

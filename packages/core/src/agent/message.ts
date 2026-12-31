@@ -46,7 +46,12 @@ export type ResultBlock = {
 /** One message of a conversation, as plain data. */
 export type Message =
   | { readonly role: 'system'; readonly content: string }
-  | { readonly role: 'user'; readonly content: string | readonly (TextBlock | FileBlock)[] }
+  | {
+      readonly role: 'user';
+      readonly content: string | readonly (TextBlock | FileBlock)[];
+      /** Who wrote it, if it was not a person: the judge of a goal. */
+      readonly from?: 'goal';
+    }
   | {
       readonly role: 'assistant';
       readonly content: readonly (TextBlock | ReasoningBlock | CallBlock)[];

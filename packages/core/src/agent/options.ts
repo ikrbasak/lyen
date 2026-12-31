@@ -1,3 +1,4 @@
+import type { Goal } from '#src/agent/goal';
 import type { Plan, Progress, Reply } from '#src/agent/job';
 import type { Model, Settings } from '#src/agent/model';
 import type { prompt } from '#src/agent/prompt';
@@ -6,7 +7,7 @@ import type { Dynamic, Setup } from '#src/agent/setup';
 import type { Skills } from '#src/agent/skill';
 import type { Guards } from '#src/guard/guard';
 import type { Memory } from '#src/memory/memory';
-import type { Schema } from '#src/tool/schema';
+import type { Out, Schema } from '#src/tool/schema';
 import type { Options, Tool } from '#src/tool/tool';
 import type { Tools } from '#src/tool/tools';
 
@@ -56,6 +57,11 @@ export type AgentOptions<
   readonly needs?: readonly TKey[];
   /** The shape of the answer. The model gets another try if it does not fit. */
   readonly output?: TOutput;
+  /**
+   * Has each answer judged, and goes on while something is missing. The reply says in `goal` whether
+   * it was reached, also when the tries ran out.
+   */
+  readonly goal?: Goal<Pick<TDeps, TKey>, Out<TOutput>>;
   readonly settings?: Settings;
   /** When to give up. 20 steps by default. */
   readonly limit?: { readonly steps?: number; readonly tokens?: number };

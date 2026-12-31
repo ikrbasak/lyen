@@ -1,3 +1,4 @@
+import type { Reached, Referee, Tried } from '#src/agent/goal';
 import type { Message } from '#src/agent/message';
 import type { Choice, Model, Reason, Settings, ToolSpec, Usage } from '#src/agent/model';
 import type { Finder } from '#src/agent/search';
@@ -19,6 +20,8 @@ export type Reply<TData> = {
   /** How many times the model was asked. */
   readonly steps: number;
   readonly reason: Reason;
+  /** Whether the goal was reached, if the agent has one. If not, `data` is the last try. */
+  readonly goal?: Reached;
 };
 
 /** What a step may change before the model is asked. */
@@ -46,6 +49,7 @@ export type Job = {
   readonly search: Finder | undefined;
   readonly specs: readonly ToolSpec[];
   readonly output: Schema | undefined;
+  readonly goal: Referee | undefined;
   readonly settings: Settings;
   readonly limit: { readonly steps: number; readonly tokens: number };
   readonly plan: ((at: Progress) => Promise<Plan> | Plan) | undefined;
@@ -71,6 +75,8 @@ export type State = {
   readonly reason: Reason;
   /** Progress of the tool calls of the current step. */
   readonly calls?: unknown;
+  /** What the judge of the goal has said. */
+  readonly goal?: Tried;
   /** What was used before a limit was reached. Continuing the run gives it a new allowance. */
   readonly spent?: { readonly steps: number; readonly tokens: number };
 } & Progress;

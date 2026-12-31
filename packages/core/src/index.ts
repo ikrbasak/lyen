@@ -1,4 +1,5 @@
 export type { Agent, AgentOptions } from '#src/agent/options';
+export type { Attempt, Goal, Judgment, Reached } from '#src/agent/goal';
 export type { Dynamic, Setup } from '#src/agent/setup';
 export type { SearchOptions } from '#src/agent/search';
 export type { Skill, SkillOptions, Skills } from '#src/agent/skill';

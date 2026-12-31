@@ -79,6 +79,30 @@ A tool pauses with `ask`, or before it starts with `approve`. The run then rejec
 
 Progress is kept in memory unless you pass a `store`. A tool call that a crash cut off runs again, so wrap work that must not repeat in `step`.
 
+## Work until a goal is reached
+
+Give an agent a `goal`, and a judge decides whether each answer reaches it. If not, the agent reads what is missing and goes on.
+
+```ts
+const coder = agent({
+  ...rest,
+  needs: ['repo'],
+  goal: {
+    text: 'All tests pass',
+    judge: async ({ deps }) => {
+      const { ok, output } = await deps.repo.test();
+      return ok ? { reached: true } : { reached: false, missing: output };
+    },
+    tries: 5,
+  },
+});
+
+const { data, goal } = await app.run('coder', 'Fix the bug');
+if (goal?.reached === false) console.warn(goal.missing);
+```
+
+`judge` can also be a model, which sees the conversation and what the tools returned. Its tokens count towards `usage` and `limit`. When the tries run out, the run ends with the last answer, and `goal` says what is missing. An agent that calls this one sees that too. An answer is judged only once it fits the `output` schema and has passed the guards. If the judge gives no clear verdict, the run fails, and `app.continue` asks it again. Memory keeps only the last answer, not the refused ones. A stream shows all of them, each as a `message` of its own.
+
 ## Remember conversations
 
 Give an agent a `memory`, and pass `thread` and `user` with a prompt.

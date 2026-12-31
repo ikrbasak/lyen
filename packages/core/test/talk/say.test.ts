@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { mockModel } from '#src/index';
+import { cached, createCache, mockModel } from '#src/index';
 import type { Line, MockModel } from '#src/index';
 import { begin, boot, context, held, said, shared } from '#test/talk/talk';
 
@@ -30,6 +30,20 @@ describe('saying something in a conversation', () => {
     await expect(app.result('chat', String(second.run))).resolves.toMatchObject({ text: 'Fine' });
     expect(second.run).not.toBe(first.run);
     expect(said(model)).toStrictEqual(['Hi', 'How are you?']);
+  });
+
+  test('gives the model no id, so a kept answer is found again', async () => {
+    const model = mockModel(['Hello']);
+    const app = boot(cached(model, { cache: createCache(), ttl: 60_000 }));
+    begin(app);
+    for (const thread of ['a', 'b']) {
+      const { run = '' } = await app.say('chat', { ...line('Hi'), thread }, opts);
+
+      await expect(app.result('chat', run)).resolves.toMatchObject({ text: 'Hello' });
+    }
+
+    expect(model.requests).toHaveLength(1);
+    expect(model.requests[0]?.messages).toStrictEqual([{ role: 'user', content: 'Hi' }]);
   });
 
   test('reaches a run at work before its next step', async () => {

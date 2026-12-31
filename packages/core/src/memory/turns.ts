@@ -1,3 +1,5 @@
+import { pages } from '#src/service/pages';
+import type { Aged } from '#src/service/pages';
 import type { Message } from '#src/agent/message';
 import { textof } from '#src/agent/message';
 import { total } from '#src/agent/weight';
@@ -84,6 +86,8 @@ export type Talks = {
   /** Copies the turns up to one run, or all. Returns the copies, none if there is no such run. */
   readonly copy: (from: string, to: string, until: string | undefined) => Promise<readonly Kept[]>;
   readonly drop: (thread: string) => Promise<void>;
+  /** Removes the turns that began until a time. A run that ends meanwhile keeps its own. */
+  readonly fade: (thread: string, until: number, opts: Omit<Aged, 'age'>) => Promise<void>;
 };
 
 type Read = (thread: string) => Promise<Recent>;
@@ -164,6 +168,13 @@ export function talks(opts: MemoryOptions): Talks {
         await store.set(`summary/${enc(to)}`, moved);
       }
       return turns(copies);
+    },
+    fade: async (thread, until, more) => {
+      for await (const { key } of pages(store, prefixof(thread), more)) {
+        if (Number(markof(key).split('/')[0]) <= until) {
+          await store.delete(key);
+        }
+      }
     },
     drop: async (thread) => {
       await sums?.stop(thread);

@@ -121,6 +121,7 @@ const [best] = await team.find('How long does a refund take?');
 
 - **Scopes:** entries can only be reached through `within`, which must name every part of the scope. Only entries with exactly these values are in it. Whatever the search returns is read again from the store within the scope, so not even a wrong index can show anything else. With `scope: []`, everyone shares all entries.
 - **Versions:** each change makes a new version with its author and time. `versions` lists them, `get(id, { version })` reads one, and `restore(id, { version, to })` brings one back. `delete` only hides an entry, so it can be restored too. `forget` removes it with all its versions, for good.
+- **Age:** nothing is removed by itself. `lessons.prune({ age: 90 * 86_400_000 })` removes, in all scopes, the versions that were replaced so long ago, and the entries that were deleted so long ago. The newest version always stays.
 - **Two writers:** `change`, `restore` and `delete` take the `version` you read. If someone else was faster, they reject with a `ConflictError` and write nothing.
 - **Pages:** `list({ first: 20, after: last })` lists the last added first.
 - **Your own ids:** `add` takes an `id`. Adding the same title and text with it again changes nothing, so a script that fills the knowledge base can run twice.

@@ -23,6 +23,13 @@ const set = `
   ON CONFLICT (key) DO UPDATE SET value = excluded.value, until = excluded.until
 `;
 
+const clean = `
+  WITH old AS (
+    SELECT key FROM lyen_cache WHERE until <= now() ORDER BY until LIMIT $1 FOR UPDATE SKIP LOCKED
+  )
+  DELETE FROM lyen_cache USING old WHERE lyen_cache.key = old.key RETURNING lyen_cache.key
+`;
+
 export function cache(pool: Pool): Cache {
   const res: Cache = {
     get: async (key) => {
@@ -37,6 +44,10 @@ export function cache(pool: Pool): Cache {
     },
     delete: async (key) => {
       await pool.query('DELETE FROM lyen_cache WHERE key = $1', [key]);
+    },
+    clean: async (first) => {
+      const { rows } = await pool.query(clean, [first]);
+      return rows.length;
     },
   };
   return res;

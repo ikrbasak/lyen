@@ -384,6 +384,48 @@ await app.crons.pause('digest-7');
 
 There are also `resume`, `delete` and `list`. Times that a paused schedule missed do not come back.
 
+## Remove old data
+
+Nothing is removed by itself, except results and cache entries whose time is over. `prune` removes what you name, by hand or on a schedule:
+
+```ts
+const day = 86_400_000;
+
+const clean = tool({
+  id: 'clean',
+  name: 'Clean up',
+  description: 'Removes old data',
+  input: z.object({}),
+  needs: ['store', 'cache', 'memory'],
+  run: async ({ deps: { store, cache, memory }, signal }) => {
+    await memory.prune({ age: 365 * day, signal });
+    return prune({
+      store,
+      runs: { age: 30 * day },
+      results: { age: day },
+      events: { age: 7 * day },
+      cache,
+      signal,
+    });
+  },
+});
+
+app.work({ crons: [{ ...about, run: 'clean', input: {}, cron: '0 3 * * *' }] });
+```
+
+| What              | Which                                                                                                                               |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `runs`            | Those that failed or were stopped, and have not changed for `age` milliseconds. Paused and running ones only if `status` names them |
+| `results`         | Results of queued runs that ended so long ago, and all whose `keep` is over                                                         |
+| `events`          | Events that no worker could handle for so long                                                                                      |
+| `cache`           | Values whose time to live is over. Redis does this by itself                                                                        |
+| `memory.prune`    | Conversations that nobody has used for so long, with their notes and vectors. Notes about a user stay                               |
+| `knowledge.prune` | Old versions in a knowledge base of `@lyen/rag`                                                                                     |
+
+It reads and removes a few entries at a time, `batch`, so it does not lock a database for long. Several processes can do it at once, and it can be cut off and run again. It reads all saved runs to find the old ones.
+
+A run that a worker has is never removed. A run that was started with `app.run` and is `running` may be active in another process or have been cut off, and nothing tells them apart. So if you name `running`, choose an age that no run reaches.
+
 ## React to events
 
 ```ts

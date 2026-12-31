@@ -84,15 +84,15 @@ async function add(
   const time = Date.now();
   const own = { by: { ...place.by, ...by }, time, begun: time, scope };
   const entry: Entry = { id, version: 1, title, text, ...own };
-  if (!(await book.read(id, 1))) {
+  if ((await book.first(entry)) === 'none') {
     // Listed first. A place without its entry is skipped, but an entry without a place is lost.
     await store.set(book.place(entry), { id, scope });
     if (await book.add(entry)) {
       return publish(place, entry, signal);
     }
   }
-  const [old, now] = await Promise.all([book.read(id, 1), book.latest(id)]);
-  if (!now || now.deleted || old?.title !== title || old.text !== text) {
+  const [first, now] = await Promise.all([book.first(entry), book.latest(id)]);
+  if (!now || now.deleted || first !== 'same') {
     throw new ConflictError(id, now?.version ?? 1);
   }
   return publish(place, now, signal);

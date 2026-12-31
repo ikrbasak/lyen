@@ -1,7 +1,8 @@
-import type { Logger, Store } from '@lyen/core';
+import type { Aged, Logger, Store } from '@lyen/core';
 import type { Author } from '#src/entry';
 import { follow } from '#src/follow';
 import { settle } from '#src/merge';
+import { prune } from '#src/prune';
 import { islisted, records, rootof } from '#src/record';
 import type { Search } from '#src/search';
 import { shelve } from '#src/shelf';
@@ -49,6 +50,18 @@ export type KnowledgeBase<TName extends string> = {
    * it rejects, call it again.
    */
   readonly rebuild: (opts?: { readonly signal?: AbortSignal }) => Promise<number>;
+  /**
+   * Removes history of every scope for good: versions that were replaced more than `age`
+   * milliseconds ago, and entries that were deleted so long ago. The newest version of an entry
+   * always stays, however old it is. Returns how many versions it removed. If it rejects, call it
+   * again.
+   *
+   * @example
+   * ```ts
+   * await base.prune({ age: 90 * 86_400_000 });
+   * ```
+   */
+  readonly prune: (opts: Aged) => Promise<number>;
 };
 
 /**
@@ -100,6 +113,7 @@ export function createKnowledge<TName extends string>(
       }
       return shelve(common, { ...scope }, by);
     },
+    prune: async (old) => prune(common, old),
     rebuild: async ({ signal } = {}) => {
       let count = 0;
       let after = '';

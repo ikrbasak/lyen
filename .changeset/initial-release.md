@@ -33,6 +33,7 @@ First release: tools, agents and workflows that declare the clients they need, a
 - **Cached answers.** `cached` wraps any model, so that the same request gets the same answer without asking the provider again. `key` keeps the answers of customers apart.
 - **One clear start.** `start` takes `agents`, `workflows`, `tools`, `deps` and your own Pino logger as `log`, and every line carries the tool and the run. Names and ids are unique, and `name` and `description` tell people what a thing is.
 - **Watch results.** `app.watch` calls a function with each finished run, for example to score it or to count tokens.
+- **Old data goes when you say so.** `prune` removes runs that failed or were stopped, results, events and cache entries by age, and `memory.prune` conversations with their vectors, in small steps, from a schedule or by hand.
 - **Ready and healthy.** `app.ready` says whether the app can take work, and `app.health` checks the store, cache, events, the memory of every agent and your own connections.
 - **Easy to test.** Call `run` with fake clients, and script an agent's model with `mockModel`.
 - **Your choice of validator.** Works with Zod and ArkType, and depends on neither.

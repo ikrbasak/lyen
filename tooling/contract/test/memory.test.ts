@@ -1,6 +1,6 @@
 import { createCache, createEvents, createKeywords, createStore, createVectors } from '@lyen/core';
 import { describe, expect, test } from 'vitest';
-import { cache, events, keywords, store, vectors } from '#src/index';
+import { cache, events, keywords, pruning, store, vectors } from '#src/index';
 
 describe('the services in memory', () => {
   test.each(store)('store: $name', async ({ run, expected }) => {
@@ -17,6 +17,12 @@ describe('the services in memory', () => {
 
   test.each(keywords)('keywords: $name', async ({ run, expected }) => {
     await expect(run(createKeywords())).resolves.toStrictEqual(expected);
+  });
+
+  test.each(pruning)('prune: $name', async ({ run, expected }) => {
+    const own = { store: createStore(), cache: createCache(), vectors: createVectors() };
+
+    await expect(run(own)).resolves.toStrictEqual(expected);
   });
 
   test.each(vectors)('vectors: $name', async ({ run, expected }) => {

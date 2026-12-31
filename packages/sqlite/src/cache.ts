@@ -14,6 +14,11 @@ export function cache(db: DatabaseSync): Cache {
     set: db.prepare('INSERT OR REPLACE INTO lyen_cache VALUES (?, ?, ?)'),
     delete: db.prepare('DELETE FROM lyen_cache WHERE key = ?'),
     clean: db.prepare('DELETE FROM lyen_cache WHERE until <= ?'),
+    some: db.prepare(`
+      DELETE FROM lyen_cache WHERE key IN (
+        SELECT key FROM lyen_cache WHERE until <= ? ORDER BY until LIMIT ?
+      )
+    `),
   };
   const res: Cache = {
     get: async (key) => read(sql.get.get(key, Date.now())?.value),
@@ -25,6 +30,7 @@ export function cache(db: DatabaseSync): Cache {
     delete: async (key) => {
       sql.delete.run(key);
     },
+    clean: async (first) => Number(sql.some.run(Date.now(), first).changes),
   };
   return res;
 }

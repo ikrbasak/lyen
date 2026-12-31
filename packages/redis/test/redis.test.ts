@@ -1,6 +1,6 @@
 import { setTimeout } from 'node:timers/promises';
-import { cache, events, store } from '@lyen/contract';
-import { createKit } from '@lyen/core';
+import { cache, events, pruning, store } from '@lyen/contract';
+import { createKit, createVectors } from '@lyen/core';
 import { pino } from 'pino';
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
@@ -20,6 +20,12 @@ describe('the services in a Redis server', () => {
     await using own = await open();
 
     await expect(run(own.db.cache)).resolves.toStrictEqual(expected);
+  });
+
+  test.each(pruning)('prune: $name', async ({ run, expected }) => {
+    await using own = await open();
+
+    await expect(run({ ...own.db, vectors: createVectors() })).resolves.toStrictEqual(expected);
   });
 
   test.each(events)('events: $name', async ({ run, expected }) => {

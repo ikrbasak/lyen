@@ -1,3 +1,5 @@
+import { fade } from '#src/memory/fade';
+import type { Aged } from '#src/service/pages';
 import type { Model } from '#src/agent/model';
 import type { Memory } from '#src/memory/memory';
 import { notebook } from '#src/memory/notes';
@@ -66,6 +68,17 @@ async function attempt<TData>(
 /** A {@link Memory} that also manages its conversations. Returned by {@link createMemory}. */
 export type StoredMemory = {
   readonly threads: Threads;
+  /**
+   * Forgets the conversations of all users that were last used more than `age` milliseconds ago, with
+   * their notes and what `recall` keeps of them. Returns how many. A conversation in use is kept as a
+   * whole, however old its first turns are. Notes about a user have no age, and stay until `delete`.
+   *
+   * @example
+   * ```ts
+   * await memory.prune({ age: 365 * 86_400_000 });
+   * ```
+   */
+  readonly prune: (opts: Aged) => Promise<number>;
 } & Memory;
 
 const orders = [
@@ -100,8 +113,17 @@ export function createMemory(opts: MemoryOptions): StoredMemory {
   const list = createList(store);
   const { threads, guard, touch, name } = directory({ list, kept, notes, recall });
 
+  async function drop(id: string): Promise<void> {
+    await kept.drop(id);
+    await recall.drop(id);
+    await notes.drop({ thread: id });
+    // Last, so that a delete that failed can be repeated.
+    await list.drop(id);
+  }
+
   const memory: StoredMemory = {
     threads,
+    prune: async (more) => fade({ list, kept, drop }, more),
     load: async (owner, messages, scope) => {
       const { thread } = owner;
       await guard(owner);
@@ -153,15 +175,7 @@ export function createMemory(opts: MemoryOptions): StoredMemory {
     delete: async ({ thread, user }) => {
       const mine = user === undefined ? [] : await list.owned(user);
       const gone = thread === undefined ? mine : [...mine, thread];
-      await Promise.all(
-        gone.map(async (id) => {
-          await kept.drop(id);
-          await recall.drop(id);
-          await notes.drop({ thread: id });
-          // Last, so that a delete that failed can be repeated.
-          await list.drop(id);
-        }),
-      );
+      await Promise.all(gone.map(async (id) => drop(id)));
       await notes.drop({ user });
     },
     check: async () => {

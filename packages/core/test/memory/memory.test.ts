@@ -11,11 +11,20 @@ import type {
   Model,
   ModelPart,
   Prompt,
+  StoredMemory,
 } from '#src/index';
 import { crashed } from '#test/crash';
 import { log } from '#test/log';
 
 const { agent, tool, start } = createKit();
+async function gone(memory: StoredMemory): Promise<void> {
+  await memory.delete({ thread: 't' });
+}
+
+async function aged(memory: StoredMemory): Promise<void> {
+  await memory.prune({ age: 0 });
+}
+
 const about = { id: 'chat', name: 'Chat', description: 'Answers', instructions: 'Be kind.' };
 
 // Gives texts about cats and dogs opposite vectors.
@@ -181,17 +190,33 @@ describe('memory', () => {
     await expect(second.threads.turns('t')).resolves.toHaveLength(3);
   });
 
-  test('nothing comes back after a conversation is deleted while it is summed up', async () => {
-    const store = createStore();
-    const small = gated(mockModel(['Sum']), setTimeout(5));
-    const memory = createMemory({ store, compact: { model: small, tokens: 60, keep: 1 } });
-    const { run } = setup(mockModel(['One', 'Two']), {}, memory);
-    await run({ prompt: 'a', thread: 't' });
-    await run({ prompt: 'b', thread: 't' });
-    await memory.delete({ thread: 't' });
+  test.for([
+    ['deleted', gone],
+    ['removed by age', aged],
+  ] as const)(
+    'nothing comes back after a conversation is %s while it is summed up',
+    async ([, remove]) => {
+      const store = createStore();
+      const small = gated(mockModel(['Sum']), setTimeout(5));
+      const memory = createMemory({ store, compact: { model: small, tokens: 60, keep: 1 } });
+      const { run } = setup(mockModel(['One', 'Two']), {}, memory);
+      await run({ prompt: 'a', thread: 't' });
+      await run({ prompt: 'b', thread: 't' });
+      await remove(memory);
 
-    expect(small.asked).toHaveBeenCalledTimes(1);
-    await expect(store.list('')).resolves.toStrictEqual([]);
+      expect(small.asked).toHaveBeenCalledTimes(1);
+      await expect(store.list('')).resolves.toStrictEqual([]);
+    },
+  );
+
+  test('with an age of 0, a conversation that has just ended is old', async () => {
+    const memory = createMemory({ store: createStore() });
+    await setup(mockModel(['One']), {}, memory).run({ prompt: 'a', thread: 't' });
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() - 1);
+
+    await expect(memory.prune({ age: 0 })).resolves.toBe(1);
+
+    now.mockRestore();
   });
 
   test('a failing embedder does not stop an answer', async () => {

@@ -46,6 +46,11 @@ function issent(value: unknown): value is Sent {
   return typeof value === 'object' && value !== null && 'topic' in value && 'queued' in value;
 }
 
+// When an event was sent, from its key.
+export function sentat(key: string): number {
+  return Number(key.slice(cfg.prefix.length, cfg.prefix.length + cfg.digits));
+}
+
 // Saves an event for a worker.
 export async function send(hub: Hub, topic: Topic, data: unknown): Promise<string> {
   await parse(topic.data, data, topic.id);

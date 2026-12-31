@@ -1,3 +1,5 @@
+import { pages } from '#src/service/pages';
+import type { Aged } from '#src/service/pages';
 import { enc } from '#src/memory/turns';
 import type { ThreadInfo } from '#src/memory/threads';
 import type { Store } from '#src/service/store';
@@ -19,6 +21,8 @@ export type List = {
   ) => Promise<readonly ThreadInfo[]>;
   /** The ids of all threads of a user. */
   readonly owned: (user: string) => Promise<readonly string[]>;
+  /** Reads all threads of all users, some at a time. */
+  readonly all: (opts: Omit<Aged, 'age'>) => AsyncIterable<ThreadInfo>;
   readonly drop: (id: string) => Promise<void>;
 };
 
@@ -52,8 +56,17 @@ export function createList(store: Store): List {
     return [];
   }
 
+  async function* all(opts: Omit<Aged, 'age'>): AsyncGenerator<ThreadInfo> {
+    for await (const { value } of pages(store, 'about/', opts)) {
+      if (isinfo(value)) {
+        yield value;
+      }
+    }
+  }
+
   const res: List = {
     get,
+    all,
     put: async (info, old) => {
       const { id, user } = info;
       await store.set(`about/${enc(id)}`, info);

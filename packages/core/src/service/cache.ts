@@ -14,6 +14,11 @@ export type Cache = {
   set(key: string, value: unknown, ttl: number): Promise<void>;
   /** Removes a value. Does nothing if the key is not there. */
   delete(key: string): Promise<void>;
+  /**
+   * Removes at most `first` values whose time is over, and returns how many. A cache that does this
+   * by itself, like Redis, has no such method.
+   */
+  clean?(first: number): Promise<number>;
 };
 
 const cfg = { max: 1000 } as const;
@@ -63,6 +68,14 @@ export function createCache(opts: CacheOptions = {}): Cache {
     },
     delete: async (key) => {
       items.delete(key);
+    },
+    clean: async (first) => {
+      const now = Date.now();
+      const over = [...items].filter(([, { until }]) => until <= now).slice(0, first);
+      for (const [key] of over) {
+        items.delete(key);
+      }
+      return over.length;
     },
   };
   return cache;

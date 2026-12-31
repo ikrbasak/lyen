@@ -29,6 +29,15 @@ export function rootof(base: string): string {
   return `knowledge/${encodeURIComponent(base)}`;
 }
 
+/** What is known about the first version of an entry. */
+export type First = 'none' | 'same' | 'other';
+
+// Says whether two texts are the same, without keeping them.
+async function sign({ title, text }: Pick<Entry, 'title' | 'text'>): Promise<string> {
+  const bytes = new TextEncoder().encode(JSON.stringify([title, text]));
+  return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)).toHex();
+}
+
 /** The entries of one scope in a store. Every key begins with the scope, so no id leads out of it. */
 export type Records = {
   /** Names the scope. Different scopes never share one. */
@@ -40,6 +49,10 @@ export type Records = {
   readonly read: (id: string, version: number) => Promise<Saved | undefined>;
   readonly latest: (id: string) => Promise<Saved | undefined>;
   readonly all: (id: string) => Promise<readonly Saved[]>;
+  /** Whether an entry was ever added under this id, and with these texts. */
+  readonly first: (entry: Pick<Entry, 'id' | 'title' | 'text'>) => Promise<First>;
+  /** Removes an old version. Of the first one a mark stays, so that `add` still knows it. */
+  readonly fade: (entry: Saved) => Promise<void>;
   /** Writes a version, unless someone else already did. */
   readonly add: (entry: Saved) => Promise<boolean>;
   readonly drop: (id: string, version: number) => Promise<void>;
@@ -79,6 +92,28 @@ export function records(store: Store, base: string, scope: Entry['scope']): Reco
     all: async (id) => {
       const entries = await store.list(home(id));
       return entries.map(({ value }) => value).filter((value) => issaved(value));
+    },
+    first: async ({ id, title, text }) => {
+      const value = await store.get(keyof(id, 1));
+      if (issaved(value)) {
+        return value.title === title && value.text === text ? 'same' : 'other';
+      }
+      if (typeof value !== 'object' || value === null || !('sign' in value)) {
+        return 'none';
+      }
+      return value.sign === (await sign({ title, text })) ? 'same' : 'other';
+    },
+    fade: async (entry) => {
+      const { id, version } = entry;
+      if (version > 1) {
+        await res.drop(id, version);
+        return;
+      }
+      await store.set(keyof(id, 1), { sign: await sign(entry) });
+      if (!(await res.latest(id))) {
+        // Someone called `forget` in the meantime.
+        await res.drop(id, 1);
+      }
     },
     add: async (entry) => store.add(keyof(entry.id, entry.version), entry),
     drop: async (id, version) => store.delete(keyof(id, version)),

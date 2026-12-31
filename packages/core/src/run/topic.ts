@@ -48,16 +48,23 @@ export type Ticket = {
   readonly run: string;
   readonly topic: string;
   readonly match: Readonly<Record<string, unknown>>;
+  /** When the wait began. */
+  readonly time?: number;
 };
 
 const enc = encodeURIComponent;
 
-export function ticketkey({ topic, run, token }: Omit<Ticket, 'match'>): string {
+export function ticketkey({ topic, run, token }: Omit<Ticket, 'match' | 'time'>): string {
   return `wait/${enc(topic)}/${enc(run)}/${token}`;
 }
 
+// Where the events are that a run has not read yet.
+export function mailof(run: string): string {
+  return `got/${enc(run)}/`;
+}
+
 function mailkey({ run, token }: Pick<Ticket, 'run' | 'token'>): string {
-  return `got/${enc(run)}/${token}`;
+  return mailof(run) + token;
 }
 
 export function isticket(value: unknown): value is Ticket {
@@ -87,11 +94,11 @@ export async function collect(
   if (typeof mail === 'object' && mail !== null) {
     return mail;
   }
-  await store.set(ticketkey(ticket), ticket);
+  await store.set(ticketkey(ticket), { time: Date.now(), ...ticket } satisfies Ticket);
   return undefined;
 }
 
-export async function forget(store: Store, ticket: Omit<Ticket, 'match'>): Promise<void> {
+export async function forget(store: Store, ticket: Omit<Ticket, 'match' | 'time'>): Promise<void> {
   await Promise.all([store.delete(ticketkey(ticket)), store.delete(mailkey(ticket))]);
 }
 

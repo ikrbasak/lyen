@@ -87,6 +87,8 @@ export type Records = {
   read(id: string): Promise<Saved | undefined>;
   /** Reads a run without its progress. */
   peek(id: string): Promise<Row | undefined>;
+  /** Reads the value of an entry of the store, if it is a run. */
+  row(value: unknown): Row | undefined;
   write(run: Row & Partial<Saved>): Promise<void>;
   /** Writes a new run, unless there is one with its id. */
   add(run: Row): Promise<boolean>;
@@ -114,10 +116,8 @@ export function records(store: Store): Records {
       }
       return old;
     },
-    peek: async (id) => {
-      const value = await store.get(prefix + id);
-      return isrow(value) ? value : undefined;
-    },
+    row: (value) => (isrow(value) ? value : undefined),
+    peek: async (id) => res.row(await store.get(prefix + id)),
     write: async ({ state: _state, next: _next, ...run }) => store.set(prefix + run.id, run),
     note: async (id, message) => {
       const old = await res.read(id);

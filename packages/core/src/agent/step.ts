@@ -19,9 +19,11 @@ export function add(left: Usage, right: Usage): Usage {
   };
 }
 
+type Piece = Exclude<ModelPart, { type: 'finish' }>;
+
 // Joins the pieces of one text into one block. `same` tells whether the piece
 // belongs to the block before it.
-function join(blocks: Block[], part: Exclude<ModelPart, { type: 'finish' }>, same: boolean): void {
+function join(blocks: Block[], part: Piece, same: boolean): void {
   if (part.type === 'call') {
     blocks.push(part);
     return;
@@ -37,23 +39,43 @@ function join(blocks: Block[], part: Exclude<ModelPart, { type: 'finish' }>, sam
   blocks.splice(old ? -1 : blocks.length, 1, block);
 }
 
-async function call(model: Model, req: ModelRequest, scope: Scope): Promise<Step> {
+/**
+ * Puts the parts of an answer together.
+ *
+ * @returns The blocks so far, and a function that adds a part to them.
+ */
+export function collect(): {
+  readonly blocks: readonly Block[];
+  readonly add: (part: Piece) => void;
+} {
   const blocks: Block[] = [];
+  const at: { block?: string | undefined } = {};
+  return {
+    blocks,
+    add: (part): void => {
+      if (part.type === 'call') {
+        join(blocks, part, false);
+        return;
+      }
+      join(blocks, part, part.block === at.block);
+      at.block = part.block;
+    },
+  };
+}
+
+async function call(model: Model, req: ModelRequest, scope: Scope): Promise<Step> {
+  const { blocks, add: put } = collect();
   const message = crypto.randomUUID();
   let reason: Reason = 'other';
   let usage = nothing;
-  const at: { block?: string | undefined } = {};
   for await (const part of model.stream(req)) {
     // For models that ignore the signal.
     req.signal.throwIfAborted();
     if (part.type === 'finish') {
       ({ reason, usage } = part);
-    } else if (part.type === 'call') {
-      join(blocks, part, false);
     } else {
-      join(blocks, part, part.block === at.block);
-      at.block = part.block;
-      if (part.text !== '') {
+      put(part);
+      if (part.type !== 'call' && part.text !== '') {
         scope.emit?.({ type: part.type, text: part.text, message, path: scope.path });
       }
     }

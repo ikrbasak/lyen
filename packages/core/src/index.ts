@@ -10,6 +10,8 @@ export type {
   ResultBlock,
   TextBlock,
 } from '#src/agent/message';
+export { cached } from '#src/agent/cached';
+export type { CachedOptions } from '#src/agent/cached';
 export { mockModel } from '#src/agent/model';
 export type {
   Choice,

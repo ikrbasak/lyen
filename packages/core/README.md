@@ -188,6 +188,14 @@ Each has a version in memory, and any backend that fits the type can take its pl
 | `events` | `stop` and `nudge` for runs that are in other processes | `createEvents()` |
 | `log`    | Your Pino logger, required                              |                  |
 
+### Reuse the answers of a model
+
+```ts
+const model = cached(gpt, { cache, ttl: 60_000, log });
+```
+
+`cached` turns any model into one that gives the same answer to the same request: the same messages, tools, choice, format and settings. Only complete answers are kept. A kept answer has a usage of zero, so it does not count for `limit.tokens`. A cache that fails is logged and skipped. Pass `key` to separate answers, for example per customer: `model: ({ deps }) => cached(gpt, { cache, ttl, key: deps.customer.id })`.
+
 ## Is it ready, is it healthy
 
 ```ts

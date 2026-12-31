@@ -4,7 +4,7 @@
 
 First release: tools, agents and workflows that declare the clients they need, and get them fully typed.
 
-- **Typed dependencies.** `createKit<Deps>()` gives you `tool`, `agent`, `skill`, `guard`, `workflow`, `graph` `topic` and `start`. A tool lists what it `needs` and receives only that. `start` asks for exactly what everything you registered needs, however deeply it is nested, so a missing client is a compile error.
+- **Typed dependencies.** `createKit<Deps>()` gives you `tool`, `agent`, `skill`, `guard`, `workflow`, `graph`, `topic` and `start`. A tool lists what it `needs` and receives only that. `start` asks for exactly what everything you registered needs, however deeply it is nested, so a missing client is a compile error.
 - **Agents.** Structured output, streaming, model fallback, and limits on steps and tokens. An agent is a tool, so a subagent is an agent in another agent's `tools`.
 - **Skills.** Instructions with their own tools, which an agent loads only when it needs them. Until then the model sees one line per skill, so prompts stay small.
 - **Guards.** Rules that block or change what people send, what an agent writes and what its tools return. Built in: personal data, prompt injection, moderation, length, hidden characters, and any rule a model can judge.

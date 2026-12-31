@@ -1,0 +1,5 @@
+---
+'@lyen/otel': minor
+---
+
+First release: send a span for every tool, agent, workflow and model call to OpenTelemetry, with its names for generative AI. Runs belong to the span of the request that started them, and spans of other libraries belong to the tool that used them.

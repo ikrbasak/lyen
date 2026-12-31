@@ -1,5 +1,6 @@
 import type { Block } from '#src/agent/message';
 import type { Model, ModelPart, ModelRequest, Reason, Usage } from '#src/agent/model';
+import { within } from '#src/service/trace';
 import type { Scope } from '#src/run/scope';
 
 export type Step = {
@@ -68,7 +69,7 @@ async function traced(model: Model, req: ModelRequest, scope: Scope): Promise<St
     data: { messages: req.messages.length, tools: req.tools.length },
   });
   try {
-    const step = await call(model, req, scope);
+    const step = await within(span, async () => call(model, req, scope));
     span?.end({ ...step.usage, reason: step.reason });
     return step;
   } catch (error) {

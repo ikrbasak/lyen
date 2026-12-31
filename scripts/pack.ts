@@ -10,6 +10,7 @@ const dir = mkdtempSync(path.join(tmpdir(), 'lyen-pack-'));
 const versions = {
   typescript: '7.1.2',
   zod: '4.6.7',
+  '@opentelemetry/api': '1.10.0',
   '@ai-sdk/openai': '4.0.145',
   '@ai-sdk/anthropic': '4.0.129',
 };
@@ -56,6 +57,7 @@ import { anthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
 import { router } from "@lyen/ai-sdk";
 import { calls, evaluate, includes } from "@lyen/evals";
+import { otel } from "@lyen/otel";
 import { createSearch } from "@lyen/rag";
 import { sqlite } from "@lyen/sqlite";
 import { createKit } from "@lyen/core";
@@ -86,7 +88,7 @@ const chat = agent({
   model: model("openai/gpt-5"),
   instructions: "Be brief.",
 });
-const app = start({ agents: { chat }, store: sqlite(":memory:").store, log });
+const app = start({ agents: { chat }, store: sqlite(":memory:").store, trace: otel(), log });
 const res = await app.run("chat", "Hi");
 if (res.text !== "Hello" || res.usage.input !== 3) throw new Error(JSON.stringify(res));
 const report = await evaluate({
@@ -109,7 +111,7 @@ function run(cmd: string, args: string[], cwd: string): void {
 }
 
 try {
-  for (const name of ['core', 'ai-sdk', 'sqlite', 'evals', 'rag']) {
+  for (const name of ['core', 'ai-sdk', 'sqlite', 'evals', 'rag', 'otel']) {
     run(
       'pnpm',
       ['--filter', `@lyen/${name}`, 'pack', '--out', path.join(dir, `${name}.tgz`)],
@@ -122,6 +124,7 @@ try {
     '@lyen/sqlite': 'file:./sqlite.tgz',
     '@lyen/evals': 'file:./evals.tgz',
     '@lyen/rag': 'file:./rag.tgz',
+    '@lyen/otel': 'file:./otel.tgz',
     ...versions,
   };
   writeFileSync(

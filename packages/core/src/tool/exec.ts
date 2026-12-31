@@ -11,6 +11,7 @@ import type { Schema } from '#src/tool/schema';
 import { nest } from '#src/run/nest';
 import { details, wait } from '#src/run/scope';
 import type { Scope } from '#src/run/scope';
+import { within } from '#src/service/trace';
 import type { Tool } from '#src/tool/tool';
 
 /** Dependencies by key, once their types no longer matter. */
@@ -198,7 +199,8 @@ export async function exec(job: Job): Promise<unknown> {
   outer.emit?.({ type: 'start', input, path });
   log.debug({ tool: tool.id, run }, 'Tool started');
   try {
-    const res = await steps({ ...job, scope: { ...outer, path, span: span ?? outer.span } });
+    const scope = { ...outer, path, span: span ?? outer.span };
+    const res = await within(span, async () => steps({ ...job, scope }));
     span?.end();
     outer.emit?.({ type: 'end', data: res, path });
     log.debug({ tool: tool.id, run }, 'Tool finished');

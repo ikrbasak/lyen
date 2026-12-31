@@ -10,6 +10,9 @@ catalogMode: strict
 catalog:
   '@ai-sdk/provider': ^4.0.43
   '@changesets/cli': ^3.2.0
+  '@opentelemetry/api': ^1.9.0
+  '@opentelemetry/context-async-hooks': ^3.2.0
+  '@opentelemetry/sdk-trace': ^3.2.0
   '@standard-schema/spec': ^1.1.0
   '@types/json-schema': ^7.0.15
   '@types/node': ^26.6.12

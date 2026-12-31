@@ -4,7 +4,16 @@ export type Span = {
   end(data?: Readonly<Record<string, unknown>>): void;
   /** Ends the span with the error that stopped it. */
   fail(error: unknown): void;
+  /** Does the work inside the span, so that spans of other libraries, such as a database client, belong to it. */
+  within?<TData>(work: () => Promise<TData>): Promise<TData>;
 };
+
+export async function within<TData>(
+  span: Span | undefined,
+  work: () => Promise<TData>,
+): Promise<TData> {
+  return span?.within ? span.within(work) : work();
+}
 
 /**
  * Receives a span for every tool, agent, workflow and model call.

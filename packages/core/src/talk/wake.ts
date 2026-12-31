@@ -1,25 +1,17 @@
 import { callsof } from '#src/agent/calls';
-import { isstate } from '#src/agent/crew';
 import { idsof } from '#src/agent/heard';
-import type { State } from '#src/agent/job';
 import { BusyError } from '#src/run/error';
 import type { Row } from '#src/run/record';
 import { wait } from '#src/run/scope';
 import { automatic } from '#src/run/topic';
 import { look } from '#src/talk/box';
-import { isgate } from '#src/tool/exec';
+import { agentof } from '#src/talk/whole';
 import { ring } from '#src/worker/hub';
 import type { Hub } from '#src/worker/hub';
 
 const cfg = { tries: 20, delay: 50 } as const;
 
 type Place = Pick<Hub, 'store' | 'saved'>;
-
-// Where the agent of a run stands, unless a person must approve the run first.
-function agentof(state: unknown): State | undefined {
-  const inner = isgate(state) ? state.state : state;
-  return isstate(inner) ? inner : undefined;
-}
 
 // Whether a paused run has a message to read. One may have to wait for an answer or a sleep.
 export async function wanted({ store, saved }: Place, { id, job }: Row): Promise<boolean> {

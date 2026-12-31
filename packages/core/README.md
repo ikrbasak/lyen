@@ -285,6 +285,8 @@ async function stop(user: string, id: string) {
 }
 ```
 
+`app.say` and `app.listen` do check. They reject with a `NotFoundError` if the conversation belongs to another `user`, or if it has one and you pass none. But they believe the `user` and the `context` that you pass, so take both from your session. A conversation without a `user` is open to everyone who knows its `thread`. The `run` that they give you comes from a checked conversation, but `app.answer` and `app.stop` do not check that an id they get is one of those. The `error` of a run that ended is meant for you, so do not show it to people.
+
 ## Go on while a slow tool runs
 
 ```ts
@@ -352,6 +354,42 @@ await app.run('chat', { prompt: 'Where should I go in May?', thread: 't1', user:
 | `memory.delete({ thread })`          | Forgets a conversation. With `user`, all of theirs and their notes      |
 
 A run that names the thread of another user rejects with a `NotFoundError`. `memory.threads` does not know who asks, so check the `user` of a thread before you show or change it.
+
+## Talk to a conversation
+
+`app.run` answers one prompt. In a chat, people write again while the agent still works, close the page, or write from two devices. `app.say` sends a message to the conversation, whatever its runs do, and `app.listen` follows it over all of its runs:
+
+```ts
+app.work(); // in at least one process
+
+const talk = { thread: 't1', user: 'ada' };
+await app.say('chat', { ...talk, prompt: 'Where should I go in May?' }, { id: 'msg-1' });
+
+for await (const heard of app.listen('chat', talk, { signal })) {
+  if (heard.type === 'message') show(heard.message); // by a person, the agent or a tool
+  if (heard.type === 'text') write(heard.text); // a piece of a new answer
+  if (heard.type === 'paused') ask(heard.run, heard.question);
+  if (heard.type === 'ended') done(heard.run, heard.error);
+}
+```
+
+The agent needs a `memory`, and at least one worker must run. There is never more than one run of `say` at a time in a conversation, also with several processes and after a crash. Messages are read in the order they were sent, and none is lost or handled twice. Pass the `id` that the message has at its source, and sending it again changes nothing.
+
+`busy` says what a message does while a run is active:
+
+| `busy`            | What happens                                                                                                            |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `'join'`, default | The run reads it at its next step. If it ends before, the next run does                                                 |
+| `'wait'`          | It gets a run of its own, after the active one                                                                          |
+| `'stop'`          | It interrupts the model and the tools, and the same run goes on with the message. An interrupted call is not done again |
+
+- Messages that wait are read together. With `delay`, a new run waits so many milliseconds for more of them.
+- A run only reads messages of the same agent, `user` and `context`. Others get a run of their own.
+- A message is never the answer to a question. If the run waits for a person, `say` returns the `question`, and `app.answer(run, value)` answers it. With `busy: 'stop'` the question is dropped, unless it is whether the agent may start at all.
+- `listen` begins with the last 20 turns, or as many as `last` says, and with what the active run has done. After a crash or a lost connection, part of an answer can come again as a whole message.
+- Without `events`, an interruption can take a second, and listeners in other processes get whole messages only.
+
+`app.run` and `app.queue` do not know about this. Do not use them on a conversation that also gets messages with `say`, or two runs can answer at once.
 
 ## Keep long runs and conversations small
 
@@ -462,7 +500,7 @@ app.work({ crons: [{ ...about, run: 'clean', input: {}, cron: '0 3 * * *' }] });
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `runs`            | Those that failed or were stopped, and have not changed for `age` milliseconds. Paused and running ones only if `status` names them |
 | `results`         | Results of queued runs that ended so long ago, and all whose `keep` is over                                                         |
-| `events`          | Events that no worker could handle for so long                                                                                      |
+| `events`          | Events that no worker could handle for so long, and the ids of messages that `app.say` handled so long ago                          |
 | `cache`           | Values whose time to live is over. Redis does this by itself                                                                        |
 | `memory.prune`    | Conversations that nobody has used for so long, with their notes and vectors. Notes about a user stay                               |
 | `knowledge.prune` | Old versions in a knowledge base of `@lyen/rag`                                                                                     |

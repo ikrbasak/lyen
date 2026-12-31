@@ -10,7 +10,7 @@ const cfg = {
   cut: 'Interrupted by a new message of the user. It may have done a part of its work.',
 } as const;
 
-function ismessages(value: unknown): value is { readonly messages: readonly Message[] } {
+export function ismessages(value: unknown): value is { readonly messages: readonly Message[] } {
   return typeof value === 'object' && value !== null && 'messages' in value;
 }
 

@@ -4,9 +4,10 @@ import type { Scope } from '#src/run/scope';
 import type { Stream } from '#src/run/stream';
 import type { Topic } from '#src/run/topic';
 import type { Tracker } from '#src/run/track';
+import { listen } from '#src/talk/listen';
 import { say } from '#src/talk/say';
 import type { LooseSay } from '#src/talk/say';
-import type { Line, Said } from '#src/talk/types';
+import type { Heard, Line, ListenOptions, Said, Talking } from '#src/talk/types';
 import { again } from '#src/worker/again';
 import type { LooseOptions } from '#src/worker/again';
 import { control, reply } from '#src/worker/control';
@@ -40,6 +41,7 @@ export type Background = {
   readonly follow: (name: string, id: string, opts?: ResultOptions) => Stream<unknown>;
   readonly answer: (id: string, value: unknown) => Promise<void>;
   readonly say: (name: string, line: Line, opts?: LooseSay) => Promise<Said>;
+  readonly listen: (name: string, talking: Talking, opts?: ListenOptions) => AsyncIterable<Heard>;
   readonly send: (topic: Topic, data: unknown) => Promise<string>;
   readonly on: (topic: Topic, trigger: LooseTrigger) => void;
   readonly crons: LooseCrons;
@@ -63,6 +65,7 @@ export function background(
     follow: (name, id, { signal } = {}) => follow(hub, active, { name, id }, signal),
     answer: async (id, value) => reply(hub, id, value),
     say: async (name, line, opts = {}) => say(hub, name, line, opts),
+    listen: (name, talking, opts = {}) => listen(hub, active.tape, name, { ...opts, ...talking }),
     send: async (topic, data) => send(hub, topic, data),
     on: (topic, trigger) => {
       const { id, run } = trigger;

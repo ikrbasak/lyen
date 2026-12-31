@@ -33,15 +33,15 @@ export type Stream<TData> = {
   drafts(): AsyncIterable<Drafted<TData>>;
 } & AsyncIterable<Event>;
 
-export type Feed = {
-  readonly events: AsyncIterable<Event>;
-  readonly push: (event: Event) => void;
+export type Feed<TEvent = Event> = {
+  readonly events: AsyncIterable<TEvent>;
+  readonly push: (event: TEvent) => void;
   readonly close: () => void;
 };
 
-export function feed(): Feed {
-  const state = { items: [] as Event[], open: true, wake: Promise.withResolvers<boolean>() };
-  async function* read(): AsyncGenerator<Event> {
+export function feed<TEvent = Event>(): Feed<TEvent> {
+  const state = { items: [] as TEvent[], open: true, wake: Promise.withResolvers<boolean>() };
+  async function* read(): AsyncGenerator<TEvent> {
     while (state.open || state.items.length > 0) {
       if (state.items.length === 0) {
         await state.wake.promise;
@@ -53,7 +53,7 @@ export function feed(): Feed {
       yield* batch;
     }
   }
-  const res: Feed = {
+  const res: Feed<TEvent> = {
     events: { [Symbol.asyncIterator]: read },
     push: (event) => {
       state.items.push(event);

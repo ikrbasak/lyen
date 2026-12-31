@@ -51,6 +51,11 @@ function boxof(thread: string): string {
   return `${talkof(thread)}in/`;
 }
 
+// Whether a key holds what is known about an id that a caller chose.
+export function isseenkey(key: string): boolean {
+  return /^talk\/[^/]*\/seen\//u.test(key);
+}
+
 function seenkey(thread: string, id: string): string {
   return `${talkof(thread)}seen/${encodeURIComponent(id)}`;
 }

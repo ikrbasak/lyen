@@ -12,7 +12,15 @@ import type {
 import type { Finished } from '#src/run/finish';
 import type { Control } from '#src/run/track';
 import type { Topic } from '#src/run/topic';
-import type { Line, Said, SayOptions, Talkers } from '#src/talk/types';
+import type {
+  Heard,
+  Line,
+  ListenOptions,
+  Said,
+  SayOptions,
+  Talkers,
+  Talking,
+} from '#src/talk/types';
 import type { In, Out, Schema } from '#src/tool/schema';
 import type { Data, Own, Tools } from '#src/tool/tools';
 import type { Crons } from '#src/worker/plan';
@@ -196,6 +204,26 @@ export type App<TTools extends Tools<never>, TContext = Record<never, never>> = 
     line: Line,
     ...more: More<Own<TContext, TTools[TName]>, SayOptions>
   ) => Promise<Said>;
+  /**
+   * Follows a conversation over all of its runs, in any process. First come the last turns, then
+   * what the active run has done so far, and then all that happens, until `signal` aborts or the
+   * loop is left. So a page that was reloaded just listens again. After a crash or a lost
+   * connection, a part of an answer can come again, as a whole message.
+   *
+   * Pieces of text from other processes need `events`; without them, whole messages come about a
+   * second later. Reading rejects with a {@link NotFoundError} if the conversation belongs to
+   * another `user`. Errors are meant for you: do not send them on to people as they are.
+   *
+   * @example
+   * ```ts
+   * for await (const heard of app.listen("chat", { thread: "t1", user: "ada" })) {
+   *   if (heard.type === "message") show(heard.message);
+   *   if (heard.type === "text") write(heard.text);
+   *   if (heard.type === "paused") ask(heard.run, heard.question);
+   * }
+   * ```
+   */
+  listen: (name: Talkers<TTools>, talking: Talking, opts?: ListenOptions) => AsyncIterable<Heard>;
   /**
    * Sends an event, which a worker hands to triggers and to runs that wait for
    * it. Resolves to the id of the event once it is saved. Rejects with a

@@ -10,8 +10,12 @@ export type Outcome =
 
 type Hear = (event: Event) => void;
 
+/** Where a run was when it last started. */
+export type Begun = { readonly input: unknown; readonly state: unknown };
+
 /** What has happened in an active run, for those who join late. */
 export type Tape = {
+  readonly begun: Begun;
   readonly push: Hear;
   /** Calls `hear` with what has happened, unless `live`, and then with all that follows. Returns a function that ends it. */
   readonly play: (hear: Hear, live?: boolean) => () => void;
@@ -25,7 +29,7 @@ function istext(event: Event): event is Text {
   return event.type === 'text' || event.type === 'reasoning';
 }
 
-export function createTape(): Tape {
+export function createTape(begun: Begun): Tape {
   const items: Event[] = [];
   const all = new Set<Hear>();
   const { promise: ended, resolve } = Promise.withResolvers<Outcome>();
@@ -46,6 +50,7 @@ export function createTape(): Tape {
   }
 
   const res: Tape = {
+    begun,
     push: (event) => {
       note(event);
       for (const hear of all) {

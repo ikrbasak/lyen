@@ -156,7 +156,8 @@ export function tracker(shared: Shared, work: Work): Tracker {
       free(id);
       const inbox = [...(call.old?.inbox ?? [])];
       const { name } = call;
-      const self: Live = { name, stop: new AbortController(), inbox, tape: createTape() };
+      const tape = createTape({ input: call.input, state: scope.state });
+      const self: Live = { name, stop: new AbortController(), inbox, tape };
       live.set(id, self);
       void open(shared, id, self);
       try {

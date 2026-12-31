@@ -59,7 +59,16 @@ export type { Limit, Limits, Queued } from '#src/worker/limit';
 export type { CronInfo, Crons } from '#src/worker/plan';
 export type { Worker } from '#src/worker/worker';
 export type { Agents, Services, StartOptions, Workflows } from '#src/start';
-export type { Busy, Line, Said, SayOptions, Talkers, Talking } from '#src/talk/types';
+export type {
+  Busy,
+  Heard,
+  Line,
+  ListenOptions,
+  Said,
+  SayOptions,
+  Talkers,
+  Talking,
+} from '#src/talk/types';
 export type { Tools } from '#src/tool/tools';
 export {
   BusyError,

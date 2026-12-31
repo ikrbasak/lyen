@@ -6,6 +6,7 @@ import type { Cache } from '#src/service/cache';
 import { before, pages } from '#src/service/pages';
 import type { Aged } from '#src/service/pages';
 import type { Store } from '#src/service/store';
+import { isseen, isseenkey } from '#src/talk/box';
 import { sentat } from '#src/worker/dispatch';
 import { duekey, wakekey } from '#src/worker/jobs';
 import { take } from '#src/worker/lease';
@@ -27,7 +28,11 @@ export type PruneOptions = {
   readonly runs?: { readonly age: number; readonly status?: readonly Status[] };
   /** Results of queued runs that ended so long ago, even if `keep` was longer, and all whose `keep` is over. */
   readonly results?: { readonly age: number };
-  /** Events that no worker could handle for so long, and what is left of waits whose run is gone. */
+  /**
+   * Events that no worker could handle for so long, and what is left of waits whose run is gone.
+   * Also the ids given to `app.say` for messages that were read so long ago, so choose an age after
+   * which nobody sends the same message again.
+   */
   readonly events?: { readonly age: number };
   /** Removes what is no longer valid. Each entry has its own time to live, so there is no age. */
   readonly cache?: Cache;
@@ -120,6 +125,16 @@ async function events(place: Place, age: number): Promise<number> {
   return count;
 }
 
+async function handled(place: Place, age: number): Promise<void> {
+  const { store } = place;
+  const time = before(age);
+  for await (const { key, value } of pages(store, 'talk/', place)) {
+    if (isseenkey(key) && isseen(value) && value.done && value.time <= time) {
+      await store.delete(key);
+    }
+  }
+}
+
 async function stale(cache: Cache, { batch = cfg.batch, signal }: Place): Promise<number> {
   const first = Math.max(1, batch);
   let count = 0;
@@ -164,6 +179,7 @@ export async function prune(opts: PruneOptions): Promise<Pruned> {
   for (const part of [failed, ended, sent]) {
     before(part?.age ?? 0);
   }
+  await (sent && handled(opts, sent.age));
   const res: Pruned = {
     runs: failed ? await runs(opts, failed) : 0,
     results: ended ? await results(opts, before(ended.age)) : 0,

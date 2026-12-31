@@ -1,16 +1,14 @@
 import type { Message } from '#src/agent/message';
-import {
-  BusyError,
-  DeclinedError,
-  NotFoundError,
-  StoppedError,
-  SuspendedError,
-} from '#src/run/error';
+import { BusyError, DeclinedError, NotFoundError, SuspendedError } from '#src/run/error';
 import type { Ends } from '#src/run/end';
 import { records, series } from '#src/run/record';
 import type { Records, RunInfo, Saved, Status } from '#src/run/record';
-import { listen, reach } from '#src/run/remote';
+import { halt, open } from '#src/run/live';
+import type { Live } from '#src/run/live';
+import { reach } from '#src/run/remote';
 import type { Scope } from '#src/run/scope';
+import { createTape } from '#src/run/tape';
+import type { Tape } from '#src/run/tape';
 import type { Events } from '#src/service/events';
 import type { Logger } from '#src/service/log';
 import type { Store } from '#src/service/store';
@@ -83,19 +81,14 @@ export type Call = {
 
 type Work = (call: Call, scope: Scope) => Promise<unknown>;
 
-// A run that is active in this process.
-type Live = {
-  readonly stop: AbortController;
-  readonly inbox: Message[];
-  readonly ended: Promise<boolean>;
-};
-
 /** The runs of one app, active and saved. */
 export type Tracker = {
   readonly saved: Records;
   readonly go: Work;
   /** Reads a run to go on with. */
   readonly load: (name: string, id: string) => Promise<Saved>;
+  /** What a run of this process does, if it is active. */
+  readonly tape: (name: string, id: string) => Tape | undefined;
 } & Control;
 
 // The record of one run while it is active.
@@ -159,11 +152,6 @@ function entry(
   return res;
 }
 
-async function halt(id: string, { stop, ended }: Live): Promise<void> {
-  stop.abort(new StoppedError(id));
-  await ended;
-}
-
 type Shared = {
   readonly store: Store;
   readonly events: Events | undefined;
@@ -171,22 +159,32 @@ type Shared = {
   readonly ends: Ends;
 };
 
-// Runs beside the run itself, so slow or failing events do not hold it up.
-async function open({ events, log }: Shared, id: string, self: Live): Promise<void> {
-  if (!events) {
-    return;
-  }
+// Runs a tool, and keeps its record and its tape.
+async function track(
+  { saved, ends, work }: Pick<Tracker, 'saved'> & Pick<Shared, 'ends'> & { readonly work: Work },
+  call: Call,
+  scope: Scope,
+  { inbox, stop, tape }: Live,
+): Promise<unknown> {
+  const signal = AbortSignal.any([scope.signal, stop.signal]);
+  const { id, state } = scope;
+  const record = entry({ saved, ends }, call, { id, state, inbox });
   try {
-    const close = await listen(events, id, {
-      stop: async () => halt(id, self),
-      nudge: (message) => {
-        self.inbox.push(message);
-      },
-    });
-    await self.ended;
-    await close();
+    const { save } = record;
+    const emit: Scope['emit'] = (event) => {
+      tape.push(event);
+      scope.emit?.(event);
+    };
+    const data = await work(call, { ...scope, signal, save, emit, inbox: () => inbox.splice(0) });
+    await record.finish(data);
+    tape.end({ ok: true, data });
+    return data;
   } catch (error) {
-    log.warn({ run: id, err: error }, 'Events failed');
+    await record.fail(error, signal.aborted);
+    const ended = stop.signal.aborted && !(error instanceof SuspendedError);
+    const reason: unknown = ended ? stop.signal.reason : error;
+    tape.end({ ok: false, error: reason });
+    throw reason;
   }
 }
 
@@ -201,37 +199,27 @@ export function tracker(shared: Shared, work: Work): Tracker {
     }
   }
 
-  async function track(call: Call, scope: Scope, { inbox, stop }: Live): Promise<unknown> {
-    const signal = AbortSignal.any([scope.signal, stop.signal]);
-    const { id, state } = scope;
-    const record = entry({ saved, ends }, call, { id, state, inbox });
-    try {
-      const { save } = record;
-      const data = await work(call, { ...scope, signal, save, inbox: () => inbox.splice(0) });
-      await record.finish(data);
-      return data;
-    } catch (error) {
-      await record.fail(error, signal.aborted);
-      throw stop.signal.aborted && !(error instanceof SuspendedError) ? stop.signal.reason : error;
-    }
-  }
-
   const res: Tracker = {
     saved,
     go: async (call, scope) => {
       const { id } = scope;
       free(id);
-      const { promise: ended, resolve } = Promise.withResolvers<boolean>();
       const inbox = [...(call.old?.inbox ?? [])];
-      const self: Live = { stop: new AbortController(), inbox, ended };
+      const { name } = call;
+      const self: Live = { name, stop: new AbortController(), inbox, tape: createTape() };
       live.set(id, self);
       void open(shared, id, self);
       try {
-        return await track(call, scope, self);
+        return await track({ saved, ends, work }, call, scope, self);
       } finally {
         live.delete(id);
-        resolve(true);
+        // If the store failed, nothing else has said so.
+        self.tape.end({ ok: false, error: 'The run could not be saved' });
       }
+    },
+    tape: (name, id) => {
+      const self = live.get(id);
+      return self?.name === name ? self.tape : undefined;
     },
     load: async (name, id) => {
       free(id);

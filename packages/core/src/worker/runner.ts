@@ -3,7 +3,7 @@ import type { Saved } from '#src/run/record';
 import { hopeless } from '#src/tool/exec';
 import { tell } from '#src/worker/hub';
 import type { Hub, LooseWork } from '#src/worker/hub';
-import { announce } from '#src/worker/result';
+import { announce } from '#src/worker/watch';
 import { duekey } from '#src/worker/jobs';
 import type { Due } from '#src/worker/jobs';
 import { take } from '#src/worker/lease';
@@ -44,9 +44,10 @@ export function runner(hub: Hub, opts: LooseWork, closing: AbortSignal): Runner 
 
   async function perform(run: Saved, key: string, lease: Lease): Promise<void> {
     const { id, name } = run;
-    const [res] = await Promise.allSettled([
-      hub.go(run, lease, AbortSignal.any([lease.lost, closing])),
-    ]);
+    const work = hub.go(run, lease, AbortSignal.any([lease.lost, closing]));
+    // Those who follow the run can join from here on.
+    void announce(hub, id);
+    const [res] = await Promise.allSettled([work]);
     // If another worker took over, it decides from here on.
     if (res.status === 'rejected' && !lease.lost.aborted) {
       await fail(run, key, res.reason);

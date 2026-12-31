@@ -4,7 +4,7 @@ import type { Scope } from '#src/run/scope';
 import type { Tracker } from '#src/run/track';
 import type { Bag } from '#src/tool/exec';
 import type { Hub } from '#src/worker/hub';
-import { announce } from '#src/worker/result';
+import { announce } from '#src/worker/watch';
 
 type Again = { readonly name: string; readonly id: string; readonly answer?: Scope['answer'] };
 

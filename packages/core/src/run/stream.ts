@@ -91,3 +91,29 @@ export async function* drafts(events: AsyncIterable<Event>): AsyncGenerator {
     }
   }
 }
+
+// Ends the events with the run, however that ends.
+export function createStream(
+  id: string,
+  events: AsyncIterable<Event>,
+  work: Promise<unknown>,
+  close: () => void,
+): Stream<unknown> {
+  async function pipe(): Promise<unknown> {
+    try {
+      return await work;
+    } finally {
+      close();
+    }
+  }
+  const result = pipe();
+  // A caller may only read the events, so an unread failure is not a crash.
+  void Promise.allSettled([result]);
+  return {
+    id,
+    result,
+    text: () => texts(events),
+    drafts: () => drafts(events),
+    [Symbol.asyncIterator]: () => events[Symbol.asyncIterator](),
+  };
+}

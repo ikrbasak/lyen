@@ -44,7 +44,7 @@ export type QueueOptions = {
   readonly keep?: number;
 };
 
-/** How long to wait for a queued run. */
+/** When to stop waiting for a run. */
 export type ResultOptions = {
   /** Stops waiting when it aborts. The run goes on. */
   readonly signal?: AbortSignal;
@@ -223,6 +223,24 @@ export type App<TTools extends Tools<never>, TContext = Record<never, never>> = 
     id: string,
     opts?: ResultOptions,
   ) => Promise<Data<TTools[TName]>>;
+  /**
+   * Joins a run, wherever it is active: started with `run` or `stream`, or left
+   * to a worker. First come the events it has had since it last started, with
+   * each text in one piece, and then the new ones. For a queued run it stays
+   * through waits and new tries. Needs `events` to reach other processes.
+   * `result` fails like that of `app.result`. Ending it does not end the run.
+   *
+   * @example
+   * ```ts
+   * // After a reload of the page, with the id from before.
+   * for await (const text of app.follow("chat", id).text()) console.log(text);
+   * ```
+   */
+  follow: <TName extends keyof TTools>(
+    name: TName,
+    id: string,
+    opts?: ResultOptions,
+  ) => Stream<Data<TTools[TName]>>;
   /**
    * Answers a queued run that waits for a person, and leaves it to a worker. An
    * answer that turns out to be invalid is logged, and the run waits for another.

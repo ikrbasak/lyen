@@ -1,7 +1,7 @@
 import type { App } from '#src/app';
 import { ends } from '#src/run/end';
 import { root } from '#src/run/scope';
-import { drafts, feed, texts } from '#src/run/stream';
+import { createStream, feed } from '#src/run/stream';
 import type { Stream } from '#src/run/stream';
 import { tracker } from '#src/run/track';
 import type { Control } from '#src/run/track';
@@ -24,14 +24,6 @@ type Runner = {
   readonly stream: (name: string, input: unknown, opts?: LooseOptions) => Stream<unknown>;
 } & Background &
   Control;
-
-async function pipe(result: Promise<unknown>, close: () => void): Promise<unknown> {
-  try {
-    return await result;
-  } finally {
-    close();
-  }
-}
 
 type LooseStart = {
   readonly agents?: Tools<Bag>;
@@ -126,16 +118,7 @@ export function launch(opts: LooseStart): Control {
     stream: (name, input, { context, ...rest } = {}) => {
       const { events: heard, push, close } = feed();
       const scope = root({ ...base, ...rest, emit: push });
-      const result = pipe(go({ name, input, context }, scope), close);
-      // A caller may only read the events, so an unread failure is not a crash.
-      void Promise.allSettled([result]);
-      return {
-        id: scope.id,
-        result,
-        text: () => texts(heard),
-        drafts: () => drafts(heard),
-        [Symbol.asyncIterator]: () => heard[Symbol.asyncIterator](),
-      };
+      return createStream(scope.id, heard, go({ name, input, context }, scope), close);
     },
     ...background(hub, active, base),
     ...control(hub, active),

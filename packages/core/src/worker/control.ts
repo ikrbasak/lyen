@@ -7,7 +7,7 @@ import type { Bag, Unit } from '#src/tool/exec';
 import { parse } from '#src/tool/schema';
 import { ring } from '#src/worker/hub';
 import type { Hub } from '#src/worker/hub';
-import { announce } from '#src/worker/result';
+import { announce } from '#src/worker/watch';
 
 const cfg = { max: 3, delay: 1000, keep: 3_600_000 } as const;
 

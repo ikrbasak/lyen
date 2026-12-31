@@ -95,6 +95,8 @@ Workers can be in any number of processes that share a `store`, and need no othe
 
 `app.result('report', id)` waits for a queued run in any process, and returns what it returned. Results are kept for an hour, or for the `keep` milliseconds you pass to `queue`.
 
+`app.follow('chat', id)` joins a run that is active anywhere, for example after a page was reloaded. It starts with what has happened so far and goes on live. Other processes need `events` for it.
+
 `app.answer(id, value)` answers a queued run that waits for a person. The clocks of the processes must roughly agree.
 
 ## React to events

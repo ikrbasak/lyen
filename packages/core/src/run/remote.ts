@@ -1,4 +1,6 @@
 import type { Message } from '#src/agent/message';
+import { isfollow } from '#src/run/relay';
+import type { Relay } from '#src/run/relay';
 import type { Events } from '#src/service/events';
 
 const cfg = { topic: 'run/', reply: 'reply/', wait: 2000, beat: 500 } as const;
@@ -16,6 +18,7 @@ export type Remote = {
   readonly nudge: (message: Message) => void;
   /** Resolves when the run has ended. */
   readonly stop: () => Promise<void>;
+  readonly follow: Relay;
 };
 
 /**
@@ -52,7 +55,9 @@ export async function listen(
     await events.publish(reply, 'ended');
   }
   return events.subscribe(cfg.topic + id, (data) => {
-    if (isrequest(data)) {
+    if (isfollow(data)) {
+      remote.follow(data);
+    } else if (isrequest(data)) {
       // Whoever asked stops waiting by itself when a reply is lost.
       void Promise.allSettled([answer(data)]);
     }

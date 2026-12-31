@@ -1,6 +1,7 @@
 import { NotFoundError } from '#src/run/error';
 import type { ResultOptions } from '#src/app';
 import type { Scope } from '#src/run/scope';
+import type { Stream } from '#src/run/stream';
 import type { Topic } from '#src/run/topic';
 import type { Tracker } from '#src/run/track';
 import { again } from '#src/worker/again';
@@ -9,6 +10,7 @@ import { reply } from '#src/worker/control';
 import type { LooseQueue } from '#src/worker/control';
 import { send } from '#src/worker/dispatch';
 import type { LooseTrigger } from '#src/worker/dispatch';
+import { follow } from '#src/worker/follow';
 import type { Hub, LooseWork } from '#src/worker/hub';
 import { result } from '#src/worker/result';
 import { work } from '#src/worker/worker';
@@ -25,6 +27,7 @@ export type Background = {
   readonly continue: (name: string, id: string, opts?: LooseOptions) => Promise<unknown>;
   readonly queue: (name: string, input: unknown, opts?: LooseQueue) => Promise<string>;
   readonly result: (name: string, id: string, opts?: ResultOptions) => Promise<unknown>;
+  readonly follow: (name: string, id: string, opts?: ResultOptions) => Stream<unknown>;
   readonly answer: (id: string, value: unknown) => Promise<void>;
   readonly send: (topic: Topic, data: unknown) => Promise<string>;
   readonly on: (topic: Topic, trigger: LooseTrigger) => void;
@@ -42,6 +45,7 @@ export function background(
     continue: async (name, id, opts) => again(hub, active, { name, id, base }, opts),
     queue: async (name, input, opts = {}) => hub.queue(name, input, opts),
     result: async (name, id, { signal } = {}) => result(hub, { name, id }, signal),
+    follow: (name, id, { signal } = {}) => follow(hub, active, { name, id }, signal),
     answer: async (id, value) => reply(hub, id, value),
     send: async (topic, data) => send(hub, topic, data),
     on: (topic, trigger) => {

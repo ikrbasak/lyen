@@ -106,6 +106,7 @@ describe('the services in a Redis server', () => {
     );
     const inputs = ['a', 'b', 'c', 'd', 'e', 'f'];
     await Promise.all(inputs.map(async (input) => first?.queue('work', input, { id: input })));
+    const followed = first?.follow('work', 'a').result;
     const results = Promise.all(inputs.map(async (id) => first?.result('work', id)));
     const workers = others.map((app) => app.work({ poll: 20 }));
     await vi.waitFor(async () => {
@@ -121,6 +122,7 @@ describe('the services in a Redis server', () => {
     await Promise.all(workers.map(async (worker) => worker.stop()));
 
     expect(seen.toSorted()).toStrictEqual(inputs);
+    await expect(followed).resolves.toBe('a');
     await expect(results).resolves.toStrictEqual(inputs);
   });
 });

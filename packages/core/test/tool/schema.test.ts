@@ -1,7 +1,7 @@
 import { type } from 'arktype';
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { ValidationError, createKit } from '#src/index';
+import { ValidationError, createKit, mockModel } from '#src/index';
 import { log } from '#test/log';
 
 type Deps = { db: { find(id: number): string } };
@@ -44,5 +44,24 @@ describe('validation', () => {
     const err = new ValidationError('get-user', [{ message: 'Required' }, { message: 'Too long' }]);
 
     expect(err.message).toBe('Invalid input for tool "get-user": Required; Too long');
+  });
+
+  test('the shape of the answer is worked out once, not in every run', async () => {
+    const kit = createKit<Record<never, never>>();
+    const output = z.object({ word: z.string() });
+    const shape = vi.spyOn(output['~standard'].jsonSchema, 'input');
+    const chat = kit.agent({
+      id: 'chat',
+      name: 'chat',
+      description: 'chat',
+      model: mockModel(['{"word":"a"}', '{"word":"b"}']),
+      instructions: '',
+      output,
+    });
+    const app = kit.start({ agents: { chat }, log });
+    await app.run('chat', 'Hi');
+
+    await expect(app.run('chat', 'Hi')).resolves.toMatchObject({ data: { word: 'b' } });
+    expect(shape).toHaveBeenCalledTimes(1);
   });
 });

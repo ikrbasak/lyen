@@ -33,6 +33,13 @@ export async function parse<TSchema extends Schema>(
   return res.value;
 }
 
-export function json(schema: Schema): Record<string, unknown> {
-  return schema['~standard'].jsonSchema.input({ target: 'draft-07' });
+type Shape = Readonly<Record<string, unknown>>;
+
+const shapes = new WeakMap<Schema, Shape>();
+
+// A schema never changes, and describing one takes longer than the rest of a short run.
+export function json(schema: Schema): Shape {
+  const shape = shapes.get(schema) ?? schema['~standard'].jsonSchema.input({ target: 'draft-07' });
+  shapes.set(schema, shape);
+  return shape;
 }

@@ -29,6 +29,7 @@ export type Control = {
    * Stops an active run, and resolves once it has ended and its progress is
    * saved. Reaches other processes when the app has `events`. The run rejects with a {@link StoppedError}.
    * Rejects with a {@link NotFoundError} if the run is not active.
+   * It does not check who asks: make sure that the run belongs to the caller.
    *
    * @example
    * ```ts
@@ -41,6 +42,7 @@ export type Control = {
    * next step, without losing what it has done. A run that is not active reads
    * it when it goes on. Rejects with a {@link NotFoundError} if there is no such
    * run.
+   * It does not check who asks: make sure that the run belongs to the caller.
    *
    * @example
    * ```ts

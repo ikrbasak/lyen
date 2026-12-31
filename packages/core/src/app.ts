@@ -63,6 +63,7 @@ export type App<TTools extends Tools<never>, TContext = Record<never, never>> = 
    * Continues a paused run with an answer. Rejects with a {@link NotFoundError}
    * if there is no such run of that tool, and with a {@link ValidationError} if
    * the answer is invalid; the run then stays paused.
+   * It does not check who asks: make sure that the run belongs to the caller.
    *
    * @example
    * ```ts
@@ -149,6 +150,7 @@ export type App<TTools extends Tools<never>, TContext = Record<never, never>> = 
    * each text in one piece, and then the new ones. For a queued run it stays
    * through waits and new tries. Needs `events` to reach other processes.
    * `result` fails like that of `app.result`. Ending it does not end the run.
+   * It does not check who asks: make sure that the run belongs to the caller.
    *
    * @example
    * ```ts
@@ -165,6 +167,7 @@ export type App<TTools extends Tools<never>, TContext = Record<never, never>> = 
    * Answers a queued run that waits for a person, and leaves it to a worker. An
    * answer that turns out to be invalid is logged, and the run waits for another.
    * Rejects with a {@link NotFoundError} if no queued run with this id waits.
+   * It does not check who asks: make sure that the run belongs to the caller.
    *
    * @example
    * ```ts

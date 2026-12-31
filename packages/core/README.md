@@ -240,6 +240,29 @@ A tool pauses with `ask`, or before it starts with `approve`. The run then rejec
 
 Progress is kept in memory unless you pass a `store`. A tool call that a crash cut off runs again, so wrap work that must not repeat in `step`.
 
+### Check who asks
+
+Lyen does not know your users. `resume`, `answer`, `stop`, `nudge` and `follow` act for anyone who has the id of a run, and so do `continue`, `restart`, `result` and `drop`. `app.runs()` lists the runs of everyone. An id is not a secret, so your API must check that a run belongs to the caller before it calls them. Choose the id yourself, and save its owner before the run starts:
+
+```ts
+// `user` comes from your own session, never from the request.
+async function ask(user: string, prompt: string) {
+  const id = crypto.randomUUID();
+  await db.owners.insert({ id, user });
+  return app.stream('chat', prompt, { id });
+}
+
+async function check(user: string, id: string) {
+  const row = await db.owners.find(id);
+  if (row?.user !== user) throw new Error('Not found');
+}
+
+async function stop(user: string, id: string) {
+  await check(user, id);
+  await app.stop(id);
+}
+```
+
 ## Go on while a slow tool runs
 
 ```ts
@@ -365,7 +388,7 @@ A number in `limits` holds for one worker. `total` and `rate` hold for all worke
 
 `app.follow('chat', id)` joins a run that is active anywhere, for example after a page was reloaded. It starts with what has happened so far and goes on live. Other processes need `events` for it.
 
-`app.answer(id, value)` answers a queued run that waits for a person. The clocks of the processes must roughly agree.
+`app.answer(id, value)` answers a queued run that waits for a person. None of the three [checks who asks](#check-who-asks). The clocks of the processes must roughly agree.
 
 Schedules that change while the app runs, such as one for each user, are kept in the `store`, and any worker fires them:
 

@@ -10,7 +10,7 @@ import {
   createStore,
   mockModel,
 } from '#src/index';
-import type { Store } from '#src/index';
+import type { Entry, Store } from '#src/index';
 import { log } from '#test/log';
 import { paused } from '#test/pause';
 
@@ -119,7 +119,7 @@ describe('run control', () => {
 
   test('another process continues a run that a crash cut off', async () => {
     const store = createStore();
-    const disk: { copy?: unknown } = {};
+    const disk: { copy: readonly Entry[] } = { copy: [] };
     const model = mockModel([call, 'Done']);
     const chat = agent({
       id: 'chat',
@@ -136,7 +136,7 @@ describe('run control', () => {
       store,
       deps: {
         hook: async () => {
-          disk.copy = await store.get('run/one');
+          disk.copy = await store.list('');
           begun.resolve(true);
           return never.promise;
         },
@@ -146,7 +146,9 @@ describe('run control', () => {
     void old.run('chat', 'Go', { id: 'one' });
     await begun.promise;
     const later = createStore();
-    await later.set('run/one', disk.copy);
+    for (const { key, value } of disk.copy) {
+      await later.set(key, value);
+    }
     const app = start({ agents: { chat }, store: later, deps: { hook: async () => 'ok' }, log });
 
     await expect(app.runs()).resolves.toMatchObject([{ status: 'running' }]);

@@ -1,5 +1,5 @@
 import { FailedError, NotFoundError } from '#src/run/error';
-import type { Saved } from '#src/run/record';
+import type { Row } from '#src/run/record';
 import { join } from '#src/run/relay';
 import type { Event } from '#src/run/scope';
 import { createStream, feed } from '#src/run/stream';
@@ -30,7 +30,7 @@ async function play(tape: Tape, push: Push, signal: AbortSignal): Promise<Outcom
 }
 
 // An error from another process arrives as text, but the record says more.
-function reason(error: unknown, run: Saved | undefined, id: string): Error {
+function reason(error: unknown, run: Row | undefined, id: string): Error {
   if (error instanceof Error) {
     return error;
   }
@@ -55,7 +55,7 @@ export function follow(
     if (tape) {
       return play(tape, push, signal);
     }
-    const run = await saved.read(id);
+    const run = await saved.peek(id);
     const active = run ? run.status === 'running' : !(await ends.read(id));
     return active && remote ? join(remote, { id, name, push, seen, signal }) : false;
   }
@@ -66,7 +66,7 @@ export function follow(
     if (outcome !== false && outcome.ok) {
       return { data: outcome.data };
     }
-    const run = await saved.read(id);
+    const run = await saved.peek(id);
     const queued = run?.job !== undefined;
     if (outcome !== false && !queued) {
       throw reason(outcome.error, run, id);

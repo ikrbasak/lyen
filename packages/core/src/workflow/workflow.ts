@@ -1,4 +1,5 @@
 import type { Data, Needs, Tools } from '#src/tool/tools';
+import { item } from '#src/run/item';
 import { nest } from '#src/run/nest';
 import type { Matching, Topic } from '#src/run/topic';
 import { root } from '#src/run/scope';
@@ -121,7 +122,8 @@ export type Workflow<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TD
 type State = {
   /** The position of the stage to run next. */
   readonly at: number;
-  readonly data: unknown;
+  /** Wrapped anew for each stage, so that it is saved once. */
+  readonly data: { readonly value?: unknown };
   /** The stage's own progress, if it was stopped inside. */
   readonly inner?: { readonly state?: unknown } | undefined;
 };
@@ -134,21 +136,22 @@ async function play(
   stages: readonly Stage[],
   { input, deps, scope }: { input: unknown; deps: Bag; scope: Scope },
 ): Promise<unknown> {
-  const old: State = isstate(scope.state) ? scope.state : { at: 0, data: input };
+  const old: State = isstate(scope.state) ? scope.state : { at: 0, data: item({ value: input }) };
   let { data } = old;
   for (const [place, stage] of stages.slice(old.at).entries()) {
     scope.signal.throwIfAborted();
     const at = old.at + place;
     const before = data;
-    data = await nest(
+    const value = await nest(
       scope,
       place === 0 && old.inner ? { state: old.inner.state } : undefined,
       (state): State => ({ at, data: before, inner: { state } }),
-      async (own) => stage.run({ data: before, input, deps, scope: own }),
+      async (own) => stage.run({ data: before.value, input, deps, scope: own }),
     );
+    data = item({ value });
     await scope.save?.({ at: at + 1, data } satisfies State);
   }
-  return data;
+  return data.value;
 }
 
 // A workflow whose types no longer matter.

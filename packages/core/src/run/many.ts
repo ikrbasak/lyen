@@ -1,4 +1,5 @@
 import { SuspendedError } from '#src/run/error';
+import { item } from '#src/run/item';
 import { nest } from '#src/run/nest';
 import { automatic } from '#src/run/topic';
 import type { Scope } from '#src/run/scope';
@@ -109,7 +110,7 @@ export async function many(scope: Scope, plan: Plan, work: Work): Promise<readon
       const value = await nest(inner, saved, wrap, async (own) =>
         work(at, own, (from) => done[from]?.value),
       );
-      done[at] = { value };
+      done[at] = item({ value });
       open[at] = undefined;
       await scope.save?.({ done, open });
     } catch (error) {

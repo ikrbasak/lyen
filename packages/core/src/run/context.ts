@@ -1,4 +1,5 @@
 import { SuspendedError } from '#src/run/error';
+import { item } from '#src/run/item';
 import { details, wait } from '#src/run/scope';
 import type { Context, Scope } from '#src/run/scope';
 import { collect, forget } from '#src/run/topic';
@@ -13,25 +14,25 @@ type Done<TData> = {
 
 // Does not look for `value`, because JSON drops it when it is `undefined`.
 
-function isdone<TData>(item: unknown): item is Done<TData> {
-  return typeof item === 'object' && item !== null;
+function isdone<TData>(part: unknown): part is Done<TData> {
+  return typeof part === 'object' && part !== null;
 }
 
 // A sleep keeps when it ends, so a run that is cut off waits only for what is left.
-function isnap(item: unknown): item is { readonly until: number } {
-  return typeof item === 'object' && item !== null && 'until' in item;
+function isnap(part: unknown): part is { readonly until: number } {
+  return typeof part === 'object' && part !== null && 'until' in part;
 }
 
 // A wait for an event that has not ended.
 type Open = { readonly token: string; readonly until?: number | undefined };
 
-function isopen(item: unknown): item is Open {
-  return typeof item === 'object' && item !== null && 'token' in item;
+function isopen(part: unknown): part is Open {
+  return typeof part === 'object' && part !== null && 'token' in part;
 }
 
 function saved({ state, answer }: Scope): unknown[] {
   const old: readonly unknown[] = Array.isArray(state) ? state : [];
-  return answer ? [...old, answer] : [...old];
+  return answer ? [...old, item({ value: answer.value })] : [...old];
 }
 
 // How often a run that no worker runs looks for its event.
@@ -46,7 +47,7 @@ type Slot = {
   readonly old: unknown;
   /** The progress of the whole tool. */
   readonly state: unknown;
-  readonly set: (item: unknown) => Promise<void>;
+  readonly set: (part: unknown) => Promise<void>;
 };
 
 async function event(
@@ -71,7 +72,7 @@ async function event(
     const mail = await collect(store, ticket);
     const left = (open.until ?? Infinity) - Date.now();
     if (mail || left <= 0) {
-      await set({ value: mail?.data });
+      await set(item({ value: mail?.data }));
       await forget(store, ticket);
       return mail?.data;
     }
@@ -90,8 +91,8 @@ export function context(tool: string, scope: Scope): Context {
     next += 1;
     return done[next - 1];
   }
-  async function put(at: number, item: unknown): Promise<void> {
-    done[at] = item;
+  async function put(at: number, part: unknown): Promise<void> {
+    done[at] = part;
     await scope.save?.(done);
   }
   const ctx: Context = {
@@ -116,7 +117,7 @@ export function context(tool: string, scope: Scope): Context {
         return old.value;
       }
       const value = await work();
-      await put(at, { value });
+      await put(at, item({ value }));
       return value;
     },
     sleep: async (delay) => {
@@ -136,7 +137,7 @@ export function context(tool: string, scope: Scope): Context {
       const old = take();
       const data = await event(
         scope,
-        { old, state: done, set: async (item) => put(at, item) },
+        { old, state: done, set: async (part) => put(at, part) },
         topic,
         opts,
       );

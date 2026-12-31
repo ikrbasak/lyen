@@ -6,6 +6,7 @@ import type { ModelRequest } from '#src/agent/model';
 import { locked } from '#src/agent/skill';
 import { add, ask, nothing } from '#src/agent/step';
 import { LimitError, ValidationError } from '#src/run/error';
+import { item } from '#src/run/item';
 import type { Scope } from '#src/run/scope';
 import { json, parse } from '#src/tool/schema';
 
@@ -58,7 +59,7 @@ function over({ id, limit }: Job, state: State): LimitError | undefined {
 }
 
 function append({ calls: _calls, ...state }: State, messages: readonly Message[]): State {
-  return { ...state, messages: [...state.messages, ...messages] };
+  return { ...state, messages: [...state.messages, ...messages.map((message) => item(message))] };
 }
 
 // One question to the model, and its answer added to the messages.
@@ -126,7 +127,8 @@ async function begin({ scope, guards, messages }: Job): Promise<State> {
   if (!guards.has('input')) {
     return empty;
   }
-  const state: State = { ...empty, input: await guards.input(messages) };
+  const input = await guards.input(messages);
+  const state: State = { ...empty, input: input.map((message) => item(message)) };
   await scope.save?.(state);
   return state;
 }

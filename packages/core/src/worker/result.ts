@@ -1,20 +1,13 @@
 import { FailedError, NotFoundError, StoppedError, SuspendedError } from '#src/run/error';
-import type { Saved } from '#src/run/record';
+import type { Row } from '#src/run/record';
 import { automatic } from '#src/run/topic';
 import type { Hub } from '#src/worker/hub';
 import { watch } from '#src/worker/watch';
 
 // Why a run will not get any further by itself, if that is so.
-export function halted({
-  id,
-  status,
-  question,
-  state,
-  until,
-  error = '',
-}: Saved): Error | undefined {
+export function halted({ id, status, question, until, error = '' }: Row): Error | undefined {
   if (status === 'paused' && !automatic(question)) {
-    return new SuspendedError({ id, question, state, until });
+    return new SuspendedError({ id, question, state: undefined, until });
   }
   if (until !== undefined) {
     return undefined;
@@ -32,7 +25,7 @@ export type Found = { readonly data: unknown };
 // What a queued run returned, or undefined while it has not ended.
 export async function look({ saved, ends }: Hub, { name, id }: Target): Promise<Found | undefined> {
   // A result is kept before the run is removed, so this order misses nothing.
-  const run = await saved.read(id);
+  const run = await saved.peek(id);
   if (run) {
     const error = run.name === name ? halted(run) : new NotFoundError('run', id);
     if (error) {

@@ -8,10 +8,8 @@ export const storeTable = `
 `;
 
 // A range uses the index, unlike LIKE, and has no wildcards. No text sorts after U+10FFFF.
-const range = `
-  SELECT key, value FROM lyen_store
-  WHERE key >= $1 AND key < $1 || chr(1114111) AND key > $2
-`;
+const within = 'key >= $1 AND key < $1 || chr(1114111)';
+const range = `SELECT key, value FROM lyen_store WHERE ${within} AND key > $2`;
 
 export function store(pool: Pool): Store {
   const res: Store = {
@@ -34,6 +32,9 @@ export function store(pool: Pool): Store {
     },
     delete: async (key) => {
       await pool.query('DELETE FROM lyen_store WHERE key = $1', [key]);
+    },
+    clear: async (prefix) => {
+      await pool.query(`DELETE FROM lyen_store WHERE ${within}`, [prefix]);
     },
     list: async (prefix, { after = '', first, last } = {}) => {
       const order = last === undefined ? 'ASC' : 'DESC';

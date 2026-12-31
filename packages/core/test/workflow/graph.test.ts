@@ -50,6 +50,10 @@ function jsonstore(): Store {
       return value;
     },
     set: async (key, value) => inner.set(key, JSON.stringify(value)),
+    list: async (prefix, opts) => {
+      const list = await inner.list(prefix, opts);
+      return Promise.all(list.map(async ({ key }) => ({ key, value: await store.get(key) })));
+    },
   };
   return store;
 }

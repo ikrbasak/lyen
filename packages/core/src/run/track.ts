@@ -1,9 +1,10 @@
 import type { Message } from '#src/agent/message';
-import { BusyError, DeclinedError, NotFoundError, SuspendedError } from '#src/run/error';
+import { BusyError, NotFoundError, SuspendedError } from '#src/run/error';
 import { ends as results } from '#src/run/end';
 import type { Ends } from '#src/run/end';
-import { records, series } from '#src/run/record';
-import type { Records, RunInfo, Saved, Status } from '#src/run/record';
+import { entry } from '#src/run/entry';
+import { records } from '#src/run/record';
+import type { Records, RunInfo, Saved } from '#src/run/record';
 import { halt, open } from '#src/run/live';
 import type { Live } from '#src/run/live';
 import { reach } from '#src/run/remote';
@@ -93,67 +94,6 @@ export type Tracker = {
   readonly tape: (name: string, id: string) => Tape | undefined;
 } & Control;
 
-// The record of one run while it is active.
-type Entry = {
-  readonly save: (state: unknown) => Promise<void>;
-  readonly finish: (data: unknown) => Promise<void>;
-  readonly fail: (error: unknown, stopped: boolean) => Promise<void>;
-};
-
-function entry(
-  { saved, ends }: Pick<Tracker, 'saved' | 'ends'>,
-  { name, input, old, lost }: Call,
-  run: Pick<Scope, 'id' | 'state'> & Pick<Live, 'inbox'>,
-): Entry {
-  const { id, inbox } = run;
-  const now = { state: run.state, dirty: false, open: true };
-  async function write(status: Status, paused?: SuspendedError, error?: string): Promise<void> {
-    if (lost?.aborted === true) {
-      return;
-    }
-    const record = { id, name, input, status, time: Date.now(), state: now.state, inbox };
-    const question = paused?.question;
-    const until = paused ? paused.until : old?.until;
-    // The answer is part of the progress from here on.
-    const job = old?.job && { ...old.job, answer: undefined };
-    await saved.write({ ...record, question, until, job, error });
-  }
-  const flush = series(async () => write('running'));
-  const res: Entry = {
-    save: async (state) => {
-      // Work that outlives its timeout must not touch a run that has ended.
-      if (now.open) {
-        Object.assign(now, { state, dirty: true });
-        await flush();
-      }
-    },
-    finish: async (data) => {
-      now.open = false;
-      if ((now.dirty || old) && lost?.aborted !== true) {
-        const { keep = 0 } = old?.job ?? {};
-        if (keep > 0) {
-          await ends.write(id, { name, data, until: Date.now() + keep });
-        }
-        await saved.drop(id);
-      }
-    },
-    fail: async (error, stopped) => {
-      now.open = false;
-      if (error instanceof SuspendedError) {
-        now.state = error.state;
-        await write('paused', error);
-      } else if (error instanceof DeclinedError) {
-        await saved.drop(id);
-      } else if (stopped) {
-        await write('stopped');
-      } else if (now.dirty || (old && old.status !== 'paused')) {
-        await write('failed', undefined, error instanceof Error ? error.message : String(error));
-      }
-    },
-  };
-  return res;
-}
-
 type Shared = {
   readonly store: Store;
   readonly events: Events | undefined;
@@ -168,8 +108,7 @@ async function track(
   { inbox, stop, tape }: Live,
 ): Promise<unknown> {
   const signal = AbortSignal.any([scope.signal, stop.signal]);
-  const { id, state } = scope;
-  const record = entry({ saved, ends }, call, { id, state, inbox });
+  const record = entry({ saved, ends }, call, { id: scope.id, inbox });
   try {
     const { save } = record;
     const emit: Scope['emit'] = (event) => {
@@ -247,7 +186,7 @@ export function tracker(shared: Shared, work: Work): Tracker {
         self.inbox.push(message);
         return;
       }
-      const old = await saved.read(id);
+      const old = await saved.peek(id);
       const idle = !events || (old !== undefined && old.status !== 'running');
       if (idle || !(await reach(events, id, { type: 'nudge', message }))) {
         await saved.note(id, message);

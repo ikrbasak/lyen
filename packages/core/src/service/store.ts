@@ -29,6 +29,8 @@ export type Store = {
   add(key: string, value: unknown): Promise<boolean>;
   /** Removes a value. Does nothing if the key is not there. */
   delete(key: string): Promise<void>;
+  /** Removes all values whose key starts with `prefix`. */
+  clear(prefix: string): Promise<void>;
   /** Reads the entries whose key starts with `prefix`, sorted by key. `after` leaves out that key and all before it, and `first` or `last` keeps only that many from that end. */
   list(prefix: string, opts?: ListOptions): Promise<readonly Entry[]>;
 };
@@ -61,6 +63,13 @@ export function createStore(): Store {
     },
     delete: async (key) => {
       items.delete(key);
+    },
+    clear: async (prefix) => {
+      for (const key of items.keys()) {
+        if (key.startsWith(prefix)) {
+          items.delete(key);
+        }
+      }
     },
     list: async (prefix, opts) => {
       const after = opts?.after ?? '';

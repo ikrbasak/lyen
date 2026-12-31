@@ -20,8 +20,8 @@ export function runner(hub: Hub, opts: LooseWork, closing: AbortSignal): Runner 
 
   // A wrong answer must not use up the run: it waits for another one.
   async function reject(run: Saved, error: unknown): Promise<boolean> {
-    const now = await saved.read(run.id);
-    const same = JSON.stringify(now?.state) === JSON.stringify(run.state);
+    const now = await saved.peek(run.id);
+    const same = now?.last === run.last;
     if (!(error instanceof ValidationError) || !run.job?.answer || !now || !same) {
       return false;
     }
@@ -36,7 +36,7 @@ export function runner(hub: Hub, opts: LooseWork, closing: AbortSignal): Runner 
     const wrong = await reject(run, error);
     const again = closing.aborted && !(error instanceof StoppedError);
     await jobs.settle(id, key, { retry: !hopeless(error), again });
-    const now = await saved.read(id);
+    const now = await saved.peek(id);
     if (!wrong && (!now || now.status === 'failed')) {
       await tell(log, async () => opts.failed?.({ id, name, error }));
     }

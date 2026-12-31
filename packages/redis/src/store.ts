@@ -18,7 +18,15 @@ const scripts = {
     redis.call('HDEL', KEYS[1], ARGV[1])
     redis.call('ZREM', KEYS[2], ARGV[1])
   `,
-  // Lua cannot pass many thousand arguments at once, so values are read in parts.
+  // Lua cannot pass many thousand arguments at once, so this works in parts.
+  clear: `
+    local range = { '[' .. ARGV[1], '(' .. ARGV[1] .. '\\255' }
+    local keys = redis.call('ZRANGE', KEYS[2], range[1], range[2], 'BYLEX')
+    for at = 1, #keys, 1000 do
+      redis.call('HDEL', KEYS[1], unpack(keys, at, math.min(at + 999, #keys)))
+    end
+    redis.call('ZREMRANGEBYLEX', KEYS[2], range[1], range[2])
+  `,
   // No byte of a text is 255, so the end of the range is after every key with the prefix.
   list: `
     local range = { ARGV[1], '(' .. ARGV[2] .. '\\255' }
@@ -65,6 +73,9 @@ export function store(send: Send, prefix: string): Store {
     add: async (key, value) => (await run('add', key, write(value))) === 1,
     delete: async (key) => {
       await run('delete', key);
+    },
+    clear: async (start) => {
+      await run('clear', start);
     },
     list: async (start, { after = '', first, last } = {}) => {
       const from = isbefore(after, start) ? `[${start}` : `(${after}`;

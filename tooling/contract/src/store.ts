@@ -60,6 +60,39 @@ export const store: readonly Case<Store>[] = [
     expected: [true, false, undefined],
   },
   {
+    name: 'clear removes only what starts with the prefix',
+    run: async (own) => {
+      await fill(own);
+      await own.set('b%', 'b%');
+      await own.clear('b/');
+      await own.clear('b/');
+      const list = await own.list('');
+      return [list.map(({ key }) => key), await own.get('b/1')];
+    },
+    expected: [['a/1', 'b', 'b%', 'b0'], undefined],
+  },
+  {
+    name: 'clear treats wildcards as text',
+    run: async (own) => {
+      await own.set('a%/1', 1);
+      await own.set('ab/1', 1);
+      await own.clear('a%/');
+      const list = await own.list('');
+      return list.map(({ key }) => key);
+    },
+    expected: ['ab/1'],
+  },
+  {
+    name: 'clear removes many values',
+    run: async (own) => {
+      const all = Array.from({ length: 2500 }).keys();
+      await Promise.all([...all].map(async (at) => own.set(`b/${at}`, at)));
+      await own.clear('b/');
+      return own.list('');
+    },
+    expected: [],
+  },
+  {
     name: 'list returns values',
     run: async (own) => {
       await own.set('a/1', value);

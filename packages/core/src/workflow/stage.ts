@@ -1,4 +1,5 @@
 import { many } from '#src/run/many';
+import { item } from '#src/run/item';
 import { nest } from '#src/run/nest';
 import { context } from '#src/run/context';
 import { details } from '#src/run/scope';
@@ -105,7 +106,8 @@ export function branch(choose: Pure<string>, tools: Units): Stage {
 
 type Round = {
   readonly count: number;
-  readonly data: unknown;
+  /** Wrapped anew for each round, so that it is saved once. */
+  readonly data: { readonly value?: unknown };
   readonly state: unknown;
 };
 
@@ -123,21 +125,26 @@ export function loop(
     parts: [tool],
     run: async ({ data: first, deps, scope }): Promise<unknown> => {
       let saved = isround(scope.state) ? scope.state : undefined;
-      let data = saved ? saved.data : first;
+      let data = saved ? saved.data.value : first;
       for (let count = saved?.count ?? 0; ; count += 1) {
         scope.signal.throwIfAborted();
         const input = data;
+        const box = saved?.data ?? item({ value: input });
         data = await nest(
           scope,
           saved,
-          (state): Round => ({ count, data: input, state }),
+          (state): Round => ({ count, data: box, state }),
           async (own) => exec({ name: tool.id, tool, deps, input, scope: own }),
         );
         saved = undefined;
         if (await until({ data, count: count + 1, run: details(scope) })) {
           return data;
         }
-        await scope.save?.({ count: count + 1, data, state: undefined } satisfies Round);
+        await scope.save?.({
+          count: count + 1,
+          data: item({ value: data }),
+          state: undefined,
+        } satisfies Round);
       }
     },
   };

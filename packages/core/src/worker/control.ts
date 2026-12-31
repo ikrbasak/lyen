@@ -1,5 +1,6 @@
 import { NotFoundError } from '#src/run/error';
-import type { Saved } from '#src/run/record';
+import type { Row } from '#src/run/record';
+import { turnof } from '#src/run/progress';
 import type { Tracker } from '#src/run/track';
 import { automatic } from '#src/run/topic';
 import { find } from '#src/tool/exec';
@@ -31,14 +32,15 @@ export async function enqueue(
   const tool = find(tools, name);
   await parse(tool.input, input, tool.id);
   const time = Date.now();
+  const from = turnof();
   const job = { context, tries: 0, keep, retry: { max: cfg.max, delay: cfg.delay, ...retry } };
-  const rest = { status: 'queued', question: undefined, state: undefined, inbox: [] } as const;
-  await hub.jobs.add({ id, name, input, time, job, ...rest }, time + delay);
+  const rest = { status: 'queued', question: undefined, inbox: [] } as const;
+  await hub.jobs.add({ id, name, input, time, job, from, last: from, ...rest }, time + delay);
   await ring(hub);
   return id;
 }
 
-function waits(run: Saved | undefined): run is Saved {
+function waits(run: Row | undefined): run is Row {
   return run?.job !== undefined && run.status === 'paused' && !automatic(run.question);
 }
 
@@ -46,7 +48,7 @@ function waits(run: Saved | undefined): run is Saved {
 export async function reply(hub: Hub, id: string, value: unknown): Promise<void> {
   const { saved, jobs } = hub;
   await jobs.hold(id, async () => {
-    const run = await saved.read(id);
+    const run = await saved.peek(id);
     if (!waits(run) || !run.job) {
       throw new NotFoundError('run', id);
     }
@@ -61,13 +63,13 @@ export function control(hub: Hub, active: Tracker): Pick<Tracker, 'stop' | 'drop
   const { saved, jobs } = hub;
   const res: Pick<Tracker, 'stop' | 'drop'> = {
     stop: async (id) => {
-      const run = await saved.read(id);
+      const run = await saved.peek(id);
       if (!run?.job || run.status === 'running') {
         await active.stop(id);
         return;
       }
       await jobs.hold(id, async () => {
-        const now = await saved.read(id);
+        const now = await saved.peek(id);
         if (now?.status !== 'queued' && now?.status !== 'paused') {
           throw new NotFoundError('run', id);
         }
@@ -76,7 +78,7 @@ export function control(hub: Hub, active: Tracker): Pick<Tracker, 'stop' | 'drop
       await announce(hub, id);
     },
     drop: async (id) => {
-      const run = await saved.read(id);
+      const run = await saved.peek(id);
       await (run?.job ? jobs.hold(id, async () => active.drop(id)) : active.drop(id));
       await announce(hub, id);
     },

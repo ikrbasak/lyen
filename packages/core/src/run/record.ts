@@ -1,5 +1,7 @@
 import type { Message } from '#src/agent/message';
 import { NotFoundError } from '#src/run/error';
+import { progress } from '#src/run/progress';
+import type { Progress, Reached } from '#src/run/progress';
 import type { Store } from '#src/service/store';
 import type { Bag } from '#src/tool/exec';
 
@@ -15,7 +17,7 @@ export type RunInfo = {
   /** The key the tool is registered under. */
   readonly name: string;
   readonly status: Status;
-  /** When it was last saved, in milliseconds since 1970. */
+  /** When its status last changed, in milliseconds since 1970. */
   readonly time: number;
   /** What a paused run is waiting for. */
   readonly question: unknown;
@@ -37,49 +39,86 @@ export type Job = {
   readonly keep?: number | undefined;
 };
 
-/** Everything needed to continue a run. */
-export type Saved = {
+/** What is saved about a run, besides its progress. It is written only when the status changes. */
+export type Row = {
   readonly input: unknown;
-  readonly state: unknown;
   /** Nudges that the run has not read yet. */
   readonly inbox: readonly Message[];
   /** Only for a run that was queued. */
   readonly job?: Job | undefined;
+  /** Progress from before this turn belongs to an earlier run with the same id. */
+  readonly from: string;
+  /** The last entry of the progress that `inbox` and the answer in `job` know of. */
+  readonly last: string;
 } & RunInfo;
+
+/** Everything needed to continue a run. */
+export type Saved = {
+  readonly state: unknown;
+  /** The number of the next piece of progress. */
+  readonly next: number;
+} & Row;
 
 const prefix = 'run/';
 
-// Leaves out the input and progress, which can be large.
-function brief({ id, name, status, time, question, until, error }: Saved): RunInfo {
+// Leaves out the input, which can be large.
+function brief({ id, name, status, time, question, until, error }: Row): RunInfo {
   const info = { id, name, status, time, question, ...(error === undefined ? {} : { error }) };
   const waits = status === 'queued' || status === 'paused';
   return waits && until !== undefined ? { ...info, until } : info;
 }
 
-function issaved(value: unknown): value is Saved {
+function isrow(value: unknown): value is Row {
   return typeof value === 'object' && value !== null && 'status' in value && 'inbox' in value;
+}
+
+function merge(run: Row, now: Reached | undefined): Saved {
+  const { state, next } = now ?? { state: undefined, next: 0 };
+  if (!now || now.last <= run.last) {
+    return { ...run, state, next };
+  }
+  // The run was cut off after it had read the answer, and maybe some nudges.
+  return { ...run, ...now, job: run.job && { ...run.job, answer: undefined } };
 }
 
 /** The saved runs of one app. */
 export type Records = {
+  readonly progress: Progress;
   read(id: string): Promise<Saved | undefined>;
-  write(run: Saved): Promise<void>;
+  /** Reads a run without its progress. */
+  peek(id: string): Promise<Row | undefined>;
+  write(run: Row & Partial<Saved>): Promise<void>;
   /** Writes a new run, unless there is one with its id. */
-  add(run: Saved): Promise<boolean>;
+  add(run: Row): Promise<boolean>;
   /** Leaves a message for when the run goes on. */
   note(id: string, message: Message): Promise<void>;
   drop(id: string): Promise<void>;
-  all(): Promise<readonly Saved[]>;
+  all(): Promise<readonly Row[]>;
   list(): Promise<readonly RunInfo[]>;
 };
 
 export function records(store: Store): Records {
+  const log = progress(store);
   const res: Records = {
+    progress: log,
     read: async (id) => {
-      const value = await store.get(prefix + id);
-      return issaved(value) ? value : undefined;
+      const [run, reached] = await Promise.all([res.peek(id), log.read(id)]);
+      const now = run && reached(run.from);
+      if (!run || now || run.last === run.from) {
+        return run && merge(run, now);
+      }
+      // Starting over would repeat work, so it is an error, unless the run has just ended.
+      const old = await res.peek(id);
+      if (old) {
+        throw new Error(`The saved progress of run ${id} is missing`);
+      }
+      return old;
     },
-    write: async (run) => store.set(prefix + run.id, run),
+    peek: async (id) => {
+      const value = await store.get(prefix + id);
+      return isrow(value) ? value : undefined;
+    },
+    write: async ({ state: _state, next: _next, ...run }) => store.set(prefix + run.id, run),
     note: async (id, message) => {
       const old = await res.read(id);
       if (!old) {
@@ -88,10 +127,13 @@ export function records(store: Store): Records {
       await res.write({ ...old, inbox: [...old.inbox, message] });
     },
     add: async (run) => store.add(prefix + run.id, run),
-    drop: async (id) => store.delete(prefix + id),
+    drop: async (id) => {
+      await store.delete(prefix + id);
+      await log.clear(id);
+    },
     all: async () => {
       const entries = await store.list(prefix);
-      return entries.map(({ value }) => value).filter((value) => issaved(value));
+      return entries.map(({ value }) => value).filter((value) => isrow(value));
     },
     list: async () => {
       const all = await res.all();

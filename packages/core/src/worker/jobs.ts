@@ -1,5 +1,5 @@
 import { BusyError } from '#src/run/error';
-import type { Records, Saved } from '#src/run/record';
+import type { Records, Row } from '#src/run/record';
 import type { Store } from '#src/service/store';
 import { take } from '#src/worker/lease';
 import type { Lease } from '#src/worker/lease';
@@ -25,7 +25,7 @@ export type After = {
 /** The queued runs of one app. */
 export type Jobs = {
   /** Queues a run, unless there is one with its id. */
-  add(run: Saved, until: number): Promise<void>;
+  add(run: Row, until: number): Promise<void>;
   /** Reads what is due next, in order. */
   due(opts: { after: string | undefined; first: number }): Promise<readonly Due[]>;
   /** Makes the queue agree with the record of a run that is not active. */
@@ -44,7 +44,7 @@ function isentry(value: unknown): value is { readonly id: string; readonly name:
   return typeof value === 'object' && value !== null && 'id' in value && 'name' in value;
 }
 
-function backoff({ job }: Saved): number {
+function backoff({ job }: Row): number {
   const { tries = 1, retry } = job ?? {};
   return Math.min((retry?.delay ?? 0) * cfg.factor ** (tries - 1), cfg.longest);
 }
@@ -54,7 +54,7 @@ export function wakekey(id: string): string {
 }
 
 // An event may have come before the run was seen to pause.
-async function woken(store: Store, { id }: Saved): Promise<boolean> {
+async function woken(store: Store, { id }: Row): Promise<boolean> {
   const key = wakekey(id);
   const found = (await store.get(key)) !== undefined;
   if (found) {
@@ -68,7 +68,7 @@ type Place = { readonly store: Store; readonly saved: Records };
 // Returns when the run goes on, if it does by itself.
 async function plan(
   { store, saved }: Place,
-  run: Saved,
+  run: Row,
   { retry, again = false }: After,
 ): Promise<number | undefined> {
   const { status, job, until } = run;
@@ -98,7 +98,7 @@ async function plan(
 // due, and a sorted entry points to it, so a worker finds it without reading
 // all records. The record is always written first.
 export function jobs(store: Store, saved: Records): Jobs {
-  async function point({ id, name }: Saved, until: number): Promise<string> {
+  async function point({ id, name }: Row, until: number): Promise<string> {
     const key = duekey(id, until);
     await store.set(key, { id, name });
     return key;
@@ -107,7 +107,7 @@ export function jobs(store: Store, saved: Records): Jobs {
   const res: Jobs = {
     add: async (run, until) => {
       const fresh = await saved.add({ ...run, until });
-      const old = fresh ? undefined : await saved.read(run.id);
+      const old = fresh ? undefined : await saved.peek(run.id);
       if (fresh || old?.status === 'queued') {
         await point(run, old?.until ?? until);
       }
@@ -120,7 +120,7 @@ export function jobs(store: Store, saved: Records): Jobs {
       });
     },
     settle: async (id, key, after) => {
-      const run = await saved.read(id);
+      const run = await saved.peek(id);
       if (!run) {
         await store.delete(wakekey(id));
       }
@@ -136,7 +136,7 @@ export function jobs(store: Store, saved: Records): Jobs {
         throw new BusyError(id);
       }
       try {
-        const old = await saved.read(id);
+        const old = await saved.peek(id);
         const key = old?.until === undefined ? undefined : duekey(id, old.until);
         try {
           return await work(lease);

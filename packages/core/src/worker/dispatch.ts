@@ -102,7 +102,7 @@ async function wake({ store, saved, jobs }: Hub, id: string): Promise<void> {
   const key = wakekey(id);
   await store.set(key, true);
   for (let tries = 0; tries < cfg.tries; tries += 1) {
-    const run = await saved.read(id);
+    const run = await saved.peek(id);
     if (!run?.job) {
       await store.delete(key);
       return;
@@ -111,7 +111,7 @@ async function wake({ store, saved, jobs }: Hub, id: string): Promise<void> {
       return;
     }
     try {
-      await jobs.hold(id, async () => saved.read(id));
+      await jobs.hold(id, async () => saved.peek(id));
       return;
     } catch (error) {
       if (!(error instanceof BusyError)) {
@@ -130,7 +130,7 @@ async function notify(hub: Hub, { topic, data }: Sent): Promise<void> {
     .map(({ value }) => value)
     .filter((value): value is Ticket => isticket(value));
   for (const ticket of tickets) {
-    if (!(await saved.read(ticket.run))) {
+    if (!(await saved.peek(ticket.run))) {
       // The run has ended or was dropped.
       await store.delete(ticketkey(ticket));
     } else if (fits(data, ticket.match)) {

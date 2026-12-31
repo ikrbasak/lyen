@@ -8,7 +8,7 @@ import type { Agent, AgentOptions } from '#src/agent/options';
 import type { Model } from '#src/agent/model';
 import { prompt } from '#src/agent/prompt';
 import type { Needs, Tools } from '#src/tool/tools';
-import { settle } from '#src/agent/setup';
+import { pick, recorder, settle } from '#src/agent/setup';
 import { load, loader } from '#src/agent/skill';
 import type { Skills, Taught } from '#src/agent/skill';
 import { fence } from '#src/guard/guard';
@@ -67,13 +67,15 @@ export function build(
       goal?.reached === false ? { answer: data, missing: goal.missing } : data,
     run: async ({ input, deps, scope = root() }) => {
       const ctx = { input, deps, signal: scope.signal, run: details(scope) };
-      const old = isstate(scope.state) ? scope.state.made : undefined;
-      const [chosen, system, known, goal, { gear, made }] = await Promise.all([
+      const { steps, made } = recorder(isstate(scope.state) ? scope.state.made : undefined);
+      const [chosen, system, known, goal, gear] = await Promise.all([
         settle(model, needs, ctx),
-        settle(instructions, needs, ctx),
+        typeof instructions === 'string'
+          ? instructions
+          : instructions({ ...ctx, deps: pick(deps, needs), step: steps('instructions') }),
         memory ? memory.load(input, input.messages, scope) : nothing,
         referee(def.goal, needs, ctx),
-        dress(needs, ctx, old),
+        dress(needs, ctx, steps('extra')),
       ]);
       const { tools, book } = gear;
       const mine = book ? { ...tools, [loader]: load(gear.skills, book, ctx) } : tools;
@@ -88,7 +90,7 @@ export function build(
         skills: gear.skills,
         search: gear.search,
         hosted: gear.hosted,
-        made: made && made.length > 0 ? { extra: made } : undefined,
+        made: made(),
         varied: extra !== undefined,
         specs: [...gear.specs(), ...describe(known.tools)],
         output,

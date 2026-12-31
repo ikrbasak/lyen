@@ -5,7 +5,7 @@ import type { Plan, Progress, Reply } from '#src/agent/job';
 import type { HostedTool, Model, Settings } from '#src/agent/model';
 import type { prompt } from '#src/agent/prompt';
 import type { SearchOptions } from '#src/agent/search';
-import type { Dynamic, Setup } from '#src/agent/setup';
+import type { BeginSetup, Dynamic, Setup } from '#src/agent/setup';
 import type { Skills } from '#src/agent/skill';
 import type { Guards } from '#src/guard/guard';
 import type { Memory } from '#src/memory/memory';
@@ -33,7 +33,9 @@ export type AgentOptions<
   /** The model. With a list, the next one is used when one fails before it answers. */
   readonly model: Dynamic<Pick<TDeps, TKey>, Model | readonly Model[]>;
   /** What the agent is and how it should behave. */
-  readonly instructions: Dynamic<Pick<TDeps, TKey>, string>;
+  readonly instructions:
+    | string
+    | ((ctx: BeginSetup<Pick<TDeps, TKey>>) => string | Promise<string>);
   /** What the model can call: tools, workflows and other agents. */
   readonly tools?: TTools;
   /**

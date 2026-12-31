@@ -96,6 +96,50 @@ const support = agent({
 - If `extra` rejects, so does the run. Catch what the agent can do without, such as a server that is down.
 - Two things with the same name or `id` make the run reject. Tools that differ between customers need different ids, because an `id` is also the key of a tool's `cache`.
 
+### Skills that change without a release
+
+```ts
+const library = createLibrary({
+  id: 'support',
+  name: 'Support',
+  description: 'What the support agent knows',
+  store,
+  tools: { refund },
+  log,
+});
+const support = agent({
+  ...rest,
+  needs: ['shop'],
+  extra: async (ctx) => ({ skills: await library.skills(ctx, { by: ctx.input.user }) }),
+});
+
+const text = { description: 'How to refund an order', instructions, tools: ['refund'] };
+const version = await library.save('refunds', text, 'Asks for the order first');
+await library.activate('refunds', 1, { trial: { version, share: 0.1 } });
+```
+
+A library keeps skills in a `store`, with every version of them. A stored skill is text and names of tools that you registered in code, never code.
+
+| Method                             | What it does                                                               |
+| ---------------------------------- | -------------------------------------------------------------------------- |
+| `library.save(name, text, note)`   | Adds a version, which nobody gets yet. Rejects if it names an unknown tool |
+| `library.activate(name, version)`  | Gives it to new runs. Activate an older one to go back                     |
+| `library.deactivate(name)`         | Takes the skill out of use, and keeps its versions                         |
+| `library.versions(name)`, `read`   | Lists the versions, and reads one                                          |
+| `library.list()`                   | Lists all skills, with the active version and the trial of each            |
+| `library.skills(ctx, { by, pin })` | Reads the skills for one run. `pin: { refunds: 2 }` fixes a version        |
+| `library.text(ctx, name)`          | Reads only the instructions, for the `instructions` of an agent            |
+
+A `trial` gives a share of the runs another version. `by` decides who is in it, for example a user, and every process decides the same. Without `by`, it is the run. A run that has begun keeps its versions, also after a crash. The store is read once when a run begins, not for each step.
+
+If a tool was removed from the code, stored skills that name it lose it, and that is logged. **Whoever can write to the store controls what the agent is told**, so check who may call `save` and `activate`.
+
+To keep the instructions of agents the same way, use a library of their own for them:
+
+```ts
+instructions: async (ctx) => (await prompts.text(ctx, 'support')) ?? 'Help the customer.',
+```
+
 ### Hooks around tool calls
 
 ```ts

@@ -1,29 +1,15 @@
-import type { State } from '#src/agent/job';
 import { host } from '#src/agent/hosted';
 import type { HostedSpec, HostedTool, ToolSpec } from '#src/agent/model';
 import { finder, toolbox } from '#src/agent/search';
 import type { Finder, SearchOptions } from '#src/agent/search';
 import { pick } from '#src/agent/setup';
-import type { Setup } from '#src/agent/setup';
+import type { BeginSetup, Setup } from '#src/agent/setup';
 import { gather, lesson, loader } from '#src/agent/skill';
 import type { Lesson, Skills } from '#src/agent/skill';
 import { unique } from '#src/register';
-import { item } from '#src/run/item';
-import type { Context } from '#src/run/scope';
 import type { Bag, Unit } from '#src/tool/exec';
 import { json } from '#src/tool/schema';
 import type { Tools } from '#src/tool/tools';
-
-/** What {@link Extra} gets. */
-export type ExtraSetup<TDeps> = {
-  /**
-   * Does some work once per run. When the run goes on after a pause or a crash,
-   * it returns the first result again. Use it for a choice that must stay the
-   * same, such as a version. The result must be plain data, and the steps must
-   * come in the same order each time.
-   */
-  readonly step: Context['step'];
-} & Setup<TDeps>;
 
 /**
  * Adds tools and skills to an agent for one run, such as those that a customer
@@ -47,49 +33,12 @@ export type ExtraSetup<TDeps> = {
  * });
  * ```
  */
-export type Extra<TDeps> = (ctx: ExtraSetup<TDeps>) => More<TDeps> | Promise<More<TDeps>>;
+export type Extra<TDeps> = (ctx: BeginSetup<TDeps>) => More<TDeps> | Promise<More<TDeps>>;
 
 type More<TDeps> = {
   readonly tools?: Tools<TDeps>;
   readonly skills?: Skills<TDeps>;
 };
-
-/** What the steps of one function returned, wrapped so that JSON keeps an `undefined` one. */
-export type Made = readonly { readonly value?: unknown }[];
-
-type Done<TData> = { readonly value: TData };
-
-function ismade<TData>(part: unknown): part is Done<TData> {
-  return typeof part === 'object' && part !== null;
-}
-
-/**
- * Remembers what the steps of a function returned.
- *
- * @param old - What was saved when the run stopped.
- * @returns The `step` for the function, and what to save.
- */
-export function recorder(old: Made = []): {
-  readonly step: Context['step'];
-  readonly made: () => Made;
-} {
-  const made = [...old];
-  let next = 0;
-  return {
-    made: (): Made => made,
-    step: async <TData>(work: () => Promise<TData>): Promise<TData> => {
-      const at = next;
-      next += 1;
-      const part = made[at];
-      if (ismade<TData>(part)) {
-        return part.value;
-      }
-      const value = await work();
-      made[at] = item({ value });
-      return value;
-    },
-  };
-}
 
 /** The tools and skills of an agent, ready for a run. */
 export type Gear = {
@@ -124,12 +73,12 @@ type Base = {
 export type Outfit = {
   /** Its tools with those of its skills, without what one run adds. */
   readonly own: Tools<Bag>;
-  /** Returns the set for one run, and what its steps returned. */
+  /** Returns the set for one run. */
   readonly dress: (
     needs: readonly string[],
     ctx: Setup<Bag>,
-    old: State['made'],
-  ) => Promise<{ readonly gear: Gear; readonly made?: Made }>;
+    step: BeginSetup<Bag>['step'],
+  ) => Promise<Gear>;
 };
 
 /**
@@ -192,13 +141,11 @@ export function outfit({ id, tools, skills, search, extra, hosted }: Base): Outf
 
   const res: Outfit = {
     own,
-    dress: async (needs, ctx, old) => {
+    dress: async (needs, ctx, step) => {
       if (!extra) {
-        return { gear: base };
+        return base;
       }
-      const { step, made } = recorder(old?.extra);
-      const more = await extra({ ...ctx, deps: pick(ctx.deps, needs), step });
-      return { gear: join(more), made: made() };
+      return join(await extra({ ...ctx, deps: pick(ctx.deps, needs), step }));
     },
   };
   return res;

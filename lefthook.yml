@@ -24,4 +24,4 @@ pre-commit:
 pre-push:
   jobs:
     - name: check
-      run: mise exec -- pnpm turbo run build typecheck test test:types lint format:check --output-logs=errors-only
+      run: mise exec -- pnpm turbo run build typecheck test test:types lint format:check --concurrency=4 --output-logs=errors-only

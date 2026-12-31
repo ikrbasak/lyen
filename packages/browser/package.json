@@ -1,6 +1,6 @@
 {
   "name": "@lyen/browser",
-  "version": "0.1.0-alpha.0",
+  "version": "0.1.0-alpha.1",
   "description": "Let an agent use web pages, within limits that you set",
   "keywords": [
     "agents",

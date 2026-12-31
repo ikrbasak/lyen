@@ -1,5 +1,12 @@
 # @lyen/skills
 
+## 0.1.0-alpha.1
+
+### Patch Changes
+
+- Updated dependencies [8c05a16]
+  - @lyen/core@0.1.0-alpha.1
+
 ## 0.1.0-alpha.0
 
 ### Minor Changes

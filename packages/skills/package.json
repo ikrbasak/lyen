@@ -1,6 +1,6 @@
 {
   "name": "@lyen/skills",
-  "version": "0.1.0-alpha.0",
+  "version": "0.1.0-alpha.1",
   "description": "Load the skills of a Lyen agent from SKILL.md files",
   "keywords": [
     "agents",

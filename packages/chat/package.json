@@ -1,6 +1,6 @@
 {
   "name": "@lyen/chat",
-  "version": "0.1.0-alpha.0",
+  "version": "0.1.0-alpha.1",
   "description": "Let agents talk to people on Slack, Discord and Telegram",
   "keywords": [
     "agents",

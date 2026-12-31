@@ -207,6 +207,24 @@ function run(cmd: string, args: string[], cwd: string): void {
   execFileSync(cmd, args, { cwd, stdio: 'inherit' });
 }
 
+const needed = ['LICENSE', 'README.md', 'dist/index.d.mts', 'dist/index.mjs', 'package.json'];
+
+// Only what users need may be published: no sources, tests or configs.
+function inspect(name: string): void {
+  const list = execFileSync('tar', ['-tzf', path.join(dir, `${name}.tgz`)], { encoding: 'utf8' });
+  const files = list
+    .trim()
+    .split('\n')
+    .map((file) => file.replace(/^package\//u, ''));
+  const missing = needed.filter((file) => !files.includes(file));
+  const extra = files.filter(
+    (file) => !needed.includes(file) && !/^dist\/[^/]+\.(?:mjs|mjs\.map|d\.mts)$/u.test(file),
+  );
+  if (missing.length > 0 || extra.length > 0) {
+    throw new Error(`@lyen/${name} lacks [${missing.join(', ')}] and has [${extra.join(', ')}]`);
+  }
+}
+
 try {
   for (const name of [
     'core',
@@ -227,6 +245,7 @@ try {
       ['--filter', `@lyen/${name}`, 'pack', '--out', path.join(dir, `${name}.tgz`)],
       root,
     );
+    inspect(name);
   }
   const deps = {
     '@lyen/core': 'file:./core.tgz',

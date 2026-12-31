@@ -4,7 +4,9 @@
   "description": "Keep the runs, cache, vectors, keywords and events of a Lyen app in Postgres",
   "license": "MIT",
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "type": "module",
   "sideEffects": false,

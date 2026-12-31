@@ -4,7 +4,9 @@
   "description": "Let agents search your documents by meaning and keywords",
   "license": "MIT",
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "type": "module",
   "sideEffects": false,

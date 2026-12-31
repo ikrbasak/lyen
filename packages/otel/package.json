@@ -4,7 +4,9 @@
   "description": "Send the traces of a Lyen app to OpenTelemetry",
   "license": "MIT",
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "type": "module",
   "sideEffects": false,

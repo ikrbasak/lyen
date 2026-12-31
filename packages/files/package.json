@@ -4,7 +4,9 @@
   "description": "Turn HTML and PDF files into text that an agent can search",
   "license": "MIT",
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "type": "module",
   "sideEffects": false,

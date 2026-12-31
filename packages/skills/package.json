@@ -4,7 +4,9 @@
   "description": "Load the skills of a Lyen agent from SKILL.md files",
   "license": "MIT",
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "type": "module",
   "sideEffects": false,

@@ -4,7 +4,9 @@
   "description": "Typed dependency injection for AI tools",
   "license": "MIT",
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "type": "module",
   "sideEffects": false,

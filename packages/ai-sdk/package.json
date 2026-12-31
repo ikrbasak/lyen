@@ -4,7 +4,9 @@
   "description": "Use any AI SDK provider or gateway as a Lyen model",
   "license": "MIT",
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "type": "module",
   "sideEffects": false,

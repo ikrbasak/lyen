@@ -62,9 +62,9 @@ A server or REST API, auth, deployers, a studio, a logger of our own, and workfl
 
 1. Create it only when there is real code for it. Adapters depend on core, never the reverse.
 2. Copy the config files and scripts of `packages/core`, and name it `@lyen/<name>`.
-3. Set `sideEffects: false`, ESM only, and export only from `src/index.ts`. Only `dist` is published, and tsdown writes `exports`.
+3. Set `sideEffects: false`, ESM only, and export only from `src/index.ts`. `files` lists exactly what is published: `dist`, `README.md` and `LICENSE`, next to `package.json`. `pnpm check:pack` fails on anything else. tsdown writes `exports`.
 4. Add dependencies with `pnpm add`. For a workspace package, write `workspace:*`.
-5. Add type tests, runtime tests, a README and a changeset, and add it to `scripts/pack.ts`.
+5. Add type tests, runtime tests, a README that begins with the note about early alpha, and a changeset, and add it to `scripts/pack.ts`.
 
 ## How to work: one target at a time
 

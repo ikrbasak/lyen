@@ -4,7 +4,9 @@
   "description": "Use the tools of MCP servers in Lyen, and offer your own as an MCP server",
   "license": "MIT",
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "type": "module",
   "sideEffects": false,

@@ -4,7 +4,9 @@
   "description": "Let agents run programs and work on files, in a Docker sandbox or in a folder",
   "license": "MIT",
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "type": "module",
   "sideEffects": false,

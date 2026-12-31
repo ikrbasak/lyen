@@ -4,7 +4,9 @@
   "description": "Measure how good agents, workflows and tools are",
   "license": "MIT",
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "type": "module",
   "sideEffects": false,

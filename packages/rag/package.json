@@ -1,7 +1,7 @@
 {
   "name": "@lyen/rag",
   "version": "0.0.0",
-  "description": "Let agents search your documents by meaning",
+  "description": "Let agents search your documents by meaning and keywords",
   "license": "MIT",
   "files": [
     "dist"

@@ -109,6 +109,12 @@ const docs = createSearch({ embedder, vectors: sqlite(":memory:").vectors });
 await docs.add([{ id: "a", text: "Hello", data: { open: true } }]);
 const [hit] = await docs.find("Hello", { where: { open: true } });
 if (hit?.text !== "Hello") throw new Error("The search found nothing");
+const names = createSearch({ keywords: sqlite(":memory:").keywords });
+await names.add([{ id: "a", text: "Drill AB-1234" }]);
+const [code] = await names.find("ab-1234");
+if (code?.score !== 1) throw new Error("The keywords found nothing");
+// @ts-expect-error there is no embedder
+void (() => createSearch({ vectors: sqlite(":memory:").vectors }));
 const pool: Pool = {
   query: async () => ({ rows: [{ value: '"kept"' }] }),
   connect: async () => { throw new Error("Not used"); },

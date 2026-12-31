@@ -1,7 +1,17 @@
 {
   "name": "@lyen/root",
   "private": true,
+  "description": "A TypeScript-first framework for AI agents, tools and workflows with typed dependency injection",
+  "homepage": "https://github.com/ikrbasak/lyen#readme",
+  "bugs": {
+    "url": "https://github.com/ikrbasak/lyen/issues"
+  },
   "license": "MIT",
+  "author": "Krishna Basak",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ikrbasak/lyen.git"
+  },
   "type": "module",
   "scripts": {
     "format": "oxfmt --no-error-on-unmatched-pattern",

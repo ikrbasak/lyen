@@ -2,7 +2,24 @@
   "name": "@lyen/sandbox",
   "version": "0.0.0",
   "description": "Let agents run programs and work on files, in a Docker sandbox or in a folder",
+  "keywords": [
+    "agents",
+    "ai",
+    "docker",
+    "lyen",
+    "sandbox"
+  ],
+  "homepage": "https://github.com/ikrbasak/lyen/tree/main/packages/sandbox#readme",
+  "bugs": {
+    "url": "https://github.com/ikrbasak/lyen/issues"
+  },
   "license": "MIT",
+  "author": "Krishna Basak",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ikrbasak/lyen.git",
+    "directory": "packages/sandbox"
+  },
   "files": [
     "dist",
     "README.md",

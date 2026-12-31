@@ -2,7 +2,24 @@
   "name": "@lyen/skills",
   "version": "0.0.0",
   "description": "Load the skills of a Lyen agent from SKILL.md files",
+  "keywords": [
+    "agents",
+    "ai",
+    "lyen",
+    "skill-md",
+    "skills"
+  ],
+  "homepage": "https://github.com/ikrbasak/lyen/tree/main/packages/skills#readme",
+  "bugs": {
+    "url": "https://github.com/ikrbasak/lyen/issues"
+  },
   "license": "MIT",
+  "author": "Krishna Basak",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ikrbasak/lyen.git",
+    "directory": "packages/skills"
+  },
   "files": [
     "dist",
     "README.md",

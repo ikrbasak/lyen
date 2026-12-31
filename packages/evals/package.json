@@ -2,7 +2,25 @@
   "name": "@lyen/evals",
   "version": "0.0.0",
   "description": "Measure how good agents, workflows and tools are",
+  "keywords": [
+    "agents",
+    "ai",
+    "evals",
+    "llm",
+    "lyen",
+    "testing"
+  ],
+  "homepage": "https://github.com/ikrbasak/lyen/tree/main/packages/evals#readme",
+  "bugs": {
+    "url": "https://github.com/ikrbasak/lyen/issues"
+  },
   "license": "MIT",
+  "author": "Krishna Basak",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ikrbasak/lyen.git",
+    "directory": "packages/evals"
+  },
   "files": [
     "dist",
     "README.md",

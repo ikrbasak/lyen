@@ -2,7 +2,25 @@
   "name": "@lyen/files",
   "version": "0.0.0",
   "description": "Turn HTML and PDF files into text that an agent can search",
+  "keywords": [
+    "agents",
+    "ai",
+    "html",
+    "lyen",
+    "pdf",
+    "text"
+  ],
+  "homepage": "https://github.com/ikrbasak/lyen/tree/main/packages/files#readme",
+  "bugs": {
+    "url": "https://github.com/ikrbasak/lyen/issues"
+  },
   "license": "MIT",
+  "author": "Krishna Basak",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ikrbasak/lyen.git",
+    "directory": "packages/files"
+  },
   "files": [
     "dist",
     "README.md",

@@ -2,7 +2,25 @@
   "name": "@lyen/postgres",
   "version": "0.0.0",
   "description": "Keep the runs, cache, vectors, keywords and events of a Lyen app in Postgres",
+  "keywords": [
+    "agents",
+    "ai",
+    "lyen",
+    "postgres",
+    "store",
+    "vectors"
+  ],
+  "homepage": "https://github.com/ikrbasak/lyen/tree/main/packages/postgres#readme",
+  "bugs": {
+    "url": "https://github.com/ikrbasak/lyen/issues"
+  },
   "license": "MIT",
+  "author": "Krishna Basak",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ikrbasak/lyen.git",
+    "directory": "packages/postgres"
+  },
   "files": [
     "dist",
     "README.md",

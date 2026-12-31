@@ -2,7 +2,25 @@
   "name": "@lyen/browser",
   "version": "0.0.0",
   "description": "Let an agent use web pages, within limits that you set",
+  "keywords": [
+    "agents",
+    "ai",
+    "browser",
+    "lyen",
+    "playwright",
+    "web"
+  ],
+  "homepage": "https://github.com/ikrbasak/lyen/tree/main/packages/browser#readme",
+  "bugs": {
+    "url": "https://github.com/ikrbasak/lyen/issues"
+  },
   "license": "MIT",
+  "author": "Krishna Basak",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ikrbasak/lyen.git",
+    "directory": "packages/browser"
+  },
   "files": [
     "dist",
     "README.md",

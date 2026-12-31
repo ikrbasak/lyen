@@ -1,8 +1,27 @@
 {
   "name": "@lyen/core",
   "version": "0.0.0",
-  "description": "Typed dependency injection for AI tools",
+  "description": "Agents, workflows and tools for AI apps, with typed dependency injection",
+  "keywords": [
+    "agents",
+    "ai",
+    "dependency-injection",
+    "llm",
+    "lyen",
+    "tools",
+    "workflows"
+  ],
+  "homepage": "https://github.com/ikrbasak/lyen/tree/main/packages/core#readme",
+  "bugs": {
+    "url": "https://github.com/ikrbasak/lyen/issues"
+  },
   "license": "MIT",
+  "author": "Krishna Basak",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ikrbasak/lyen.git",
+    "directory": "packages/core"
+  },
   "files": [
     "dist",
     "README.md",

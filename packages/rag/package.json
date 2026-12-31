@@ -2,7 +2,25 @@
   "name": "@lyen/rag",
   "version": "0.0.0",
   "description": "Let agents search your documents by meaning and keywords",
+  "keywords": [
+    "agents",
+    "ai",
+    "embeddings",
+    "lyen",
+    "rag",
+    "search"
+  ],
+  "homepage": "https://github.com/ikrbasak/lyen/tree/main/packages/rag#readme",
+  "bugs": {
+    "url": "https://github.com/ikrbasak/lyen/issues"
+  },
   "license": "MIT",
+  "author": "Krishna Basak",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ikrbasak/lyen.git",
+    "directory": "packages/rag"
+  },
   "files": [
     "dist",
     "README.md",

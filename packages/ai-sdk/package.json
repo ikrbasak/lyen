@@ -2,7 +2,25 @@
   "name": "@lyen/ai-sdk",
   "version": "0.0.0",
   "description": "Use any AI SDK provider or gateway as a Lyen model",
+  "keywords": [
+    "agents",
+    "ai",
+    "ai-sdk",
+    "llm",
+    "lyen",
+    "providers"
+  ],
+  "homepage": "https://github.com/ikrbasak/lyen/tree/main/packages/ai-sdk#readme",
+  "bugs": {
+    "url": "https://github.com/ikrbasak/lyen/issues"
+  },
   "license": "MIT",
+  "author": "Krishna Basak",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ikrbasak/lyen.git",
+    "directory": "packages/ai-sdk"
+  },
   "files": [
     "dist",
     "README.md",

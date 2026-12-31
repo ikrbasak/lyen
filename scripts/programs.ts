@@ -49,6 +49,7 @@ import { createKnowledge, createSearch, embed, knowledgeTools } from "@lyen/rag"
 import type { KnowledgeBase } from "@lyen/rag";
 import { SandboxError, docker, sandboxTools, unsandboxed } from "@lyen/sandbox";
 import { PageError, browserTools, createBrowser } from "@lyen/browser";
+import { createChat, slack } from "@lyen/chat";
 import { chromium } from "playwright-core";
 import { postgres } from "@lyen/postgres";
 import type { Pool } from "@lyen/postgres";
@@ -155,6 +156,9 @@ const gone: unknown = await shop.list().catch((error: unknown) => error);
 if (!(gone instanceof ConnectionError)) throw new Error("Expected a ConnectionError");
 const offered = createServer(app, { ...remote, tools: { chat } });
 const url = "https://shop.test/mcp";
+const platform = slack({ token: "x", secret: "x", bot: "U1" });
+const team = createChat(app, "chat", { ...remote, platform, store, allow: () => false });
+if ((await team.respond(new Request(url))).status !== 405) throw new Error("The chat is wrong");
 const near = createClient({
   ...remote,
   server: { url, fetch: async (at, init) => offered.fetch(new Request(at, init)) },

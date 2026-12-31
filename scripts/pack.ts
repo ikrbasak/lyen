@@ -31,6 +31,7 @@ const names = [
   'files',
   'sandbox',
   'browser',
+  'chat',
   'otel',
   'skills',
   'mcp',

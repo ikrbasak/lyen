@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { ContextError, createStore, mockModel } from '#src/index';
+import { ContextError, createStore, mockModel, pii } from '#src/index';
 import type { Model, ModelPart, ModelRequest, Turn } from '#src/index';
 import { crashed } from '#test/crash';
 import { log } from '#test/log';
@@ -31,6 +31,23 @@ function small(room: number, turns: readonly Turn[], id = 'small'): Small {
         throw new ContextError(id);
       }
       taken.push(req);
+      yield* inner.stream(req);
+    },
+  };
+}
+
+// Loads some pages, and then has no room in the middle of its first answer.
+function late(first: string): Model {
+  const inner = mockModel([...steps(5).slice(0, -1), 'Ask ada@x.io today.\n']);
+  let tries = 0;
+  return {
+    id: 'late',
+    async *stream(req): AsyncGenerator<ModelPart> {
+      tries += 1;
+      if (tries === 6) {
+        yield { type: 'text', text: first };
+        throw new ContextError('late');
+      }
       yield* inner.stream(req);
     },
   };
@@ -164,5 +181,28 @@ describe('a full context', () => {
 
     await expect(start({ agents: { chat }, log }).run('chat', 'Go')).rejects.toThrow(ContextError);
     expect(stream).toHaveBeenCalledTimes(1);
+  });
+
+  test.for([true, false])('text that a guard holds back is not sent, live: %s', async (live) => {
+    const guards = [pii({ live })];
+    const chat = agent({ ...about, model: late('ada@x'), tools, compact: true, guards });
+    const stream = start({ agents: { chat }, log }).stream('chat', 'Go');
+    const shown: string[] = [];
+    for await (const text of stream.text()) {
+      shown.push(text);
+    }
+    const { text, steps: count } = await stream.result;
+
+    expect(shown.join('')).toBe(text);
+    expect(text).toMatch(/^Ask (?!ada@x).+ today\.\n$/u);
+    expect(count).toBe(6);
+  });
+
+  test('nothing is repeated once a guard has let a part through', async () => {
+    const model = late('Ask Ada today.\nOr');
+    const guards = [pii({ live: true })];
+    const chat = agent({ ...about, model, tools, compact: true, guards });
+
+    await expect(start({ agents: { chat }, log }).run('chat', 'Go')).rejects.toThrow(ContextError);
   });
 });

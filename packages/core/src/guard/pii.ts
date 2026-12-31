@@ -11,6 +11,12 @@ export type PiiOptions = {
   readonly block?: boolean;
   /** Where to look. Everywhere by default. */
   readonly on?: readonly Side[];
+  /**
+   * Checks an answer while it is written, so that people can read along. It holds back only words
+   * that could still become part of a match, so it hides as much as without it. With `block`, what
+   * came before the data has been shown.
+   */
+  readonly live?: boolean;
 };
 
 // The check digit of card numbers, so that other long numbers are left alone.
@@ -56,6 +62,14 @@ const kinds: readonly {
   },
 ];
 
+// Everything up to the last space or line that no match can go across. A match
+// goes across a space only after a digit, a capital letter or one of `().+-`.
+const settled = /^[\s\S]*(?:[^A-Z\d().+\s-]\s|\n)/u;
+
+function cut(text: string): number {
+  return settled.exec(text)?.[0].length ?? 0;
+}
+
 /**
  * Hides personal data and secrets, such as `[email]` for an address. It uses
  * patterns, so it is fast and needs no model, but it does not find names or
@@ -70,7 +84,7 @@ const kinds: readonly {
  * ```
  */
 export function pii(opts: PiiOptions = {}): Guard<Record<never, never>, never> {
-  const { find, block = false, on = ['input', 'output', 'result'] } = opts;
+  const { find, block = false, live = false, on = ['input', 'output', 'result'] } = opts;
   const list = kinds.filter(({ kind }) => !find || find.includes(kind));
   return {
     id: 'pii',
@@ -78,6 +92,7 @@ export function pii(opts: PiiOptions = {}): Guard<Record<never, never>, never> {
     description: 'Hides personal data and secrets',
     on,
     needs: [],
+    ...(live && { live: cut }),
     check: ({ text }): Verdict => {
       const found = new Set<Personal>();
       let res = text;

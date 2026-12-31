@@ -151,7 +151,7 @@ The agent and the run are noted with each write. If a change fails because someo
 **What one agent writes can mislead all others.** A person, a web page or a document can talk an agent into saving a false or hostile entry, and every later run finds it. The tools tell the model not to follow instructions in entries, but that is no protection by itself:
 
 - Put the `injection` guard of `@lyen/core`, or your own guard on `result`, on every agent that reads. It sees all that `find` and `read` return.
-- Use `approve` for agents that read text from outside. The person sees the title and the text. No guard looks at what an agent is about to write.
+- Use `approve` for agents that read text from outside. The person sees the title and the text. Guards do not look at what an agent is about to write, but a hook can send it through one: see "Guards" in the README of `@lyen/core`.
 - Keep scopes narrow, and do not give one agent the tools of two scopes unless what is in one may end up in the other.
 - `versions` tells who wrote what in which run, and `restore` undoes it.
 

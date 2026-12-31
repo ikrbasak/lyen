@@ -22,6 +22,7 @@ export function length(
     description: `Allows at most ${max} characters`,
     on,
     needs: [],
+    changes: false,
     check: ({ text }) =>
       text.length > max
         ? { block: `The text has ${text.length} characters, and ${max} are allowed` }

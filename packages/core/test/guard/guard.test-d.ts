@@ -32,4 +32,16 @@ describe('guard types', () => {
     // @ts-expect-error a verdict is not a boolean
     expectTypeOf(guard({ ...rest, check: () => true })).toBeObject();
   });
+
+  test('a guard that says it changes nothing cannot return another text', () => {
+    const rest = { ...about, id: 'a', on: ['output'], needs: [] } as const;
+
+    expectTypeOf(
+      guard({ ...rest, changes: false, check: async () => ({ retry: 'Too long' }) }),
+    ).toBeObject();
+    // @ts-expect-error it can only refuse
+    expectTypeOf(guard({ ...rest, changes: false, check: () => ({ text: '' }) })).toBeObject();
+    // @ts-expect-error a piece has a size
+    expectTypeOf(guard({ ...rest, live: true, check: async () => ({ block: '' }) })).toBeObject();
+  });
 });

@@ -56,9 +56,10 @@ export type AgentOptions<
   /** Adds tools and skills for one run. The agent's own `needs` must hold what they need. */
   readonly extra?: Extra<Pick<TDeps, NoInfer<TKey>>>;
   /**
-   * Rules for what people send, what the agent writes and what its tools return, in the order they
-   * run. With a guard on the output, text is streamed step by step instead of word by word, and so
-   * it is with a guard on results if there are `hosted` tools. Their results have already been read
+   * Rules for what people send, what the agent writes and what its tools return, in order. Those that
+   * only refuse run at the same time. With a guard on the output, text is streamed step by step
+   * instead of word by word, unless all of them are `live`. With `hosted` tools and a guard on
+   * results it always is. Their results have already been read
    * by the model, so one that is blocked fails the run.
    */
   readonly guards?: TGuards;

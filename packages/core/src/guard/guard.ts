@@ -1,6 +1,7 @@
 import type { Block, FileBlock, HostedResult, Message, ResultBlock } from '#src/agent/message';
-import { GuardError } from '#src/run/error';
-import { details } from '#src/run/scope';
+import { checker } from '#src/guard/check';
+import { sift } from '#src/guard/live';
+import type { Live, Sieve } from '#src/guard/live';
 import type { Run, Scope } from '#src/run/scope';
 import type { Bag } from '#src/tool/exec';
 
@@ -13,6 +14,11 @@ export type Side = 'input' | 'output' | 'result';
 /** What a guard gets. */
 export type Checked<TDeps> = {
   readonly text: string;
+  /**
+   * The beginning of the same text, which this guard has already let through. Empty unless the guard
+   * is `live` and the text comes in pieces.
+   */
+  readonly before: string;
   readonly on: Side;
   readonly deps: TDeps;
   readonly run: Run;
@@ -21,11 +27,18 @@ export type Checked<TDeps> = {
   readonly scope: Scope;
 };
 
-/** What a guard decides. Nothing lets the text pass as it is. */
-export type Verdict = { readonly block: string } | { readonly text: string } | undefined;
+/**
+ * What a guard decides if it refuses a text. `block` ends the run, or gives the
+ * reason to the model if it was the result of a tool. `retry` lets the model
+ * write another answer after it has read the reason; on any other side it is
+ * the same as `block`.
+ */
+export type Refusal = { readonly block: string } | { readonly retry: string } | undefined;
 
-/** What the `guard` function of a kit takes. */
-export type GuardOptions<TDeps, TKey extends keyof TDeps> = {
+/** What a guard decides. Nothing lets the text pass as it is. */
+export type Verdict = Refusal | { readonly text: string };
+
+type Rule<TDeps, TKey extends keyof TDeps> = {
   /** Names it in errors and logs. */
   readonly id: string;
   /** What people see. */
@@ -35,9 +48,42 @@ export type GuardOptions<TDeps, TKey extends keyof TDeps> = {
   /** Which texts it looks at. */
   readonly on: readonly Side[];
   readonly needs: readonly TKey[];
-  /** Returns a reason to block the text, another text to use instead, or nothing. */
-  check(ctx: Checked<Pick<TDeps, TKey>>): Verdict | Promise<Verdict>;
+  /**
+   * How often it may ask for another answer in one run. After that, `retry` blocks. Twice by
+   * default.
+   */
+  readonly retry?: { readonly max: number };
+  /**
+   * Checks an answer in pieces while it is written, so that people can read along. Without it, the
+   * whole answer is held back until it was checked, and so it is if any other guard on the output
+   * lacks it. `size` cuts after a sentence once there are so many characters. A function
+   * gets what was not checked yet, and returns how many characters of it can be checked now.
+   *
+   * What a guard refuses is never shown, but what came before it is, and cannot be taken back. A
+   * guard also cannot see what comes later. So use it only if each piece can be judged by itself and
+   * by what was `before`.
+   */
+  readonly live?: Live;
 };
+
+type Changing<TDeps> = {
+  readonly changes?: true;
+  /** Returns a reason to refuse the text, another text to use instead, or nothing. */
+  check(ctx: Checked<TDeps>): Verdict | Promise<Verdict>;
+};
+
+type Refusing<TDeps> = {
+  /**
+   * With `false`, it never changes a text, so the guards after it run at the same time instead of
+   * waiting for it. Its `check` can then only refuse.
+   */
+  readonly changes: false;
+  check(ctx: Checked<TDeps>): Refusal | Promise<Refusal>;
+};
+
+/** What the `guard` function of a kit takes. */
+export type GuardOptions<TDeps, TKey extends keyof TDeps> = Rule<TDeps, TKey> &
+  (Changing<Pick<TDeps, TKey>> | Refusing<Pick<TDeps, TKey>>);
 
 /**
  * A rule for the text that goes in and out of an agent. Create one with the
@@ -45,7 +91,11 @@ export type GuardOptions<TDeps, TKey extends keyof TDeps> = {
  */
 export type Guard<TDeps, TKey extends keyof TDeps> = GuardOptions<TDeps, TKey>;
 
-/** Guards in the order they run. */
+/**
+ * Guards in their order. One that can change a text runs before those after it,
+ * which get what it made of the text. Neighbors with `changes: false` run at
+ * the same time.
+ */
 export type Guards<TDeps> = readonly Guard<TDeps, keyof TDeps>[];
 
 export function protect<TDeps, TKey extends keyof TDeps>(
@@ -58,17 +108,34 @@ export function protect<TDeps, TKey extends keyof TDeps>(
 export type Fence = {
   /** Whether any guard looks at this side. */
   readonly has: (on: Side) => boolean;
+  /** Whether every guard on the output can check it in pieces. */
+  readonly live: boolean;
+  /** Begins to check one text in pieces. */
+  readonly sieve: () => Sieve;
   /** Returns the messages with the texts of people checked. */
   readonly input: (messages: readonly Message[]) => Promise<readonly Message[]>;
   /** Returns what the model wrote, checked, with what tools of its provider returned. */
   readonly output: (blocks: readonly Block[]) => Promise<readonly Block[]>;
+  /** The same, but the texts have been checked in pieces. */
+  readonly rest: (blocks: readonly Block[]) => Promise<readonly Block[]>;
   /** Returns what a tool returned, checked. */
   readonly result: (block: ResultBlock) => Promise<ResultBlock>;
 };
 
+// Most agents have no guards, and must not pay for them.
+const open: Fence = {
+  has: () => false,
+  live: false,
+  sieve: () => sift([], async (_guards, { text }) => text),
+  input: async (messages) => messages,
+  output: async (blocks) => blocks,
+  rest: async (blocks) => blocks,
+  result: async (block) => block,
+};
+
 /**
- * Puts guards around one run. Each guard gets the text that the one before it
- * returned. Rejects with a {@link GuardError} when one blocks.
+ * Puts guards around one run. The checks reject with a `GuardError` when one
+ * blocks.
  *
  * @param guards - The guards of an agent.
  * @param deps - All dependencies of the agent.
@@ -76,20 +143,16 @@ export type Fence = {
  * @returns The checks for each side.
  */
 export function fence(guards: Guards<Bag>, deps: Bag, scope: Scope): Fence {
-  const run = details(scope);
-  async function check(on: Side, first: string): Promise<string> {
-    let text = first;
-    for (const guard of guards.filter((item) => item.on.includes(on))) {
-      const own = Object.fromEntries(guard.needs.map((key) => [key, deps[key]]));
-      const { signal } = scope;
-      const res = await guard.check({ text, on, deps: own, run, signal, scope });
-      if (res && 'block' in res) {
-        scope.log.warn({ guard: guard.id, run: scope.id, on, reason: res.block }, 'Guard blocked');
-        throw new GuardError(guard.id, on, res.block);
-      }
-      text = res ? res.text : text;
-    }
-    return text;
+  if (guards.length === 0) {
+    return open;
+  }
+  const pass = checker(deps, scope);
+  function sided(on: Side): Guards<Bag> {
+    return guards.filter((guard) => guard.on.includes(on));
+  }
+  const sides = { input: sided('input'), output: sided('output'), result: sided('result') };
+  async function check(on: Side, text: string): Promise<string> {
+    return pass(sides[on], { on, text, before: '' });
   }
   async function texts<TBlock extends Block | FileBlock>(
     on: Side,
@@ -138,15 +201,18 @@ export function fence(guards: Guards<Bag>, deps: Bag, scope: Scope): Fence {
     }
     return { role: 'user', content: await texts('input', content) };
   }
+  async function findings(blocks: readonly Block[]): Promise<readonly Block[]> {
+    return Promise.all(
+      blocks.map(async (block) => (block.type === 'result' ? finding(block) : block)),
+    );
+  }
   const res: Fence = {
-    has: (on) => guards.some((guard) => guard.on.includes(on)),
+    has: (on) => sides[on].length > 0,
+    live: sides.output.length > 0 && sides.output.every(({ live }) => live !== undefined),
+    sieve: () => sift(sides.output, pass),
     input: async (messages) => Promise.all(messages.map(async (message) => person(message))),
-    output: async (blocks) => {
-      const found = await Promise.all(
-        blocks.map(async (block) => (block.type === 'result' ? finding(block) : block)),
-      );
-      return sources(await texts('output', found));
-    },
+    output: async (blocks) => sources(await texts('output', await findings(blocks))),
+    rest: async (blocks) => sources(await findings(blocks)),
     result: async (block) => {
       const text = typeof block.data === 'string' ? block.data : JSON.stringify(block.data);
       const next = await check('result', text);

@@ -238,16 +238,20 @@ export async function judged(
   return after(job, { state: next, goal, value });
 }
 
-function isgoal(message: Message | undefined): boolean {
-  return message?.role === 'user' && message.from === 'goal';
+function isfrom(message: Message | undefined, from: 'goal' | 'guard'): boolean {
+  return message?.role === 'user' && message.from === from;
 }
 
 /**
- * Leaves out what a judge said and the answers it refused.
+ * Leaves out what a judge or guard said, and the answers that a judge refused.
+ * Those that a guard refused are not in the messages.
  *
  * @param messages - The messages of a run.
  * @returns What to remember.
  */
 export function lasting(messages: readonly Message[]): readonly Message[] {
-  return messages.filter((message, at) => !isgoal(message) && !isgoal(messages[at + 1]));
+  return messages.filter(
+    (message, at) =>
+      !isfrom(message, 'guard') && !isfrom(message, 'goal') && !isfrom(messages[at + 1], 'goal'),
+  );
 }

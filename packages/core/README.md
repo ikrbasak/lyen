@@ -140,6 +140,60 @@ To keep the instructions of agents the same way, use a library of their own for 
 instructions: async (ctx) => (await prompts.text(ctx, 'support')) ?? 'Help the customer.',
 ```
 
+### Guards
+
+```ts
+const support = agent({
+  ...rest,
+  guards: [
+    pii({ live: true }),
+    judge({
+      id: 'polite',
+      name: 'Polite',
+      rule: 'Insults',
+      model: small,
+      on: ['output'],
+      retry: { max: 2 },
+    }),
+  ],
+});
+```
+
+A guard looks at what people send (`input`), what the agent writes (`output`) or what its tools return (`result`). It lets a text pass, changes it, or refuses it. `pii`, `injection`, `moderation`, `judge`, `length` and `visible` are built in, and `guard` makes your own.
+
+**Order.** A guard that can change a text runs before those after it in the list, and they get the changed text. One with `changes: false` can only refuse, so those after it run at the same time. All that ask a model are of this kind. If several refuse, the first in the list decides the error, whichever was faster. A guard that answers without waiting, such as `length`, keeps the ones after it from starting, so put it first.
+
+**Another try.** A guard on the output can return `{ retry: 'reason' }`. The refused answer is dropped, and its tool calls do not run. The model reads the reason and writes again, at most `retry.max` times in a run, twice by default. After that, the guard blocks. The refused answer counts in `usage` and as a step. In `messages`, the reason has `from: 'guard'`.
+
+**Live text.** With a guard on the output, an answer is shown only once all of it was checked. With `live`, it is checked and shown in pieces, if every guard on the output has it:
+
+| `live`             | A piece ends                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------ |
+| `{ size: 200 }`    | After a sentence, once there are 200 characters                                                  |
+| `(text) => number` | Where your function says. It gets what was not checked yet, and returns how much is ready        |
+| `true` for `pii`   | At a word that no match can go across, so nothing is missed that a check of the whole would find |
+
+What a guard refuses is never shown. But what came before it has been, and cannot be taken back: a stream then ends with an error, or begins a new `message` for another try. A guard on live text knows what came `before`, but not what comes next. So leave `live` out if a text can only be judged as a whole. Each piece is one more call for a guard that asks a model. Text also waits for the end if the agent has `hosted` tools and a guard on results.
+
+**What an agent is about to write.** Use a hook for the input of tool calls. It knows the tool and the type of its input, and can use a guard too:
+
+```ts
+const safe = injection({ model: small });
+
+const scribe = agent({
+  ...rest,
+  tools: { add },
+  hooks: {
+    before: async (at) => {
+      const { call, is } = at;
+      const text = is(add, call) ? `${call.input.title}\n${call.input.text}` : '';
+      const res = await safe.check({ ...at, deps: {}, on: 'input', before: '', text });
+      return res && 'block' in res ? res : undefined; // The model reads the reason.
+    },
+  },
+});
+```
+
 ### Hooks around tool calls
 
 ```ts

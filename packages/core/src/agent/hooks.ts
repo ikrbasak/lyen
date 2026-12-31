@@ -20,6 +20,8 @@ export type ToolCall<TInput = unknown> = {
 /** What both hooks of an agent get. `input` is what the agent was asked. */
 export type HookSetup<TDeps> = {
   readonly call: ToolCall;
+  /** The run, for a guard that you call yourself. */
+  readonly scope: Scope;
   /** Whether the call is for this tool. If so, `call.input` has the type of its input. */
   readonly is: <TTool extends { readonly id: string; readonly input: Schema }>(
     tool: TTool,
@@ -122,7 +124,7 @@ function setup({ ctx }: Bound, { tool, scope }: Job, call: ToolCall): HookSetup<
     const same: unknown = other;
     return same === tool && at === call;
   }
-  return { ...ctx, signal: scope.signal, call, is };
+  return { ...ctx, signal: scope.signal, scope, call, is };
 }
 
 function failed({ id, name }: CallBlock, data: string): ResultBlock {

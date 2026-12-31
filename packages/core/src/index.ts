@@ -72,7 +72,15 @@ export {
 } from '#src/run/error';
 export type { Finished } from '#src/run/finish';
 export type { RunInfo, Status } from '#src/run/record';
-export type { Checked, Guard, GuardOptions, Guards, Side, Verdict } from '#src/guard/guard';
+export type {
+  Checked,
+  Guard,
+  GuardOptions,
+  Guards,
+  Refusal,
+  Side,
+  Verdict,
+} from '#src/guard/guard';
 export { injection, judge, moderation } from '#src/guard/judge';
 export type { JudgeOptions, ModelGuardOptions } from '#src/guard/judge';
 export { pii } from '#src/guard/pii';

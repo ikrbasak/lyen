@@ -120,6 +120,8 @@ export type State = {
   };
   /** What the steps of the agent's own functions returned, by the name of the function. */
   readonly made?: Made | undefined;
+  /** How often each guard has asked for another answer, by its id. */
+  readonly refused?: Readonly<Record<string, number>>;
   /** What the judge of the goal has said. */
   readonly goal?: Tried;
   /** How many tokens the messages may have, once a model has said that they are too long. */

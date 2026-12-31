@@ -9,6 +9,16 @@ export type Step = {
   readonly blocks: readonly Block[];
   readonly reason: Reason;
   readonly usage: Usage;
+  /** What has checked the answer so far, if that was asked for. */
+  readonly filter?: Filter | undefined;
+};
+
+/** Checks an answer while it is written, and tells what passed. */
+export type Filter = {
+  /** Takes a piece of the text in the block at a place. Returns whether to go on reading. */
+  readonly push: (text: string, at: number) => Promise<boolean>;
+  /** Returns the checked answer once it is complete, or rejects if a guard refused it. */
+  readonly end: (blocks: readonly Block[]) => Promise<readonly Block[]>;
 };
 
 export const nothing: Usage = { input: 0, output: 0, cached: 0 };
@@ -56,26 +66,30 @@ function join(blocks: Block[], part: Words, at: number): number {
  */
 export function collect(): {
   readonly blocks: readonly Block[];
-  readonly add: (part: Piece) => void;
+  /** Returns the place of its block. */
+  readonly add: (part: Piece) => number;
 } {
   const blocks: Block[] = [];
   const now: { block?: string | undefined; at: number } = { at: -1 };
   return {
     blocks,
-    add: (part): void => {
+    add: (part): number => {
       if (part.type === 'text' || part.type === 'reasoning') {
         now.at = join(blocks, part, part.block === now.block ? now.at : -1);
         now.block = part.block;
-        return;
+        return now.at;
       }
-      blocks.push(part);
       // A source can come in the middle of a text, which stays one block.
       now.at = part.type === 'source' ? now.at : -1;
+      return blocks.push(part) - 1;
     },
   };
 }
 
-async function call(model: Model, req: ModelRequest, scope: Scope): Promise<Step> {
+type Make = ((scope: Scope) => Filter) | undefined;
+
+async function call(model: Model, req: ModelRequest, scope: Scope, make: Make): Promise<Step> {
+  const filter = make?.(scope);
   const { blocks, add: put } = collect();
   const { tell, close } = teller(scope, req.hosted);
   let reason: Reason = 'other';
@@ -86,15 +100,21 @@ async function call(model: Model, req: ModelRequest, scope: Scope): Promise<Step
     if (part.type === 'finish') {
       ({ reason, usage } = part);
     } else {
-      put(part);
-      tell(part);
+      const at = put(part);
+      if (!filter) {
+        tell(part);
+      } else if (part.type === 'text' && !(await filter.push(part.text, at))) {
+        break;
+      }
     }
   }
-  close(blocks);
-  return { blocks, reason, usage };
+  if (!filter) {
+    close(blocks);
+  }
+  return { blocks, reason, usage, filter };
 }
 
-async function traced(model: Model, req: ModelRequest, scope: Scope): Promise<Step> {
+async function traced(model: Model, req: ModelRequest, scope: Scope, make: Make): Promise<Step> {
   const span = scope.trace?.start({
     name: model.id,
     kind: 'model',
@@ -104,7 +124,7 @@ async function traced(model: Model, req: ModelRequest, scope: Scope): Promise<St
     data: { messages: req.messages.length, tools: req.tools.length },
   });
   try {
-    const step = await within(span, async () => call(model, req, scope));
+    const step = await within(span, async () => call(model, req, scope, make));
     const hosted = step.blocks.filter((block) => block.type === 'call' && block.by !== undefined);
     const { usage, reason, blocks: content } = step;
     span?.end(
@@ -121,6 +141,13 @@ async function traced(model: Model, req: ModelRequest, scope: Scope): Promise<St
 /** Makes a shorter request, unless there is none. */
 export type Again = (model: Model) => Promise<ModelRequest | undefined>;
 
+type More = {
+  /** Asked for another request when this one is too long for a model. */
+  readonly again?: Again | undefined;
+  /** Makes what checks an answer while it is written. It then also tells who streams. */
+  readonly make?: Make;
+};
+
 /**
  * Asks the first model that works. A model that fails after it has sent text is
  * not replaced, because the text cannot be taken back.
@@ -128,28 +155,30 @@ export type Again = (model: Model) => Promise<ModelRequest | undefined>;
  * @param models - The models to try, in order.
  * @param first - The request.
  * @param scope - The run it is part of.
- * @param again - Asked for another request when this one is too long for a model.
+ * @param more - What to do when it is too long, and what checks the answer.
  * @returns The answer.
  */
 export async function ask(
   models: readonly Model[],
   first: ModelRequest,
   scope: Scope,
-  again?: Again,
+  more: More = {},
 ): Promise<Step> {
+  const { again, make } = more;
   let sent = false;
   let req = first;
   const inner: Scope = {
     ...scope,
     emit: (event) => {
-      sent = true;
+      // Without someone to tell, the text waits for its check and can still be replaced.
+      sent = scope.emit !== undefined;
       scope.emit?.(event);
     },
   };
   const left = [...models];
   for (let [model] = left; model; [model] = left) {
     try {
-      return await traced(model, req, inner);
+      return await traced(model, req, inner, make);
     } catch (error) {
       const over = sent || scope.signal.aborted;
       const next = !over && error instanceof ContextError ? await again?.(model) : undefined;

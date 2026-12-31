@@ -1,16 +1,15 @@
+import { begin } from '#src/agent/begin';
 import { callsof, runaside, runcalls } from '#src/agent/calls';
+import { checked, write } from '#src/agent/checked';
 import { compacted } from '#src/agent/compact';
-import { hire, isstate } from '#src/agent/crew';
+import { hire } from '#src/agent/crew';
 import type { Crew } from '#src/agent/crew';
-import { owed, teller } from '#src/agent/hosted';
+import { owed } from '#src/agent/hosted';
 import { judged, lasting } from '#src/agent/goal';
 import type { Job, Reply, State } from '#src/agent/job';
 import { spend, within } from '#src/agent/limit';
 import { answer, append } from '#src/agent/reply';
 import { request } from '#src/agent/request';
-import { ask, nothing } from '#src/agent/step';
-import { item } from '#src/run/item';
-import type { Scope } from '#src/run/scope';
 
 // One question to the model, and its answer added to the messages.
 async function think(job: Job, old: State): Promise<State> {
@@ -19,54 +18,21 @@ async function think(job: Job, old: State): Promise<State> {
   await within(job, old);
   const plan = (await job.plan?.(old)) ?? {};
   const models = plan.model ? [plan.model] : job.models;
-  // Guards must see a text before anyone else does, so it is not streamed.
-  const held = job.guards.has('output') || (job.hosted.length > 0 && job.guards.has('result'));
-  const own: Scope = held ? { ...scope, emit: undefined } : scope;
   // A plan that chooses the messages has to make them fit.
   const fit = plan.messages
     ? undefined
     : job.press?.fit(old, (at) => request(job, at, plan), scope);
-  const step = await ask(models, request(job, old, plan), own, fit?.again);
+  const { step, check } = await write(job, models, request(job, old, plan), fit?.again);
   const state = fit?.state() ?? old;
-  const content = held ? await job.guards.output(step.blocks) : step.blocks;
-  if (held) {
-    const { tell, close } = teller(scope, job.hosted);
-    for (const block of content.filter(({ type }) => type !== 'reasoning')) {
-      tell(block);
-    }
-    close(content);
-  }
-  return {
-    ...append(state, [{ role: 'assistant', content }]),
+  const next: State = {
+    ...state,
     usage: spend(job, state.usage, step.usage),
     steps: state.steps + 1,
     reason: step.reason,
   };
-}
-
-// Where the run stands: where it stopped, or at the start with a checked input.
-async function begin({ scope, guards, messages, made }: Job): Promise<State> {
-  if (isstate(scope.state)) {
-    return made ? { ...scope.state, made } : scope.state;
-  }
-  const empty: State = {
-    // Finer than `Date.now`, so that runs that follow at once keep their order.
-    time: performance.timeOrigin + performance.now(),
-    messages: [],
-    usage: nothing,
-    steps: 0,
-    reason: 'other',
-    ...(made && { made }),
-  };
-  if (!guards.has('input')) {
-    // A crash must not undo what was chosen for this run.
-    await (made && scope.save?.(empty));
-    return empty;
-  }
-  const input = await guards.input(messages);
-  const state: State = { ...empty, input: input.map((message) => item(message)) };
-  await scope.save?.(state);
-  return state;
+  return check
+    ? checked(job, next, check)
+    : append(next, [{ role: 'assistant', content: step.blocks }]);
 }
 
 // Ends the run with an answer, unless there is something left to do.

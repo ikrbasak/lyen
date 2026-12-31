@@ -6,18 +6,21 @@ import type { Cache } from '#src/service/cache';
 import type { Topic, WaitOptions } from '#src/run/topic';
 import type { Store } from '#src/service/store';
 import type { Span, Tracer } from '#src/service/trace';
+import type { Mail } from '#src/talk/mail';
 
 /**
  * What happened in a run. `call` tells apart the calls of one tool, and is the
  * id that the model gave, if a model called it. A tool that pauses neither ends
  * nor fails, and starts again when the run goes on. `by` is the provider of the
- * model, if that runs the tool.
+ * model, if that runs the tool. `message` is one that a person sent while the
+ * agent worked, once the agent has read it.
  */
 export type Happening =
   | { readonly type: 'start'; readonly input: unknown; readonly call: string; readonly by?: string }
   | { readonly type: 'end'; readonly data: unknown; readonly call: string; readonly by?: string }
   | { readonly type: 'fail'; readonly error: string; readonly call: string; readonly by?: string }
   | { readonly type: 'data'; readonly data: unknown }
+  | { readonly type: 'message'; readonly message: Message }
   | { readonly type: 'source'; readonly source: SourceBlock; readonly message: string }
   | { readonly type: 'file'; readonly file: FileBlock; readonly message: string }
   | {
@@ -71,6 +74,8 @@ export type Scope = {
   readonly answer: { readonly value: unknown } | undefined;
   /** Takes the messages sent with `app.nudge` since the last call. Only the outermost agent reads them. */
   readonly inbox: (() => readonly Message[]) | undefined;
+  /** What people say in the conversation of this run. Only the outermost agent reads it. */
+  readonly mail: Mail | undefined;
 };
 
 /** Which run a function is called in. */
@@ -159,6 +164,7 @@ export function root(opts: Partial<Scope> = {}): Scope {
     durable: false,
     answer: undefined,
     inbox: undefined,
+    mail: undefined,
     ...opts,
   };
 }

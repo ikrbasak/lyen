@@ -88,6 +88,8 @@ export type Message =
        * background, or a guard that asked for another answer.
        */
       readonly from?: 'goal' | 'task' | 'guard';
+      /** The id it was said with, if it came through `app.say`. Models do not get it. */
+      readonly id?: string;
     }
   | { readonly role: 'assistant'; readonly content: readonly Block[] }
   | { readonly role: 'tool'; readonly content: readonly ResultBlock[] };

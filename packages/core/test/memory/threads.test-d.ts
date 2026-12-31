@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, test } from 'vitest';
 import { createMemory, createStore } from '#src/index';
-import type { Memory, StoredMemory, ThreadInfo, ThreadTurn } from '#src/index';
+import type { Memory, StoredMemory, ThreadInfo, ThreadTurn, Threads } from '#src/index';
 
 const memory = createMemory({ store: createStore() });
 const { threads } = memory;
@@ -9,7 +9,7 @@ describe('thread types', () => {
   test('a stored memory is a memory with threads', () => {
     expectTypeOf(memory).toEqualTypeOf<StoredMemory>();
     expectTypeOf(memory).toExtend<Memory>();
-    expectTypeOf<Memory>().not.toHaveProperty('threads');
+    expectTypeOf<Memory['threads']>().toEqualTypeOf<Pick<Threads, 'get' | 'turns'> | undefined>();
   });
 
   test('each method says what it gives', () => {

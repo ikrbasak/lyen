@@ -129,13 +129,17 @@ export async function runcalls(job: Job, state: State, crew: Crew): Promise<Mess
     saved,
     (inner): State => ({ ...state, calls: inner }),
     async (scope) =>
-      many({ ...scope, inbox: undefined }, { count: calls.length }, async (at, own) => {
-        const call = calls[at];
-        if (call && !hidden.has(call.name) && aside(job, call)) {
-          return crew.start(`${state.steps}/${at}`, call);
-        }
-        return call && runcall({ job, hidden }, call, own);
-      }),
+      many(
+        { ...scope, inbox: undefined, mail: undefined },
+        { count: calls.length },
+        async (at, own) => {
+          const call = calls[at];
+          if (call && !hidden.has(call.name) && aside(job, call)) {
+            return crew.start(`${state.steps}/${at}`, call);
+          }
+          return call && runcall({ job, hidden }, call, own);
+        },
+      ),
   );
   return { role: 'tool', content: results.filter((result) => isresult(result)) };
 }

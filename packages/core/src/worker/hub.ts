@@ -3,6 +3,7 @@ import type { Records, Saved } from '#src/run/record';
 import type { Events } from '#src/service/events';
 import type { Logger } from '#src/service/log';
 import type { Store } from '#src/service/store';
+import type { Mail } from '#src/talk/mail';
 import type { Bag, Unit } from '#src/tool/exec';
 import type { LooseQueue } from '#src/worker/control';
 import type { Triggers } from '#src/worker/dispatch';
@@ -44,6 +45,14 @@ export type LooseWork = {
   readonly crons?: readonly LooseCron[];
 } & WorkSettings;
 
+/** How a worker does a run. */
+export type Going = {
+  readonly lease: Lease;
+  readonly signal: AbortSignal;
+  /** What it reads, if it is part of a conversation. */
+  readonly mail: Mail | undefined;
+};
+
 /** What a worker needs from its app. */
 export type Hub = {
   readonly store: Store;
@@ -52,7 +61,7 @@ export type Hub = {
   readonly jobs: Jobs;
   readonly events: Events | undefined;
   readonly log: Logger;
-  readonly go: (run: Saved, lease: Lease, signal: AbortSignal) => Promise<unknown>;
+  readonly go: (run: Saved, how: Going) => Promise<unknown>;
   readonly queue: (name: string, input: unknown, opts: LooseQueue) => Promise<string>;
   /** Whether the app has a tool of this name. A newer version may queue others. */
   readonly has: (name: string) => boolean;

@@ -12,6 +12,7 @@ import type {
 import type { Finished } from '#src/run/finish';
 import type { Control } from '#src/run/track';
 import type { Topic } from '#src/run/topic';
+import type { Line, Said, SayOptions, Talkers } from '#src/talk/types';
 import type { In, Out, Schema } from '#src/tool/schema';
 import type { Data, Own, Tools } from '#src/tool/tools';
 import type { Crons } from '#src/worker/plan';
@@ -175,6 +176,26 @@ export type App<TTools extends Tools<never>, TContext = Record<never, never>> = 
    * ```
    */
   answer: (id: string, value: unknown) => Promise<void>;
+  /**
+   * Says something in a conversation. If no run is active in it, a worker starts one; if there is
+   * one, `busy` decides whether that reads the message, is interrupted, or is waited for. So there
+   * is never more than one run of `say` at a time in a conversation, also across processes.
+   * Resolves once the message is saved. From then on it is not lost, and handled once.
+   *
+   * Needs an agent with a `memory`, and a worker. Rejects with a {@link NotFoundError} if the
+   * conversation belongs to another `user`. It believes the `user` and the `context` that it gets,
+   * so take them from your own session, never from the request.
+   *
+   * @example
+   * ```ts
+   * const { run } = await app.say("chat", { prompt: "Hi", thread: "t1", user: "ada" }, { id: "msg-7" });
+   * ```
+   */
+  say: <TName extends Talkers<TTools>>(
+    name: TName,
+    line: Line,
+    ...more: More<Own<TContext, TTools[TName]>, SayOptions>
+  ) => Promise<Said>;
   /**
    * Sends an event, which a worker hands to triggers and to runs that wait for
    * it. Resolves to the id of the event once it is saved. Rejects with a

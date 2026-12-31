@@ -38,6 +38,17 @@ export function without(state: unknown, places: readonly number[]): State {
   return { done: keep(done), open: keep(open), next: gone.has(String(next)) ? undefined : next };
 }
 
+/**
+ * Reads what finished parts returned.
+ *
+ * @param state - What {@link many} saved.
+ * @returns A function that gives the result of the part at a position, if it has finished.
+ */
+export function doneof(state: unknown): (at: number) => unknown {
+  const done = isstate(state) ? state.done : {};
+  return (at) => done[at]?.value;
+}
+
 // Hands out each part once, when all that it waits for is done.
 type Queue = {
   readonly first: readonly number[];

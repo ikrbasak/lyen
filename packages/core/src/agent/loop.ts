@@ -4,11 +4,11 @@ import { checked, write } from '#src/agent/checked';
 import { compacted } from '#src/agent/compact';
 import { hire } from '#src/agent/crew';
 import type { Crew } from '#src/agent/crew';
-import { owed } from '#src/agent/hosted';
-import { judged, lasting } from '#src/agent/goal';
+import { finish, silent } from '#src/agent/finish';
+import { hear } from '#src/agent/heard';
 import type { Job, Reply, State } from '#src/agent/job';
 import { spend, within } from '#src/agent/limit';
-import { answer, append } from '#src/agent/reply';
+import { append } from '#src/agent/reply';
 import { request } from '#src/agent/request';
 
 // One question to the model, and its answer added to the messages.
@@ -35,17 +35,6 @@ async function think(job: Job, old: State): Promise<State> {
     : append(next, [{ role: 'assistant', content: step.blocks }]);
 }
 
-// Ends the run with an answer, unless there is something left to do.
-async function finish(job: Job, state: State): Promise<Reply<unknown> | State> {
-  const tried = await answer(job, state);
-  const res = 'data' in tried ? await judged(job, state, tried) : tried;
-  if ('data' in res) {
-    const messages = [...job.messages, ...lasting(res.messages)];
-    await job.keep?.({ time: state.time, messages });
-  }
-  return res;
-}
-
 async function work(first: Job, crew: Crew, start: State): Promise<Reply<unknown>> {
   const { scope } = first;
   let state = start;
@@ -53,18 +42,16 @@ async function work(first: Job, crew: Crew, start: State): Promise<Reply<unknown
   for (;;) {
     const before = state;
     const busy = callsof(state.messages).length > 0;
-    const notes = busy ? [] : (scope.inbox?.() ?? []);
-    if (busy) {
-      state = append(state, [await crew.hold(runcalls(job, state, crew))]);
+    const read = await hear(job, state, busy);
+    if (busy || read !== state) {
+      state = read === state ? append(state, [await crew.hold(runcalls(job, state, crew))]) : read;
       // The answer belongs to the call that was paused, and to no later one.
       job = { ...first, scope: { ...scope, answer: undefined } };
-    } else if (notes.length > 0) {
-      state = append(state, await job.guards.input(notes));
     } else if (crew.ready()) {
       state = append(state, [crew.take()]);
     } else if (job.press?.ready() === true) {
       state = job.press.take(state);
-    } else if (state.messages.at(-1)?.role === 'assistant' && !owed(job.hosted, state)) {
+    } else if (silent(job, state)) {
       const res = (await crew.wait()) ? state : await finish(job, state);
       if ('data' in res) {
         return res;

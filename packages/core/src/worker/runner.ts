@@ -1,5 +1,7 @@
 import { StoppedError, ValidationError } from '#src/run/error';
 import type { Row, Saved } from '#src/run/record';
+import { open } from '#src/talk/mail';
+import { enter } from '#src/talk/next';
 import { hopeless } from '#src/tool/exec';
 import { tell } from '#src/worker/hub';
 import type { Hub, LooseWork } from '#src/worker/hub';
@@ -33,16 +35,37 @@ async function reject({ saved, log }: Hub, run: Saved, error: unknown): Promise<
   return true;
 }
 
+// A process that was cut off for a while has queued a run that is over.
+async function forget({ saved, jobs }: Hub, id: string, key: string): Promise<void> {
+  await saved.drop(id);
+  await jobs.settle(id, key, { retry: false });
+}
+
+// A run that takes its process down each time must not go on forever.
+async function abandon({ saved, jobs }: Hub, { id, key }: Due, run: Row): Promise<Error> {
+  const error = new Error(`Run ${id} was cut off ${run.job?.tries} times`);
+  await saved.write({ ...run, status: 'failed', until: undefined, error: error.message });
+  await jobs.settle(id, key, { retry: false });
+  return error;
+}
+
+type Why = {
+  readonly key: string;
+  readonly error: unknown;
+  /** Whether a message has interrupted it. */
+  readonly cut: boolean;
+};
+
 type Opts = LooseWork & { readonly ttl: number; readonly gate: Gate };
 
 export function runner(hub: Hub, { ttl, gate, done, failed }: Opts, closing: AbortSignal): Runner {
   const { store, saved, jobs, log } = hub;
 
-  async function fail(run: Saved, key: string, error: unknown): Promise<void> {
+  async function fail(run: Saved, { key, error, cut }: Why): Promise<void> {
     const { id, name } = run;
     const wrong = await reject(hub, run, error);
-    const again = closing.aborted && !(error instanceof StoppedError);
-    await jobs.settle(id, key, { retry: !hopeless(error), again });
+    const again = (closing.aborted || cut) && !(error instanceof StoppedError);
+    await jobs.settle(id, key, { retry: !hopeless(error), again, thread: run.job?.talk?.thread });
     const now = await saved.peek(id);
     if (!wrong && (!now || now.status === 'failed')) {
       await tell(log, async () => failed?.({ id, name, error }));
@@ -50,26 +73,25 @@ export function runner(hub: Hub, { ttl, gate, done, failed }: Opts, closing: Abo
   }
 
   async function perform({ id, name, key }: Due, run: Saved, lease: Lease): Promise<void> {
+    if (!(await enter(store, run))) {
+      await forget(hub, id, key);
+      return;
+    }
     await saved.write(run);
-    const work = hub.go(run, lease, AbortSignal.any([lease.lost, closing]));
+    const post = open(hub, run.job, lease);
+    const signal = AbortSignal.any([lease.lost, closing, ...(post ? [post.cut] : [])]);
+    const work = hub.go(run, { lease, signal, mail: post?.mail });
     // Those who follow the run can join from here on.
     void announce(hub, id);
     const [res] = await Promise.allSettled([work]);
+    post?.close();
     // If another worker took over, it decides from here on.
     if (res.status === 'rejected' && !lease.lost.aborted) {
-      await fail(run, key, res.reason);
+      await fail(run, { key, error: res.reason, cut: post?.cut.aborted === true });
     } else if (res.status === 'fulfilled' && !lease.lost.aborted) {
-      await jobs.settle(id, key, { retry: false });
+      await jobs.settle(id, key, { retry: false, thread: run.job?.talk?.thread });
       await tell(log, async () => done?.({ id, name, data: res.value }));
     }
-  }
-
-  // A run that takes its process down each time must not go on forever.
-  async function abandon({ id, name, key }: Due, run: Row): Promise<void> {
-    const error = new Error(`Run ${id} was cut off ${run.job?.tries} times`);
-    await saved.write({ ...run, status: 'failed', until: undefined, error: error.message });
-    await jobs.settle(id, key, { retry: false });
-    await tell(log, async () => failed?.({ id, name, error }));
   }
 
   async function claimed(due: Due, lease: Lease): Promise<Ran> {
@@ -77,13 +99,14 @@ export function runner(hub: Hub, { ttl, gate, done, failed }: Opts, closing: Abo
     const old = await saved.read(id);
     const stale = old?.until === undefined || duekey(id, old.until) !== key;
     if (!old?.job || stale || old.status === 'failed' || old.status === 'stopped') {
-      await jobs.settle(id, key, { retry: true });
+      await jobs.settle(id, key, { retry: true, thread: due.thread });
       return {};
     }
     const { job } = old;
     const tries = old.status === 'paused' ? 1 : job.tries + 1;
     if (tries > job.retry.max + 1) {
-      await abandon(due, old);
+      const error = await abandon(hub, due, old);
+      await tell(log, async () => failed?.({ id, name: due.name, error }));
       return {};
     }
     const { group, until, leave } = await gate.enter(old);

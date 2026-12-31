@@ -42,7 +42,7 @@ export type Part = {
   readonly id: string;
   readonly parts?: readonly Part[];
   /** What it remembers, if it is an agent with a memory. */
-  readonly memory?: Pick<Memory, 'check'>;
+  readonly memory?: Pick<Memory, 'check' | 'threads'>;
 };
 
 /**

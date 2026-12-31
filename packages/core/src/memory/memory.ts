@@ -1,4 +1,5 @@
 import type { Message } from '#src/agent/message';
+import type { Threads } from '#src/memory/threads';
 import type { Scope } from '#src/run/scope';
 import type { Unit } from '#src/tool/exec';
 
@@ -51,6 +52,11 @@ export type Memory = {
   read(thread: string): Promise<readonly Message[]>;
   /** Forgets a conversation, or everything about a person. */
   delete(owner: Owner): Promise<void>;
+  /**
+   * Whose conversations these are, and what was said in them. Needed for `app.say` and
+   * `app.listen`.
+   */
+  readonly threads?: Pick<Threads, 'get' | 'turns'>;
   /** Rejects if it cannot be reached. Used by `app.ready` and `app.health`. */
   check?(): Promise<void>;
 };

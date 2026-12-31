@@ -3,6 +3,7 @@ import type { Row } from '#src/run/record';
 import { turnof } from '#src/run/progress';
 import type { Tracker } from '#src/run/track';
 import { automatic } from '#src/run/topic';
+import type { Part } from '#src/talk/box';
 import { find } from '#src/tool/exec';
 import type { Bag, Unit } from '#src/tool/exec';
 import { parse } from '#src/tool/schema';
@@ -21,23 +22,36 @@ export type LooseQueue = {
   readonly keep?: number;
 };
 
+type Queueing = {
+  readonly name: string;
+  readonly input: unknown;
+  /** The conversation it is for. */
+  readonly talk?: Part;
+} & LooseQueue;
+
+// The record of a run that waits for a worker.
+export function create(call: Queueing): Row {
+  const { name, input, id = crypto.randomUUID(), context, retry, keep = cfg.keep, talk } = call;
+  const from = turnof();
+  const retries = { max: cfg.max, delay: cfg.delay, ...retry };
+  const job = { context, tries: 0, keep, retry: retries, ...(talk && { talk }) };
+  const rest = { status: 'queued', question: undefined, inbox: [] } as const;
+  return { id, name, input, time: Date.now(), job, from, last: from, ...rest };
+}
+
 // Checks and saves a run for a worker.
 export async function enqueue(
   hub: Hub,
   tools: Readonly<Record<string, Unit>>,
-  call: { readonly name: string; readonly input: unknown } & LooseQueue,
+  call: Omit<Queueing, 'talk'>,
 ): Promise<string> {
-  const { name, input, id = crypto.randomUUID(), delay = 0, context, retry } = call;
-  const { keep = cfg.keep } = call;
+  const { name, input, delay = 0 } = call;
   const tool = find(tools, name);
   await parse(tool.input, input, tool.id);
-  const time = Date.now();
-  const from = turnof();
-  const job = { context, tries: 0, keep, retry: { max: cfg.max, delay: cfg.delay, ...retry } };
-  const rest = { status: 'queued', question: undefined, inbox: [] } as const;
-  await hub.jobs.add({ id, name, input, time, job, from, last: from, ...rest }, time + delay);
+  const row = create(call);
+  await hub.jobs.add(row, row.time + delay);
   await ring(hub);
-  return id;
+  return row.id;
 }
 
 function waits(run: Row | undefined): run is Row {

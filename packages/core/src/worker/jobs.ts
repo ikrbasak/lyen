@@ -12,6 +12,8 @@ export type Due = {
   readonly id: string;
   readonly name: string;
   readonly time: number;
+  /** The conversation it is for. */
+  readonly thread?: string | undefined;
 };
 
 /** What to do with a run after it ended, besides what its record says. */
@@ -20,6 +22,8 @@ export type After = {
   readonly retry: boolean;
   /** Whether a stopped run goes back to the queue. */
   readonly again?: boolean;
+  /** The conversation it is for, if its record may be gone. */
+  readonly thread?: string | undefined;
 };
 
 /** The queued runs of one app. */
@@ -40,7 +44,9 @@ export function duekey(id: string, until: number): string {
   return `${cfg.prefix}${String(Math.ceil(until)).padStart(cfg.digits, '0')}/${id}`;
 }
 
-function isentry(value: unknown): value is { readonly id: string; readonly name: string } {
+type Pointer = Pick<Due, 'id' | 'name' | 'thread'>;
+
+function isentry(value: unknown): value is Pointer {
   return typeof value === 'object' && value !== null && 'id' in value && 'name' in value;
 }
 
@@ -63,19 +69,41 @@ async function woken(store: Store, { id }: Row): Promise<boolean> {
   return found;
 }
 
-type Place = { readonly store: Store; readonly saved: Records };
+type Place = {
+  readonly store: Store;
+  readonly saved: Records;
+  /** Lets a conversation go on after one of its runs has ended. */
+  readonly over: (thread: string, id: string, run: Row | undefined) => Promise<void>;
+  /** Whether a paused run has a message to read. */
+  readonly wanted: (run: Row) => Promise<boolean>;
+};
+
+// Makes a paused run go on, if what it waits for or a message has come.
+async function called({ store, saved, wanted }: Place, run: Row): Promise<number | undefined> {
+  const until = Date.now();
+  if (await woken(store, run)) {
+    await saved.write({ ...run, until });
+    return until;
+  }
+  if (run.job && (await wanted(run))) {
+    // It no longer waits, so nobody must be told that it does.
+    const job = { ...run.job, tries: 0 };
+    await saved.write({ ...run, status: 'queued', question: undefined, until, job });
+    return until;
+  }
+  return undefined;
+}
 
 // Returns when the run goes on, if it does by itself.
 async function plan(
-  { store, saved }: Place,
+  place: Place,
   run: Row,
   { retry, again = false }: After,
 ): Promise<number | undefined> {
+  const { saved } = place;
   const { status, job, until } = run;
-  if (status === 'paused' && job && (await woken(store, run))) {
-    const now = Date.now();
-    await saved.write({ ...run, until: now });
-    return now;
+  if (status === 'paused' && job) {
+    return (await called(place, run)) ?? until;
   }
   if (status === 'queued' || status === 'running' || status === 'paused') {
     return until;
@@ -97,10 +125,12 @@ async function plan(
 // Keeps the runs that wait for a worker. The record of a run says when it is
 // due, and a sorted entry points to it, so a worker finds it without reading
 // all records. The record is always written first.
-export function jobs(store: Store, saved: Records): Jobs {
-  async function point({ id, name }: Row, until: number): Promise<string> {
+export function jobs(place: Place): Jobs {
+  const { store, saved, over } = place;
+  async function point({ id, name, job }: Row, until: number): Promise<string> {
     const key = duekey(id, until);
-    await store.set(key, { id, name });
+    const thread = job?.talk?.thread;
+    await store.set(key, { id, name, ...(thread !== undefined && { thread }) } satisfies Pointer);
     return key;
   }
 
@@ -116,7 +146,11 @@ export function jobs(store: Store, saved: Records): Jobs {
       const list = await store.list(cfg.prefix, { after, first });
       return list.flatMap(({ key, value }) => {
         const time = Number(key.slice(cfg.prefix.length, cfg.prefix.length + cfg.digits));
-        return isentry(value) ? { key, id: value.id, name: value.name, time } : [];
+        if (!isentry(value)) {
+          return [];
+        }
+        const { id, name, thread } = value;
+        return { key, id, name, time, thread };
       });
     },
     settle: async (id, key, after) => {
@@ -124,8 +158,13 @@ export function jobs(store: Store, saved: Records): Jobs {
       if (!run) {
         await store.delete(wakekey(id));
       }
-      const until = run && (await plan({ store, saved }, run, after));
+      const until = run && (await plan(place, run, after));
       const next = run && until !== undefined ? await point(run, until) : undefined;
+      const thread = run?.job?.talk?.thread ?? after.thread;
+      if (thread !== undefined && next === undefined && run?.status !== 'paused') {
+        // Before the entry goes, so that a crash cannot leave messages behind.
+        await over(thread, id, run);
+      }
       if (key !== undefined && key !== next) {
         await store.delete(key);
       }
@@ -142,7 +181,7 @@ export function jobs(store: Store, saved: Records): Jobs {
           return await work(lease);
         } finally {
           if (!lease.lost.aborted) {
-            await res.settle(id, key, { retry: false });
+            await res.settle(id, key, { retry: false, thread: old?.job?.talk?.thread });
           }
         }
       } finally {

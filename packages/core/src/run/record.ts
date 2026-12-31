@@ -3,6 +3,7 @@ import { NotFoundError } from '#src/run/error';
 import { progress } from '#src/run/progress';
 import type { Progress, Reached } from '#src/run/progress';
 import type { Store } from '#src/service/store';
+import type { Part } from '#src/talk/box';
 import type { Bag } from '#src/tool/exec';
 
 /**
@@ -37,6 +38,8 @@ export type Job = {
   readonly answer?: { readonly value: unknown } | undefined;
   /** For how many milliseconds the result is kept. */
   readonly keep?: number | undefined;
+  /** The conversation it was started for. */
+  readonly talk?: Part | undefined;
 };
 
 /** What is saved about a run, besides its progress. It is written only when the status changes. */

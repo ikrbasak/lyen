@@ -5,6 +5,8 @@ export type Lease = {
   /** Aborts when another process may have taken over. */
   readonly lost: AbortSignal;
   readonly release: () => Promise<void>;
+  /** Whether no other process had it up to now. */
+  readonly held: () => Promise<boolean>;
 };
 
 /** A lease, or when to look again if another process has it. */
@@ -74,6 +76,10 @@ export async function take(store: Store, id: string, ttl: number): Promise<Claim
   }
   const lease: Lease = {
     lost: lost.signal,
+    held: async () => {
+      const [top] = await store.list(prefix, { last: 1 });
+      return isholder(top?.value) && top.value.token === token;
+    },
     release: async () => {
       clearInterval(timer);
       if (!lost.signal.aborted) {

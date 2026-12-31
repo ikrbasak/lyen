@@ -79,7 +79,7 @@ async function run(pool: Pool, key: string, first: Task): Promise<void> {
     }
   }
   try {
-    const own: Scope = { ...scope, signal, state, answer, save, inbox: undefined };
+    const own: Scope = { ...scope, signal, state, answer, save, inbox: undefined, mail: undefined };
     const result = item({ ...(await work(call, own)) });
     tasks.set(key, { call, result });
     await scope.save?.(whole(pool));

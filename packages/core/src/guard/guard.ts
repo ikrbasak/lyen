@@ -197,9 +197,9 @@ export function fence(guards: Guards<Bag>, deps: Bag, scope: Scope): Fence {
     }
     const { content } = message;
     if (typeof content === 'string') {
-      return { role: 'user', content: await check('input', content) };
+      return { ...message, content: await check('input', content) };
     }
-    return { role: 'user', content: await texts('input', content) };
+    return { ...message, content: await texts('input', content) };
   }
   async function findings(blocks: readonly Block[]): Promise<readonly Block[]> {
     return Promise.all(

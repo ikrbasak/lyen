@@ -5,6 +5,8 @@ import type { Events } from '#src/service/events';
 import type { Logger } from '#src/service/log';
 import type { Store } from '#src/service/store';
 import { find } from '#src/tool/exec';
+import { over } from '#src/talk/next';
+import { wanted } from '#src/talk/wake';
 import type { Bag } from '#src/tool/exec';
 import type { Tools } from '#src/tool/tools';
 import { enqueue } from '#src/worker/control';
@@ -29,15 +31,20 @@ export function createHub(
     ends,
     events,
     log,
-    jobs: jobs(store, saved),
+    jobs: jobs({
+      store,
+      saved,
+      over: async (...ended) => over(hub, ...ended),
+      wanted: async (run) => wanted({ store, saved }, run),
+    }),
     bells: new Set(),
     waiting: new Map(),
     triggers: new Map(),
     tool: (name) => find(tools, name),
     has: (name) => Object.hasOwn(tools, name),
-    go: async (old, { lost }, signal) => {
+    go: async (old, { lease: { lost }, signal, mail }) => {
       const { id, name, input, state, job } = old;
-      const scope = root({ ...base, id, state, signal, answer: job?.answer, durable: true });
+      const scope = root({ ...base, id, state, signal, answer: job?.answer, mail, durable: true });
       return go({ name, input, context: job?.context, old, lost }, scope);
     },
     queue: async (name, input, more) => enqueue(hub, tools, { name, input, ...more }),

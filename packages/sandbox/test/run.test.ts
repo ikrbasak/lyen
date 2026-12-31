@@ -36,7 +36,7 @@ describe('the tool that runs programs', () => {
   });
 
   test('says how a program was stopped', async () => {
-    await using own = await create({ limits: { timeout: 300, max: 50 } });
+    await using own = await create({ limits: { timeout: 300, max: 100 } });
     const res = await play(
       own,
       call('run', { program: 'sleep', args: ['5'] }),
@@ -46,7 +46,7 @@ describe('the tool that runs programs', () => {
 
     expect(res.flat()).toStrictEqual([
       '[Stopped, because it took too long.]\n',
-      `[Stopped, because it wrote too much.]\n${'y\n'.repeat(25)}`,
+      `[Stopped, because it wrote too much.]\n${'y\n'.repeat(50)}`,
       expect.stringMatching(/^\[Exit code 127\.\]\n.*nope/u),
     ]);
   });

@@ -59,6 +59,7 @@ import { router } from "@lyen/ai-sdk";
 import { calls, createFeedback, evaluate, includes } from "@lyen/evals";
 import { otel } from "@lyen/otel";
 import { readSkills } from "@lyen/skills";
+import { ConnectionError, createClient } from "@lyen/mcp";
 import { FileError, html, pdf } from "@lyen/files";
 import { createKnowledge, createSearch, embed, knowledgeTools } from "@lyen/rag";
 import type { KnowledgeBase } from "@lyen/rag";
@@ -161,6 +162,10 @@ const { pages } = await pdf(new TextEncoder().encode(file));
 if (pages[0]?.text !== "Hello") throw new Error("The PDF is wrong");
 const broken: unknown = await pdf(new Uint8Array()).catch((error: unknown) => error);
 if (!(broken instanceof FileError)) throw new Error("Expected a FileError");
+const remote = { id: "shop", name: "Shop", description: "Orders", log };
+const shop = createClient({ ...remote, server: { command: "no-such-program" } });
+const gone: unknown = await shop.list().catch((error: unknown) => error);
+if (!(gone instanceof ConnectionError)) throw new Error("Expected a ConnectionError");
 const pool: Pool = {
   query: async () => ({ rows: [{ value: '"kept"' }] }),
   connect: async () => { throw new Error("Not used"); },
@@ -192,6 +197,7 @@ try {
     'files',
     'otel',
     'skills',
+    'mcp',
   ]) {
     run(
       'pnpm',
@@ -210,6 +216,7 @@ try {
     '@lyen/files': 'file:./files.tgz',
     '@lyen/otel': 'file:./otel.tgz',
     '@lyen/skills': 'file:./skills.tgz',
+    '@lyen/mcp': 'file:./mcp.tgz',
     ...versions,
   };
   writeFileSync(

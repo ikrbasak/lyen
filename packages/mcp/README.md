@@ -1,0 +1,110 @@
+# @lyen/mcp
+
+Use the tools of [MCP](https://modelcontextprotocol.io) servers in Lyen.
+
+```sh
+pnpm add @lyen/mcp
+```
+
+```ts
+import { createKit } from '@lyen/core';
+import { createClient } from '@lyen/mcp';
+import type { Client } from '@lyen/mcp';
+
+const { agent, start } = createKit<{ github: Client }>();
+
+const helper = agent({
+  id: 'helper',
+  name: 'Helper',
+  description: 'Works on issues',
+  model,
+  instructions: 'Help with issues.',
+  needs: ['github'],
+  extra: async ({ deps }) => ({
+    tools: await deps.github.tools({ approve: ({ tool }) => tool.tool !== 'list_issues' }),
+  }),
+});
+
+await using github = createClient({
+  id: 'github',
+  name: 'GitHub',
+  description: 'Issues and code',
+  server: { url: 'https://mcp.example.com', headers: { authorization: `Bearer ${token}` } },
+  log,
+});
+const app = start({ agents: { helper }, deps: { github }, log });
+```
+
+A client is a dependency like any other: an app that lacks it does not compile, and a test passes a fake. It connects when it is first used.
+
+## Tools
+
+`client.tools` gives what the server offers now. Use it in `extra`, which runs for each run, or once in `tools`.
+
+- `approve` is required, because a server can add tools at any time. Its function gets the tool, the input and the run.
+- `only` takes some of the tools, by name or by a function.
+- `optional: true` goes on without the tools when the server gives no answer. One server that is down then does not stop the run.
+- Names begin with the `id` of the client, such as `github_list_issues`. Characters that models do not allow are replaced, and such a name ends with a short hash.
+- A model sees the structured result if there is one, and the text otherwise. It cannot see pictures and files yet and gets a line about them. `app.run` and the events of a stream have all of it.
+
+If you know the input of a tool, make a tool of your own. The model then reads your description and your schema, which the server cannot change:
+
+```ts
+const report = tool({
+  id: 'report-bug',
+  name: 'Report a bug',
+  description: 'Opens an issue in our repository',
+  input: z.object({ title: z.string() }),
+  needs: ['github'],
+  run: async ({ input, deps, ...ctx }) =>
+    deps.github.call('create_issue', { ...input, repo: 'lyen' }, { ...ctx, output: issue }),
+});
+```
+
+`output` checks the structured result and gives it its type. Pass on `ctx`, so that the call can be cancelled, report progress and ask questions.
+
+## One client for each customer
+
+Pass a function that makes the client, and take the customer from `context`:
+
+```ts
+extra: async ({ deps }) => ({ tools: await deps.shops(deps.session).tools({ approve: true }) }),
+```
+
+Keep the clients in a map if customers come back often, by a key that no other customer can have. A remote connection closes after five minutes without a request, or after `idle`, and opens again when needed. A local program stays until `close`, unless you set `idle`.
+
+## Questions of a server
+
+A server can ask the user something in the middle of a call. The run pauses with a question of type `mcp`, also for days and across processes. Answer it like any other:
+
+```ts
+await app.resume('helper', id, { action: 'accept', content: { sure: true } });
+```
+
+The other actions are `decline` and `cancel`. This works with servers of the protocol version `2026-07-28`. Older ones ask while the call is open, which cannot be saved, so their questions are cancelled. A server can also refuse an answer that comes late.
+
+## Sign in
+
+`server.headers` is an object, or a function if a token changes. It goes only to the server itself. `server.auth` takes `{ token: async () => "..." }` or an `OAuthClientProvider` of [the MCP SDK](https://ts.sdk.modelcontextprotocol.io/v2/clients/oauth), which keeps the tokens where you want. When a person must sign in, the provider gets the address, and requests fail with the reason `unauthorized`. After the person came back, compare `state` and call `client.finish(query)`.
+
+## When something fails
+
+- `RemoteError`: the server answered with an error, for example because a tool failed. It is never retried.
+- `ConnectionError`: there was no good answer. `reason` is `offline`, `timeout`, `unauthorized`, `invalid` or `closed`, and the details are in `cause`.
+- The next request connects again. Lists are asked for a second time if an old connection turns out to be gone. A tool call is not, unless you set `retry` on a tool of your own, because the server may have done the work.
+- A request ends after `timeout`, one minute by default, and a message can have at most `max` bytes, 10 MB by default.
+- `client.check` fits `checks` of `start`.
+
+## Trust
+
+A server is a stranger, and all it sends is text that can try to mislead a model.
+
+- Names, descriptions and results reach the model only as tools and results, never as instructions. They can still contain some. Use the `injection` guard and `approve`.
+- `hints` such as `readonly` are what the server says about itself. Do not skip approval because of them, unless you trust it.
+- A server can change what a tool does or says at any time. Name the tools you want in `only`, or wrap them as shown above.
+- A question of a server can ask for secrets. Show people who asks, and the whole address before you open one.
+- A local server is a program with your rights. It gets only a few environment variables, but it can read your files. Never take its command from a user.
+- An address from a user can point into your own network, and OAuth goes to addresses that the server names. Pass a `fetch` that allows only some hosts.
+- A schema from a server is checked in your process, and one made to be slow can hold it up.
+
+Both ways to connect are supported, standard input and output and Streamable HTTP, with the protocol versions from `2024-10-07` to `2026-07-28`. The old transport with only server-sent events is not.

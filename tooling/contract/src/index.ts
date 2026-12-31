@@ -7,4 +7,6 @@ export { keywords } from '#src/keywords';
 export { pruning } from '#src/prune';
 export type { Pruning } from '#src/prune';
 export { store } from '#src/store';
+export { talking } from '#src/talk';
+export type { Talk } from '#src/talk';
 export { vectors } from '#src/vectors';

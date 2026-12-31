@@ -1,5 +1,5 @@
 import { setTimeout } from 'node:timers/promises';
-import { cache, events, pruning, store } from '@lyen/contract';
+import { cache, events, pruning, store, talking } from '@lyen/contract';
 import { createKit, createVectors } from '@lyen/core';
 import { pino } from 'pino';
 import { describe, expect, test, vi } from 'vitest';
@@ -32,6 +32,13 @@ describe('the services in a Redis server', () => {
     await using own = await open();
 
     await expect(run(own.db.events)).resolves.toStrictEqual(expected);
+  });
+
+  test.each(talking)('talk: $name', async ({ run, expected }) => {
+    await using own = await open();
+    const other = await own.again();
+
+    await expect(run([own.db, other])).resolves.toStrictEqual(expected);
   });
 
   test('a list can be long', async () => {

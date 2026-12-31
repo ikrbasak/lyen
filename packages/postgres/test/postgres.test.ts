@@ -1,5 +1,5 @@
 import { setTimeout } from 'node:timers/promises';
-import { cache, keywords as cases, events, pruning, store, vectors } from '@lyen/contract';
+import { cache, keywords as cases, events, pruning, store, talking, vectors } from '@lyen/contract';
 import { createKit } from '@lyen/core';
 import { pino } from 'pino';
 import { describe, expect, test, vi } from 'vitest';
@@ -34,6 +34,13 @@ describe('the services in a Postgres server', () => {
     const vecs = await pgvector(own.pool, { size: 2 });
 
     await expect(run({ ...own.db, vectors: vecs })).resolves.toStrictEqual(expected);
+  });
+
+  test.each(talking)('talk: $name', async ({ run, expected }) => {
+    await using own = await open();
+    const other = await own.again();
+
+    await expect(run([own.db, other])).resolves.toStrictEqual(expected);
   });
 
   test.each(vectors)('vectors: $name', async ({ run, expected }) => {

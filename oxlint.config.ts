@@ -116,7 +116,7 @@ export default defineConfig({
     },
     {
       // These use what Node itself offers instead of a dependency.
-      files: ['packages/{evals,files,mcp,postgres,skills,sqlite}/**'],
+      files: ['packages/{evals,files,mcp,postgres,sandbox,skills,sqlite}/**'],
       rules: { 'import/no-nodejs-modules': 'off' },
     },
     {

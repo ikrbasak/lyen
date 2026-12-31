@@ -63,6 +63,7 @@ import { ConnectionError, createClient, createServer } from "@lyen/mcp";
 import { FileError, html, pdf } from "@lyen/files";
 import { createKnowledge, createSearch, embed, knowledgeTools } from "@lyen/rag";
 import type { KnowledgeBase } from "@lyen/rag";
+import { SandboxError, unsandboxed } from "@lyen/sandbox";
 import { postgres } from "@lyen/postgres";
 import type { Pool } from "@lyen/postgres";
 import { redis } from "@lyen/redis";
@@ -175,6 +176,12 @@ const near = createClient({
 const heard = await near.call("chat", { prompt: "Hi" });
 if (heard.text !== "Hello") throw new Error("The MCP server is wrong");
 await near.close();
+const box = unsandboxed({ folder: "." });
+await box.write("made/here", "Hello");
+const { out } = await box.run(["cat", "made/here"]);
+if (out !== "Hello") throw new Error("The program read something else");
+const away: unknown = await box.read("../x").catch((error: unknown) => error);
+if (!(away instanceof SandboxError)) throw new Error("Expected a SandboxError");
 const pool: Pool = {
   query: async () => ({ rows: [{ value: '"kept"' }] }),
   connect: async () => { throw new Error("Not used"); },
@@ -204,6 +211,7 @@ try {
     'evals',
     'rag',
     'files',
+    'sandbox',
     'otel',
     'skills',
     'mcp',
@@ -223,6 +231,7 @@ try {
     '@lyen/evals': 'file:./evals.tgz',
     '@lyen/rag': 'file:./rag.tgz',
     '@lyen/files': 'file:./files.tgz',
+    '@lyen/sandbox': 'file:./sandbox.tgz',
     '@lyen/otel': 'file:./otel.tgz',
     '@lyen/skills': 'file:./skills.tgz',
     '@lyen/mcp': 'file:./mcp.tgz',

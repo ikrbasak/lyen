@@ -71,6 +71,28 @@ describe('a server', () => {
     expect(JSON.stringify(res)).not.toContain('hunter2');
   });
 
+  test('sends the pictures and files that a tool shows', async () => {
+    await using open = new AsyncDisposableStack();
+    const shop = await client(open);
+    const res = await shop.call('chart', {});
+
+    expect(res).toStrictEqual({
+      text: '{"title":"Sales"}',
+      data: { title: 'Sales' },
+      content: [
+        { type: 'text', text: '{"title":"Sales"}' },
+        { type: 'file', media: 'image/png', data: 'aGk=' },
+        {
+          type: 'file',
+          media: 'application/pdf',
+          data: 'aGk=',
+          name: 'attachment:1/a%20b.pdf',
+        },
+        { type: 'link', media: 'image/png', uri: 'https://a.example/x.png', name: 'x.png' },
+      ],
+    });
+  });
+
   test('keeps the context of each request apart', async () => {
     await using open = new AsyncDisposableStack();
     const url = await serve(open);

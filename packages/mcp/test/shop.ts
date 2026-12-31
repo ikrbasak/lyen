@@ -9,6 +9,10 @@ import type { CallToolResult, InputRequiredResult } from '@modelcontextprotocol/
 import { z } from 'zod';
 
 /** What a test can see and change of a server. */
+// A picture of one pixel.
+export const dot =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
 export type Shop = {
   readonly calls: string[];
   /** Whether the server offers a tool that it did not have before. */
@@ -51,6 +55,7 @@ function basics(server: McpServer, state: Shop): void {
     content: [
       { type: 'text', text: 'Here' },
       { type: 'image', data: 'aGk=', mimeType: 'image/png' },
+      { type: 'image', data: dot, mimeType: 'image/png' },
       { type: 'resource_link', uri: 'shop://orders/7', name: 'Order 7' },
       { type: 'resource', resource: { uri: 'shop://note', text: 'A note' } },
       { type: 'resource', resource: { uri: 'shop://blob', blob: 'aGk=', mimeType: 'a/b' } },

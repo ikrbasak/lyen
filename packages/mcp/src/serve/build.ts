@@ -15,15 +15,11 @@ import type {
 } from '@modelcontextprotocol/server';
 import type { Hints } from '#src/options';
 import { asker } from '#src/serve/ask';
-import { isbag } from '#src/serve/desk';
 import type { Bag, Desk, LooseOptions } from '#src/serve/desk';
 import { describe } from '#src/serve/input';
+import { reply, textof } from '#src/serve/reply';
 import { PublicError, perform } from '#src/serve/run';
 import type { Job } from '#src/serve/run';
-
-function textof(data: unknown): string {
-  return typeof data === 'string' ? data : (JSON.stringify(data) ?? '');
-}
 
 function annotate({ readonly, destructive, idempotent, open }: Hints = {}): ToolAnnotations {
   return {
@@ -57,11 +53,7 @@ async function call(desk: Desk, job: Job): Promise<CallToolResult | InputRequire
     if ('pause' in res) {
       return res.pause;
     }
-    const { data } = res;
-    return {
-      content: [{ type: 'text', text: textof(data) }],
-      ...(isbag(data) && { structuredContent: { ...data } }),
-    };
+    return reply(res.data);
   } catch (error) {
     return { content: [{ type: 'text', text: tell(desk, error) }], isError: true };
   }

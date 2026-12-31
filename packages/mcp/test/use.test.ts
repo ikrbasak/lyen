@@ -1,4 +1,4 @@
-import { SuspendedError, createKit, mockModel } from '@lyen/core';
+import { SuspendedError, attach, createKit, mockModel } from '@lyen/core';
 import type { Message, ResultBlock, Turn } from '@lyen/core';
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
@@ -6,7 +6,7 @@ import { show } from '#src/index';
 import type { Client } from '#src/index';
 import { listen } from '#test/host';
 import { failure, kinds, log, pick, reach, remote } from '#test/set';
-import { modern, shop } from '#test/shop';
+import { dot, modern, shop } from '#test/shop';
 
 function resultsof({ role, content }: Message): readonly ResultBlock[] {
   return role === 'tool' ? content : [];
@@ -121,6 +121,10 @@ describe('client', () => {
     const res = await app.run('chat', 'Hi', { context: { token: 'ada' } });
     const results = res.messages.flatMap((message) => resultsof(message));
 
+    expect(results.map(({ files }) => files)).toStrictEqual([
+      undefined,
+      [{ type: 'file', data: dot, media: 'image/png' }],
+    ]);
     expect(results.map(({ data }) => data)).toStrictEqual([
       'Bearer ada',
       [
@@ -178,6 +182,25 @@ describe('client', () => {
     await expect(client.resources()).resolves.toStrictEqual([
       { uri: 'shop://note', name: 'note', media: 'text/plain' },
     ]);
+  });
+
+  test('shows a model only pictures that its provider will take', () => {
+    const file = { type: 'file', data: dot, media: 'image/png' } as const;
+    const line = '[A file of type image/png, which you cannot see]';
+    const wrong = [
+      { ...file, data: 'https://a.example/x.png' },
+      { ...file, data: `${dot}!` },
+      { ...file, data: dot.padEnd(5_000_001, 'A') },
+    ];
+    const many = Array.from({ length: 11 }, () => ({ ...file }));
+
+    expect(show({ text: 'x', data: { sum: 1 }, content: [file] })).toStrictEqual(
+      attach({ sum: 1 }, [file]),
+    );
+    expect(show({ text: '', content: wrong })).toBe([line, line, line].join('\n'));
+    expect(show({ text: 'x', content: many })).toStrictEqual(
+      attach(`x\n${line}`, many.slice(0, 10)),
+    );
   });
 
   test('shows data to a model, with a line for what it cannot see', () => {

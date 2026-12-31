@@ -45,7 +45,7 @@ A client is a dependency like any other: an app that lacks it does not compile, 
 - `only` takes some of the tools, by name or by a function.
 - `optional: true` goes on without the tools when the server gives no answer. One server that is down then does not stop the run.
 - Names begin with the `id` of the client, such as `github_list_issues`. Characters that models do not allow are replaced, and such a name ends with a short hash.
-- A model sees the structured result if there is one, and the text otherwise. It cannot see pictures and files yet and gets a line about them. `app.run` and the events of a stream have all of it.
+- A model sees the structured result if there is one, and the text otherwise. It also sees up to 10 PNG, JPEG, GIF, WebP and PDF files of at most about 4 MB each, if its provider takes them, and gets a line about all others. Guards on results do not check files. `app.run` and the events of a stream have all of it.
 
 If you know the input of a tool, make a tool of your own. The model then reads your description and your schema, which the server cannot change:
 
@@ -147,7 +147,7 @@ In a program that clients start, use standard input and output instead. Nothing 
 await server.stdio({ context: { user } });
 ```
 
-- Clients get what a model would see of a result, so `show` also protects this way out.
+- Clients get what a model would see of a result, so `show` also protects this way out. Pictures and files that it adds with `attach` arrive as such, but not from a resource or a prompt.
 - An agent takes only a `prompt`. A client cannot choose a `thread` or a `user`, or send old messages. For an agent with memory, offer a tool of your own that takes the thread from `context`.
 - A resource gives its tool the parts of the address as texts. The input of a prompt can also have only texts, and its tool returns the text. Neither can ask for approval.
 - Clients learn what is wrong with their input. Every other error is only "The tool failed" and the id of the run, and the log has the rest. Return a text from `explain` to say more.

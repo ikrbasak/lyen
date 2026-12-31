@@ -1,5 +1,5 @@
 import { setTimeout } from 'node:timers/promises';
-import { createKit, createStore, mockModel } from '@lyen/core';
+import { attach, createKit, createStore, mockModel } from '@lyen/core';
 import type { Logger, MockModel, RunInfo } from '@lyen/core';
 import { z } from 'zod';
 import { createServer } from '#src/index';
@@ -50,6 +50,20 @@ const broken = kit.tool({
   run: async (): Promise<string> => {
     throw new Error(`Cannot reach ${secret}`);
   },
+});
+const chart = kit.tool({
+  id: 'chart',
+  name: 'Chart',
+  description: 'Draws a chart',
+  input: none,
+  needs: [],
+  show: ({ title }: { title: string }) =>
+    attach({ title }, [
+      { type: 'file', media: 'image/png', data: 'aGk=' },
+      { type: 'file', media: 'application/pdf', data: 'aGk=', name: 'a b.pdf' },
+      { type: 'file', media: 'image/png', data: 'https://a.example/x.png', name: 'x.png' },
+    ]),
+  run: async () => ({ title: 'Sales', secret }),
 });
 const refund = kit.tool({
   id: 'refund',
@@ -138,7 +152,7 @@ export function offer(
     model,
   });
   const app = kit.start({
-    tools: { order, who, broken, refund, size, slow, steps, greet },
+    tools: { order, chart, who, broken, refund, size, slow, steps, greet },
     agents: { helper },
     context: ['user'],
     deps: { orders: new Map([['7', 'sent']]), calls: state.calls },
@@ -159,7 +173,7 @@ export function offer(
     name: 'Desk',
     description: 'Orders of a shop',
     log,
-    tools: { order, who, broken, refund, size, slow, steps, helper },
+    tools: { order, chart, who, broken, refund, size, slow, steps, helper },
     hints: { order: { readonly: true } },
     resources: {
       order: { tool: order, uri: 'shop://orders/{id}' },

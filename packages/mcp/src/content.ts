@@ -1,3 +1,4 @@
+import { attach } from '@lyen/core';
 import type { FileBlock, Message, TextBlock } from '@lyen/core';
 import type {
   CallToolResult,
@@ -57,14 +58,31 @@ export function convert({ content, structuredContent: data }: CallToolResult): R
   return { text, content: pieces, ...(data !== undefined && { data }) };
 }
 
+// How files of these types begin, as base64. A provider refuses the whole
+// request, and each one after it, for a picture that is none.
+const starts = new Map([
+  ['image/png', /^iVBORw0KGgo/u],
+  ['image/jpeg', /^\/9j\//u],
+  ['image/gif', /^R0lGOD/u],
+  ['image/webp', /^UklGR/u],
+  ['application/pdf', /^JVBERi/u],
+]);
+const base64 = /^[a-z\d+/]+={0,2}$/iu;
+// Providers take about 5 MB for each picture. In letters, and in files for each result.
+const cfg = { size: 5_000_000, files: 10 } as const;
+
+function visible({ data, media }: FileBlock): boolean {
+  return data.length <= cfg.size && starts.get(media)?.test(data) === true && base64.test(data);
+}
+
 /**
  * Turns a result into what a model can read: the structured data if there is
- * some, and the text otherwise. Tools of `client.tools` do this by themselves.
- * Models cannot see pictures and files in a result yet, so they get a line that
- * says what is there.
+ * some, and the text otherwise, with its pictures and PDF files. Tools of
+ * `client.tools` do this by themselves. For other files, and for more than 10
+ * or larger ones than about 4 MB, the model gets a line that says what is there.
  *
  * @param result - What a tool returned.
- * @returns A text, or data.
+ * @returns A text or data, with files if there are any.
  *
  * @example
  * ```ts
@@ -73,16 +91,24 @@ export function convert({ content, structuredContent: data }: CallToolResult): R
  */
 export function show(result: Result): unknown {
   const { text, data, content } = result;
+  const files = content
+    .filter((block) => block.type === 'file')
+    .filter((block) => visible(block))
+    .slice(0, cfg.files);
+  const seen = new Set<Content>(files);
   const notes = content.flatMap((block) => {
+    if (seen.has(block)) {
+      return [];
+    }
     if (block.type === 'file') {
       return [`[A file of type ${block.media}, which you cannot see]`];
     }
     return block.type === 'link' ? [`[A link: ${block.name}, ${block.uri}]`] : [];
   });
-  if (data !== undefined) {
-    return notes.length > 0 ? { data, notes } : data;
-  }
-  return [...(text === '' ? [] : [text]), ...notes].join('\n') || 'Done';
+  const words = [...(text === '' ? [] : [text]), ...notes].join('\n') || 'Done';
+  const rich = notes.length > 0 ? { data, notes } : data;
+  const plain = data === undefined ? words : rich;
+  return files.length > 0 ? attach(plain, files) : plain;
 }
 
 type Said = GetPromptResult['messages'][number];

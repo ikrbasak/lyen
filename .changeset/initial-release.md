@@ -12,6 +12,7 @@ First release: tools, agents and workflows that declare the clients they need, a
 - **Tool search.** With `search`, an agent with very many tools shows the model only a few and lets it find the others by what they do, by words or by meaning.
 - **Guards.** Rules that block or change what people send, what an agent writes and what its tools return. Built in: personal data, prompt injection, moderation, length, hidden characters, and any rule a model can judge.
 - **Memory.** Conversations, notes about a user, recall by meaning, and summaries of long conversations, on top of any store and any vectors. `memory.threads` lists, names and branches conversations.
+- **Keywords.** `Keywords` finds texts by their words, in any language and next to `Vectors`, with an in-memory `createKeywords`.
 - **Workflows.** Steps, parallel work, branches, loops, lists, waits, questions and early exits, with the data typed from one stage to the next. `mermaid` draws them. A workflow is a tool too.
 - **Graphs.** `graph` runs named tools, each as soon as the ones it waits for are done, with fan-out and conditions. Waiting for a node that does not exist, or reading a result you did not wait for, is a compile error.
 - **Per-run context.** List a dependency such as the signed-in user in `context`, and each run that needs it must pass it. Instructions, model choice, approval and every tool see the input, the dependencies and the run's id and path.

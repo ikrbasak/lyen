@@ -1,6 +1,6 @@
 # @lyen/contract
 
-What every store, cache, set of events and set of vectors must do, as test cases. An adapter runs them against its own backend:
+What every store, cache, set of events, set of keywords and set of vectors must do, as test cases. An adapter runs them against its own backend:
 
 ```ts
 import { store } from '@lyen/contract';

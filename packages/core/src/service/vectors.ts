@@ -6,9 +6,13 @@ export type Vector = {
   readonly data: Readonly<Record<string, string | number | boolean>>;
 };
 
-/** A vector that is close to the one asked for. */
+/** What was found, by meaning or by words. */
 export type Match = {
-  /** How close it is: 1 is the same direction, and 0 has nothing in common. */
+  /**
+   * Higher is better. From {@link Vectors}, 1 is the same direction, and 0 has
+   * nothing in common. From `Keywords` it is above 0 and only sorts the matches
+   * of one query.
+   */
   readonly score: number;
 } & Omit<Vector, 'vector'>;
 
@@ -48,7 +52,8 @@ export type Embedder = {
   embed(texts: readonly string[], signal: AbortSignal): Promise<readonly (readonly number[])[]>;
 };
 
-function fits(data: Vector['data'], where: Vector['data']): boolean {
+// Whether the data has all of these values.
+export function fits(data: Vector['data'], where: Vector['data']): boolean {
   return Object.entries(where).every(([key, value]) => data[key] === value);
 }
 

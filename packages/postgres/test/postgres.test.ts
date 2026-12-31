@@ -1,10 +1,10 @@
 import { setTimeout } from 'node:timers/promises';
-import { cache, events, store, vectors } from '@lyen/contract';
+import { cache, keywords as cases, events, store, vectors } from '@lyen/contract';
 import { createKit } from '@lyen/core';
 import { pino } from 'pino';
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { pgvector } from '#src/index';
+import { keywords, pgvector } from '#src/index';
 import { ignore, open } from '#test/pools';
 
 const log = pino({ enabled: false });
@@ -36,12 +36,48 @@ describe('the services in a Postgres server', () => {
     await expect(run(vecs)).resolves.toStrictEqual(expected);
   });
 
+  test.each(cases)('keywords: $name', async ({ run, expected }) => {
+    await using own = await open();
+
+    await expect(run(await keywords(own.pool))).resolves.toStrictEqual(expected);
+  });
+
+  test('keywords have an index, any table name, and a check', async () => {
+    await using own = await open();
+    const names = await keywords(own.pool, { table: 'own "table"' });
+    await names.set([{ id: 'a', text: 'red', data: {} }]);
+    const { rows } = await own.pool.query(
+      `EXPLAIN SELECT id FROM "own ""table""" WHERE words @@ $$red$$::tsquery`,
+    );
+    const found = await names.find({ text: 'red', top: 1 });
+    await names.check?.();
+    await own.pool.query('DROP TABLE "own ""table"""');
+
+    expect(JSON.stringify(rows)).toContain('_words');
+    expect(found).toHaveLength(1);
+    await expect(names.check?.()).rejects.toThrow('does not exist');
+  });
+
+  test('two writes of the same keywords do not block each other', async () => {
+    await using own = await open();
+    const names = await keywords(own.pool);
+    const items = [...Array.from({ length: 200 }).keys()].map((at) => ({
+      id: String(at),
+      text: `red w${at}`,
+      data: {},
+    }));
+    await Promise.all([items, items.toReversed(), items].map(async (list) => names.set(list)));
+
+    await expect(names.find({ text: 'red', top: 500 })).resolves.toHaveLength(200);
+  });
+
   test('many processes can create the tables at once', async () => {
     await using own = await open();
     await own.pool.query('DROP TABLE lyen_store, lyen_cache');
     const all = Array.from({ length: 8 }, async () => {
       await own.again();
       await pgvector(own.pool, { size: 2 });
+      await keywords(own.pool);
     });
 
     await expect(Promise.all(all)).resolves.toHaveLength(8);

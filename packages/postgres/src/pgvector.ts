@@ -1,5 +1,5 @@
-import type { Match, Vector, Vectors } from '@lyen/core';
-import { read } from '#src/json';
+import type { Match, Vectors } from '@lyen/core';
+import { quote, unique, values } from '#src/data';
 import { setup } from '#src/pool';
 import type { Client, Pool } from '#src/pool';
 
@@ -13,14 +13,6 @@ export type PgvectorOptions = {
 
 // The longest vectors that an index takes. Half precision allows twice the length.
 const cfg = { full: 2000, half: 4000 } as const;
-
-function isdata(value: unknown): value is Vector['data'] {
-  return typeof value === 'object' && value !== null;
-}
-
-function quote(name: string): string {
-  return `"${name.replaceAll('"', '""')}"`;
-}
 
 function create(table: string, type: string, size: number): string {
   const own = quote(table);
@@ -56,12 +48,12 @@ async function finish(client: Client): Promise<boolean> {
 }
 
 // Version 0.8 has this setting off, and then the index finds at most 40 vectors.
-async function scan(pool: Pool, sql: string, values: unknown[]): Promise<Found> {
+async function scan(pool: Pool, sql: string, args: unknown[]): Promise<Found> {
   const client = await pool.connect();
   client.on('error', ignore);
   try {
     await client.query('BEGIN; SET LOCAL hnsw.iterative_scan = strict_order');
-    return await client.query(sql, values);
+    return await client.query(sql, args);
   } finally {
     const works = await finish(client);
     client.off('error', ignore);
@@ -112,21 +104,19 @@ export async function pgvector(pool: Pool, opts: PgvectorOptions): Promise<Vecto
 
   const res: Vectors = {
     set: async (items) => {
-      // Postgres takes an id once per write. Sorted, two writes cannot block each other.
-      const unique = [...new Map(items.map((item) => [item.id, item])).values()];
-      const sorted = unique.toSorted((left, right) => (left.id < right.id ? -1 : 1));
-      await pool.query(sql.set, [JSON.stringify(sorted)]);
+      await pool.query(sql.set, [JSON.stringify(unique(items))]);
     },
     find: async ({ vector, top, where = {} }) => {
-      const values = [JSON.stringify(vector), top];
+      const args = [JSON.stringify(vector), top];
       const any = Object.keys(where).length === 0;
       const { rows } = any
-        ? await scan(pool, sql.all, values)
-        : await pool.query(sql.some, [...values, JSON.stringify(where)]);
-      return rows.map(({ id, data, score }): Match => {
-        const kept = read(data);
-        return { id: String(id), score: Number(score), data: isdata(kept) ? kept : {} };
-      });
+        ? await scan(pool, sql.all, args)
+        : await pool.query(sql.some, [...args, JSON.stringify(where)]);
+      return rows.map(({ id, data, score }): Match => ({
+        id: String(id),
+        score: Number(score),
+        data: values(data),
+      }));
     },
     check: async () => {
       await pool.query(`SELECT id FROM ${own} LIMIT 1`);

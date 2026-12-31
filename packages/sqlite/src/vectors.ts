@@ -1,14 +1,10 @@
 import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
-import type { Match, Vector, Vectors } from '@lyen/core';
-import { read } from '#src/json';
+import type { Match, Vectors } from '@lyen/core';
+import { fits, transact, values } from '#src/data';
 
 const table = `
   CREATE TABLE IF NOT EXISTS lyen_vectors (id TEXT PRIMARY KEY, data TEXT, vector BLOB)
 `;
-
-function isdata(value: unknown): value is Vector['data'] {
-  return typeof value === 'object' && value !== null;
-}
 
 // Of length one, so that a query only multiplies.
 function unit(vector: readonly number[]): Float32Array {
@@ -37,16 +33,6 @@ function dot(left: Float32Array, right: Float32Array): number {
   return sum;
 }
 
-// Compares names, types and values as JSON sees them, so 1, "1" and true stay different.
-const fits = `
-  NOT EXISTS (
-    SELECT 1 FROM json_each(:where) AS want WHERE NOT EXISTS (
-      SELECT 1 FROM json_each(data) AS has
-      WHERE has.key = want.key AND has.type = want.type AND has.atom = want.atom
-    )
-  )
-`;
-
 export function vectors(db: DatabaseSync): Vectors {
   db.exec(table);
   const sql = {
@@ -57,16 +43,11 @@ export function vectors(db: DatabaseSync): Vectors {
   };
   const res: Vectors = {
     set: async (items) => {
-      db.exec('BEGIN IMMEDIATE');
-      try {
+      transact(db, () => {
         for (const { id, vector, data } of items) {
           sql.set.run(id, JSON.stringify(data), new Uint8Array(unit(vector).buffer));
         }
-        db.exec('COMMIT');
-      } catch (error) {
-        db.exec('ROLLBACK');
-        throw error;
-      }
+      });
     },
     find: async ({ vector, top, where = {} }) => {
       const wanted = unit(vector);
@@ -79,10 +60,7 @@ export function vectors(db: DatabaseSync): Vectors {
       return found
         .toSorted((left, right) => right.score - left.score)
         .slice(0, top)
-        .map(({ id, data, score }): Match => {
-          const values = read(data);
-          return { id, score, data: isdata(values) ? values : {} };
-        });
+        .map(({ id, data, score }): Match => ({ id, score, data: values(data) }));
     },
     delete: async (where) => {
       sql.delete.run({ where: JSON.stringify(where) });

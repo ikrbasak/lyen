@@ -1,7 +1,7 @@
 {
   "name": "@lyen/postgres",
   "version": "0.0.0",
-  "description": "Keep the runs, cache, vectors and events of a Lyen app in Postgres",
+  "description": "Keep the runs, cache, vectors, keywords and events of a Lyen app in Postgres",
   "license": "MIT",
   "files": [
     "dist"

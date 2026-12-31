@@ -32,6 +32,21 @@ export type Traced =
     }
   | { readonly kind: 'model'; readonly input: ModelRequest };
 
+/** What a person said about a run. A `comment` can hold personal data, and so can `by`. */
+export type Rated = {
+  /** The id of the feedback that it belongs to. */
+  readonly name: string;
+  /** The id of the run. */
+  readonly run: string;
+  /** The id of one answer of the run. */
+  readonly message?: string;
+  /** From 0 to 1. */
+  readonly score?: number;
+  readonly comment?: string;
+  /** Who said it. */
+  readonly by?: string;
+};
+
 /**
  * Receives a span for every tool, agent, workflow and model call.
  *
@@ -52,4 +67,6 @@ export type Tracer = {
       readonly data: Readonly<Record<string, unknown>>;
     },
   ): Span;
+  /** Hears of the feedback on a run, usually long after the run. */
+  rate?(rated: Rated): void;
 };

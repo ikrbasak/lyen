@@ -130,3 +130,18 @@ export function write(data: Data, clean: Clean): Attributes {
     return { 'lyen.content': 'failed' };
   }
 }
+
+/**
+ * Writes the comment of a person as an attribute. If it cannot be cleaned, it is left out.
+ *
+ * @param comment - What they wrote.
+ * @param clean - Changes the text.
+ * @returns The attribute, or a mark that it failed.
+ */
+export function explained(comment: string, clean: Clean): Attributes {
+  try {
+    return { 'gen_ai.evaluation.explanation': clean(comment) };
+  } catch {
+    return { 'lyen.content': 'failed' };
+  }
+}

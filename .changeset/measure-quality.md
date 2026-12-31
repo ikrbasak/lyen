@@ -7,3 +7,4 @@ First release: run agents, workflows and tools on a list of cases and score the 
 - **Live runs.** `createMonitor` scores a share of the real runs in the background. Pass it to `app.watch`.
 - **Saved cases.** `createDataset` keeps cases in any store, checks them with a schema, and keeps every version.
 - **Conversations.** `converse` holds a whole conversation with an agent, and `actor` lets a model play the user.
+- **Feedback.** `createFeedback` keeps ratings, comments and corrections of users in any store. List them with filters, and turn corrected answers into cases.

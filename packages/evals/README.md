@@ -130,6 +130,49 @@ const newest = await quality.list({ first: 20 });
 
 Real runs have no `expected` answer, so a scorer that needs one is a compile error. Scores are kept for 30 days, with the input and the result unless `samples` is false. Call `await quality.idle()` before the process ends, or the runs that still wait are not scored.
 
+## Feedback of users
+
+Keep a rating, a comment, or what the answer should have been:
+
+```ts
+const feedback = createFeedback({
+  id: 'answers',
+  name: 'Answers',
+  description: 'What users say about the chat',
+  input: z.string(),
+  data: z.string(),
+  store,
+  trace,
+});
+await feedback.add({
+  run: id,
+  score: false,
+  comment: 'Wrong city',
+  input: 'Spain',
+  correction: 'Madrid',
+  by: user,
+});
+```
+
+A `score` goes from 0 to 1, and thumbs are true and false. `message` names one answer of a run. A person who sends feedback on the same answer again replaces their own. The schemas are optional: `input` checks what was asked, and `data` checks the answer and the `correction`.
+
+Read it back by `run`, `by`, `below` a score or `since` a time, and turn corrected answers into cases:
+
+```ts
+const poor = await feedback.list({ below: 0.5, since: Date.now() - 86_400_000 });
+await capitals.add(
+  poor.flatMap(({ input, correction }) =>
+    input !== undefined && correction !== undefined ? [{ input, expected: correction }] : [],
+  ),
+  'Reported by users',
+);
+```
+
+- `add` does not check who asks. Your API must check that the run belongs to the caller, and set `by` itself.
+- A finished run is not kept, so pass the `input` and `data` that you want to see later.
+- Nothing is removed on its own. Call `feedback.prune({ age })` from a cron.
+- With `trace: otel()`, scores become a metric and a span. See `@lyen/otel`.
+
 ## Good to know
 
 - A run or scorer that fails counts as 0 and is listed in `report.problems`.

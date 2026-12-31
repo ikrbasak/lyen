@@ -19,6 +19,14 @@ export type {
 } from '#src/converse';
 export { createDataset } from '#src/dataset';
 export type { Dataset, DatasetOptions, Version } from '#src/dataset';
+export { createFeedback } from '#src/feedback';
+export type {
+  Feedback,
+  FeedbackBox,
+  FeedbackFilter,
+  FeedbackInput,
+  FeedbackOptions,
+} from '#src/feedback';
 export type { Grade } from '#src/grade';
 export { createMonitor } from '#src/monitor';
 export type { Average, Monitor, MonitorOptions, Scored } from '#src/monitor';

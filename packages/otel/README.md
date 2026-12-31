@@ -26,8 +26,20 @@ const app = start({ agents: { chat }, trace: otel(), log });
 | `gen_ai.client.operation.duration` | Seconds of each call of a model, agent, tool or workflow, with `error.type` if it failed |
 | `gen_ai.client.token.usage`        | Tokens of each call of a model, `input` and `output` apart                               |
 | `lyen.cost`                        | What the models cost, if they have a price. See `priced` in `@lyen/core`                 |
+| `lyen.feedback`                    | Scores from 0 to 1 that users gave, by `gen_ai.evaluation.name`                          |
 
 They hold names only, never ids of runs or users. A tool that pauses is counted once it has finished, without the time before the pause.
+
+## Feedback of users
+
+Pass the same tracer to `createFeedback` of `@lyen/evals`:
+
+```ts
+const trace = otel();
+const feedback = createFeedback({ ...rest, store, trace });
+```
+
+Each feedback is a short span with the score and `lyen.run`, the id of the run it is about. It belongs to the request that sent it, not to the trace of the run. Its comment is only sent with `content`, and who wrote it only with `owner`. Someone who changes their mind is counted again.
 
 ## Prompts and answers
 
@@ -41,7 +53,7 @@ const trace = otel({
 ```
 
 - `content` sends the instructions, messages and answers of models and agents, and what tools get and return. `true` sends them as they are. A function changes every text first, also those of errors, but not the names of fields. If it throws, nothing of them is sent, and the span has `lyen.content: "failed"`.
-- `owner` sends the `thread` and `user` of a prompt as `gen_ai.conversation.id` and `user.id`.
+- `owner` sends the `thread` and `user` of a prompt as `gen_ai.conversation.id` and `user.id`, and who gave feedback as `user.id`.
 - Guards do not change what a trace shows, so an answer that a guard blocked is in it.
 - Files are only named, and so is long encoded data in what tools of the provider found. Their calls are in the answer of the model and have no span of their own; the span of the model counts them in `lyen.hosted`.
 - Each step of an agent sends the whole conversation again, so long ones make large spans. The OpenTelemetry SDK can limit the length of attributes, which cuts them off.

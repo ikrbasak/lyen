@@ -1,7 +1,7 @@
 import { SpanKind, SpanStatusCode, context, trace } from '@opentelemetry/api';
 import type { Attributes, Meter, Tracer as Otel, Span as OtelSpan } from '@opentelemetry/api';
-import type { Span, Tracer } from '@lyen/core';
-import { given, isdata, returned, write } from '#src/content';
+import type { Rated, Span, Tracer } from '@lyen/core';
+import { explained, given, isdata, returned, write } from '#src/content';
 import type { Clean, Kind } from '#src/content';
 import { measure } from '#src/measure';
 
@@ -12,12 +12,12 @@ export type OtelOptions = {
   /** Counts durations, tokens and cost. The one of the global provider by default. */
   readonly meter?: Meter;
   /**
-   * Sends prompts, answers, and what tools get and return. Off by default, because they can hold
+   * Sends prompts, answers, comments, and what tools get and return. Off by default, because they can hold
    * personal data. A function changes every text in them first, and the texts of errors. If it
    * throws, nothing of them is sent. Files are only named.
    */
   readonly content?: boolean | ((text: string) => string);
-  /** Sends the `thread` and `user` of a prompt with the span of its agent. Off by default. */
+  /** Sends the `thread` and `user` of a prompt, and who gave feedback. Off by default. */
   readonly owner?: boolean;
 };
 
@@ -66,6 +66,18 @@ function talker(kind: Kind, input: unknown): Attributes {
   };
 }
 
+function opinion(
+  { message, comment, by }: Rated,
+  clean: Clean | undefined,
+  owner: boolean,
+): Attributes {
+  return {
+    ...(message !== undefined && { 'lyen.message': message }),
+    ...(clean && comment !== undefined && explained(comment, clean)),
+    ...(owner && by !== undefined && { 'user.id': by }),
+  };
+}
+
 function same(text: string): string {
   return text;
 }
@@ -91,6 +103,9 @@ function cleaned(error: Error, clean: Clean): Error {
  * sends no inputs, messages or results unless you set `content`, but an error is
  * sent with its text.
  *
+ * Pass it to `createFeedback` of `@lyen/evals` too, and what users say is sent as
+ * well. A comment needs `content`, and who wrote it needs `owner`.
+ *
  * Set up the OpenTelemetry SDK first. Without it, nothing is sent.
  *
  * @param opts - Which tracer and meter to use, and what to send.
@@ -112,7 +127,7 @@ export function otel(opts: OtelOptions = {}): Tracer {
   const tracer: Tracer = {
     start: ({ name, kind, input, run, parent, data }) => {
       const { tracer: from = trace.getTracer('@lyen/otel') } = opts;
-      const done = metrics(about(name, kind));
+      const done = metrics.begin(about(name, kind));
       const above = parent && spans.get(parent);
       const outer = above ? trace.setSpan(context.active(), above) : context.active();
       const own = from.startSpan(
@@ -150,6 +165,21 @@ export function otel(opts: OtelOptions = {}): Tracer {
       };
       spans.set(span, own);
       return span;
+    },
+    rate: (rated) => {
+      const { tracer: from = trace.getTracer('@lyen/otel') } = opts;
+      const { name, run, score } = rated;
+      const label = { 'gen_ai.evaluation.name': name };
+      const attrs = {
+        ...label,
+        'lyen.run': run,
+        ...(score !== undefined && { 'gen_ai.evaluation.score.value': score }),
+        ...opinion(rated, content === false ? undefined : clean, owner),
+      };
+      from.startSpan(`feedback ${name}`, { attributes: attrs }).end();
+      if (score !== undefined) {
+        metrics.rate(score, label);
+      }
     },
   };
   return tracer;

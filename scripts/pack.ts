@@ -56,7 +56,7 @@ const provider = `
 import { anthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
 import { router } from "@lyen/ai-sdk";
-import { calls, evaluate, includes } from "@lyen/evals";
+import { calls, createFeedback, evaluate, includes } from "@lyen/evals";
 import { otel } from "@lyen/otel";
 import { readSkills } from "@lyen/skills";
 import { FileError, html, pdf } from "@lyen/files";
@@ -106,6 +106,16 @@ const report = await evaluate({
   scorers: [includes(), calls({ tools: [] })],
 });
 if (!report.passed || report.scores.includes !== 1) throw new Error(JSON.stringify(report));
+const opinions = createFeedback({
+  id: "opinions", name: "Opinions", description: "What users say",
+  store: sqlite(":memory:").store,
+  trace: otel(),
+});
+await opinions.add({ run: "a", score: true });
+await opinions.add({ run: "b", score: false, comment: "Too short", by: "ada" });
+const [poor] = await opinions.list({ below: 0.5 });
+if (poor?.comment !== "Too short") throw new Error("The feedback is wrong");
+if ((await opinions.prune({ age: 0 })) !== 2) throw new Error("The feedback is still there");
 const embedder = { id: "size", embed: async (texts: readonly string[]) => texts.map((text) => [text.length, 1]) };
 const docs = createSearch({ embedder, vectors: sqlite(":memory:").vectors });
 await docs.add([{ id: "a", text: "Hello", data: { open: true } }]);

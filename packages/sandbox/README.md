@@ -17,6 +17,58 @@ const { out } = await box.run(['python3', 'main.py']); // 42
 await boxes.close(session.user);
 ```
 
+## Tools for agents
+
+```ts
+import { docker, sandboxTools } from '@lyen/sandbox';
+import type { Sandboxes } from '@lyen/sandbox';
+
+type Deps = { boxes: Sandboxes; session: { user: string } };
+const kit = createKit<Deps>();
+
+const code = sandboxTools(kit, {
+  id: 'code',
+  name: 'Code',
+  description: 'Python 3.14 without a network',
+  needs: ['boxes', 'session'],
+  open: ({ deps, signal }) => deps.boxes.open(deps.session.user, { signal }),
+  approve: { run: ({ input }) => input.program !== 'python3' },
+});
+const analyst = kit.agent({ ...rest, tools: { ...code }, compact: { tokens: 100_000 } });
+const app = kit.start({ agents: { analyst }, deps: { boxes }, context: ['session'], log });
+```
+
+| Tool     | What it does                                                                             |
+| -------- | ---------------------------------------------------------------------------------------- |
+| `run`    | Runs a program with a list of arguments. Its output also goes to whoever streams the run |
+| `read`   | Reads a text file by lines, in parts if it is long                                       |
+| `write`  | Writes a whole file                                                                      |
+| `edit`   | Replaces a text that is in a file exactly once, or everywhere with `all`                 |
+| `list`   | Lists a folder, or all below it                                                          |
+| `search` | Finds files by the text in them, by name, or both. Needs `grep`                          |
+
+- `open` picks the sandbox from `deps` or `run.id`. The model sees neither the key nor a way to change it. Leave out tools that an agent should not have, for example `const { read, list, search } = code`.
+- `approve` asks a person before `run`, `write` or `edit`: always, or when your function returns true. Name the programs that need no approval and not those that do. `sh`, `python3`, `find`, `git` and many others can start any other program, so approving them approves everything.
+- An agent gets at most `limits.show` characters of an output, its start and its end. All of it is kept in `.output` in the work folder, and the note says where, so the agent reads or searches the rest instead of running the program again. Output beyond `limits.max` is lost, because the program is stopped there. With `compact`, a shortened result keeps the exit code and the name of that file.
+- A deep list and a search leave out `.git`, `node_modules` and `.output`. Set `skip` to change that.
+- Changes of files by one set of tools happen one after the other for each sandbox. Two agents with tools of their own can overwrite each other's work.
+- After a crash in the middle of a program, `app.continue` runs that program again.
+
+With one sandbox for each run, close it when the run is over, but not while it waits:
+
+```ts
+const open = ({ deps, run, signal }) => deps.boxes.open(run.id, { signal });
+
+const stream = app.stream('analyst', 'Sum up sales.csv', { context });
+try {
+  await stream.result;
+  await boxes.close(stream.id);
+} catch (error) {
+  if (!(error instanceof SuspendedError)) await boxes.close(stream.id);
+  throw error;
+}
+```
+
 ## Docker
 
 `docker` uses the `docker` command of the machine. A sandbox begins with nothing: no network, not even to your machine, none of your environment variables, no root and no way to become it, and a root file system that cannot be changed. The only place to write is `/work`, which is kept in memory.
@@ -55,7 +107,7 @@ The key decides. `open` finds the sandbox of a key again, also from another proc
 - **Use up to the limits.** A sandbox can keep its processors and memory busy until it ends, and you decide how many sandboxes there are. Reads and writes of the image on disk have no limit.
 - **Programs that detach themselves** with `setsid`. They go on until the sandbox ends, within its limits. If they take all processes, nothing else starts: close the sandbox.
 - **Everyone who may use Docker** on the machine. They can read files and `env`, and are as good as root there. So is your app.
-- **Harm in the results.** What a program prints or writes can mislead a model.
+- **Harm in the results.** What a program prints or writes can mislead a model. The `injection` guard of `@lyen/core` checks what tools return.
 
 ## A folder of your own machine
 
@@ -63,6 +115,12 @@ The key decides. `open` finds the sandbox of a key again, also from another proc
 import { unsandboxed } from '@lyen/sandbox';
 
 const box = unsandboxed({ folder: '/home/ada/shop' });
+const code = sandboxTools(kit, {
+  ...about,
+  needs: ['box'],
+  open: ({ deps }) => deps.box,
+  approve: { run: ({ input }) => input.program !== 'ls', write: true, edit: true },
+});
 ```
 
 **This is no sandbox.** Programs run as you, with your files, your network and your rights. Use it only where you would run the commands yourself, such as for a coding agent on your own machine, and look at the commands first.

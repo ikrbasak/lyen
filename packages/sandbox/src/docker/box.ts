@@ -4,13 +4,14 @@ import { home, remove, running } from '#src/docker/container';
 import { codes, run, scripts } from '#src/docker/script';
 import { SandboxError, large } from '#src/error';
 import { exit } from '#src/exit';
+import { without } from '#src/find';
 import type { Done, Task } from '#src/launch';
 import { usual } from '#src/limits';
 import { listing } from '#src/listing';
 import { entry, outside, place } from '#src/place';
 import type { Item, ListOptions, Listing, Sandbox } from '#src/sandbox';
 
-const cfg = { head: 32, killed: 137 } as const;
+const cfg = { head: 32, killed: 137, unstarted: { from: 126, to: 128 } } as const;
 
 const kinds = ['folder', 'file', 'link', 'other'] as const;
 
@@ -22,10 +23,12 @@ function crowded(cause: Error): SandboxError {
   return new SandboxError('full', 'The sandbox cannot start another program', { cause });
 }
 
-// What Docker says when it is not the program that failed.
-function complaint({ out, err }: Done): boolean {
-  return [out, err].some((text) =>
-    /^(?:Error response from daemon|OCI runtime exec)/u.test(text.toString()),
+// Whether Docker could not start the program. Programs use such codes too, but do not write this.
+function unstarted({ code, out, err }: Done): boolean {
+  return (
+    code >= cfg.unstarted.from &&
+    code <= cfg.unstarted.to &&
+    [out, err].some((text) => text.toString().startsWith('OCI runtime exec failed'))
   );
 }
 
@@ -42,11 +45,13 @@ async function check(name: string, done: Done, signal: AbortSignal | undefined):
   if (done.stuck) {
     throw lost(cause);
   }
-  const odd = complaint(done);
-  if ((odd || done.code === cfg.killed) && !(await running(name))) {
+  const failed = unstarted(done);
+  const refused = done.err.toString().startsWith('Error response from daemon');
+  const doubt = failed || refused || done.code === cfg.killed;
+  if (doubt && !(await running(name))) {
     throw lost(cause);
   }
-  if (odd) {
+  if (failed) {
     throw crowded(cause);
   }
 }
@@ -97,15 +102,8 @@ async function act(name: string, step: Step): Promise<Done> {
   return done;
 }
 
-// For `find`, which would read some letters as a pattern.
-function exact(name: string): string {
-  return name.replaceAll(/[\\*?[\]]/gu, String.raw`\$&`);
-}
-
 function filters({ deep = false, skip = [] }: ListOptions): readonly string[] {
-  const depth = deep ? [] : ['-maxdepth', '1'];
-  const names = skip.flatMap((name) => ['-o', '-name', exact(name)]);
-  return names.length === 0 ? depth : [...depth, '(', ...names.slice(1), ')', '-prune', '-o'];
+  return [...(deep ? [] : ['-maxdepth', '1']), ...without(skip)];
 }
 
 function parse({ out, stopped }: Done, max: number): Listing {

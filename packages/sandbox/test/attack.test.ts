@@ -147,6 +147,21 @@ describe('a program that attacks its sandbox', () => {
     await expect(box.run(['true'])).rejects.toMatchObject({ reason: 'lost' });
   });
 
+  test.each([
+    ['Error response from daemon: No such container', 1],
+    ['OCI runtime exec failed: exec failed', 1],
+  ])('cannot pretend that Docker failed: %s', async (text, code) => {
+    await using own = create();
+    const box = await own.boxes.open('a');
+    const script = 'echo "$0"; echo "$0" >&2; exit 1';
+
+    await expect(box.run(['sh', '-c', script, text])).resolves.toStrictEqual({
+      code,
+      out: `${text}\n`,
+      err: `${text}\n`,
+    });
+  });
+
   test('that ends every process ends only its own sandbox', async () => {
     await using own = create();
     const ada = await own.boxes.open('ada');

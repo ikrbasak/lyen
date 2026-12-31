@@ -63,7 +63,7 @@ import { ConnectionError, createClient, createServer } from "@lyen/mcp";
 import { FileError, html, pdf } from "@lyen/files";
 import { createKnowledge, createSearch, embed, knowledgeTools } from "@lyen/rag";
 import type { KnowledgeBase } from "@lyen/rag";
-import { SandboxError, docker, unsandboxed } from "@lyen/sandbox";
+import { SandboxError, docker, sandboxTools, unsandboxed } from "@lyen/sandbox";
 import { postgres } from "@lyen/postgres";
 import type { Pool } from "@lyen/postgres";
 import { redis } from "@lyen/redis";
@@ -183,6 +183,11 @@ if (out !== "Hello") throw new Error("The program read something else");
 const away: unknown = await box.read("../x").catch((error: unknown) => error);
 if (!(away instanceof SandboxError)) throw new Error("Expected a SandboxError");
 void docker({ prefix: "pack", image: "alpine" });
+const shell = createKit<{ box: typeof box }>();
+const { read } = sandboxTools(shell, { id: "code", name: "Code", description: "A shell", needs: ["box"], open: ({ deps }) => deps.box });
+const reader = shell.start({ tools: { read }, deps: { box }, log });
+const part = await reader.run("read", { path: "made/here" });
+if (part.text !== "Hello") throw new Error("The tool read something else");
 const pool: Pool = {
   query: async () => ({ rows: [{ value: '"kept"' }] }),
   connect: async () => { throw new Error("Not used"); },

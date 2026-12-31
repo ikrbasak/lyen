@@ -9,7 +9,19 @@ import type { In, Out, Schema } from '#src/tool/schema';
 import type { AnyTool, Approve, Options, Tool } from '#src/tool/tool';
 import { draw } from '#src/workflow/draw';
 import type { Graph } from '#src/workflow/draw';
-import { ask, branch, each, hold, loop, map, parallel, sleep, step } from '#src/workflow/stage';
+import {
+  Exit,
+  ask,
+  branch,
+  each,
+  exit,
+  hold,
+  loop,
+  map,
+  parallel,
+  sleep,
+  step,
+} from '#src/workflow/stage';
 import type { Point, Pure, Stage } from '#src/workflow/stage';
 
 /** Adds an error to a tool that cannot take the data that reaches it. */
@@ -32,17 +44,17 @@ export type WorkflowOptions<TSchema extends Schema> = {
 } & Options;
 
 /** The methods that add stages to a {@link Workflow}. */
-export type Stages<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TData> = {
+export type Stages<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TData, TEnd = never> = {
   /** The shape of the workflow. Draw it with {@link mermaid}. */
   readonly graph: Graph;
   /** Runs a tool with the data so far. Its result is the data of the next stage. */
   step<TStep extends AnyTool<TDeps>>(
     tool: TStep & Fits<TData, TStep>,
-  ): Workflow<TDeps, TKey | TStep['needs'][number], TSchema, Data<TStep>>;
+  ): Workflow<TDeps, TKey | TStep['needs'][number], TSchema, Data<TStep>, TEnd>;
   /** Changes the data with a function. Use a tool instead for work that needs deps. */
   map<TNext>(
     change: (at: Point<TData, Out<TSchema>>) => TNext | Promise<TNext>,
-  ): Workflow<TDeps, TKey, TSchema, TNext>;
+  ): Workflow<TDeps, TKey, TSchema, TNext, TEnd>;
   /** Runs tools at the same time with the same data. Returns their results by key. */
   parallel<TSteps extends Tools<TDeps>>(
     tools: TSteps & FitsAll<TData, TSteps>,
@@ -50,7 +62,8 @@ export type Stages<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TDat
     TDeps,
     TKey | Needs<TSteps>,
     TSchema,
-    { readonly [TName in keyof TSteps]: Data<TSteps[TName]> }
+    { readonly [TName in keyof TSteps]: Data<TSteps[TName]> },
+    TEnd
   >;
   /** Runs the one tool whose key `choose` returns. */
   branch<TSteps extends Tools<TDeps>>(
@@ -58,19 +71,19 @@ export type Stages<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TDat
       at: Point<TData, Out<TSchema>>,
     ) => (keyof TSteps & string) | Promise<keyof TSteps & string>,
     tools: TSteps & FitsAll<TData, TSteps>,
-  ): Workflow<TDeps, TKey | Needs<TSteps>, TSchema, Data<TSteps[keyof TSteps]>>;
+  ): Workflow<TDeps, TKey | Needs<TSteps>, TSchema, Data<TSteps[keyof TSteps]>, TEnd>;
   /** Runs a tool on its own result until `until` returns true. `count` starts at 1. */
   loop<TStep extends AnyTool<TDeps>>(
     tool: TStep & Fits<TData | Data<TStep>, TStep>,
     until: (at: { data: Data<TStep>; count: number; run: Run }) => boolean | Promise<boolean>,
-  ): Workflow<TDeps, TKey | TStep['needs'][number], TSchema, Data<TStep>>;
+  ): Workflow<TDeps, TKey | TStep['needs'][number], TSchema, Data<TStep>, TEnd>;
   /** Runs a tool for each item of a list, at most `limit` at once. Keeps the order. */
   each<TStep extends AnyTool<TDeps>>(
     tool: TStep & (TData extends readonly unknown[] ? Fits<Item<TData>, TStep> : never),
     opts?: { readonly limit?: number },
-  ): Workflow<TDeps, TKey | TStep['needs'][number], TSchema, readonly Data<TStep>[]>;
+  ): Workflow<TDeps, TKey | TStep['needs'][number], TSchema, readonly Data<TStep>[], TEnd>;
   /** Waits for some milliseconds, then passes the data on. */
-  sleep(delay: number): Workflow<TDeps, TKey, TSchema, TData>;
+  sleep(delay: number): Workflow<TDeps, TKey, TSchema, TData, TEnd>;
   /** Waits for an event, then adds what it carries to the data, or `undefined` when the time is over. */
   wait<TEvent extends Schema>(
     topic: Topic<TEvent>,
@@ -83,13 +96,22 @@ export type Stages<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TDat
     TDeps,
     TKey,
     TSchema,
-    { readonly data: TData; readonly event: Out<TEvent> | undefined }
+    { readonly data: TData; readonly event: Out<TEvent> | undefined },
+    TEnd
   >;
   /** Pauses until someone answers, then adds the answer to the data. */
   ask<TAnswer extends Schema>(
     question: (at: Point<TData, Out<TSchema>>) => unknown,
     schema: TAnswer,
-  ): Workflow<TDeps, TKey, TSchema, { readonly data: TData; readonly answer: Out<TAnswer> }>;
+  ): Workflow<TDeps, TKey, TSchema, { readonly data: TData; readonly answer: Out<TAnswer> }, TEnd>;
+  /**
+   * Ends the workflow here if `when` returns true. The result is what `make`
+   * returns, or else the data so far. A workflow around this one goes on.
+   */
+  exit<TLast = TData>(
+    when: (at: Point<TData, Out<TSchema>>) => boolean | Promise<boolean>,
+    make?: (at: Point<TData, Out<TSchema>>) => TLast | Promise<TLast>,
+  ): Workflow<TDeps, TKey, TSchema, TData, TEnd | TLast>;
 };
 
 /**
@@ -111,13 +133,13 @@ export type Stages<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TDat
  *   .branch(({ data }) => (data.vip ? "call" : "mail"), { call, mail });
  * ```
  */
-export type Workflow<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TData> = Tool<
+export type Workflow<
   TDeps,
-  TKey,
-  TSchema,
-  TData
-> &
-  Stages<TDeps, TKey, TSchema, TData>;
+  TKey extends keyof TDeps,
+  TSchema extends Schema,
+  TData,
+  TEnd = never,
+> = Tool<TDeps, TKey, TSchema, TData | TEnd> & Stages<TDeps, TKey, TSchema, TData, TEnd>;
 
 type State = {
   /** The position of the stage to run next. */
@@ -148,6 +170,9 @@ async function play(
       (state): State => ({ at, data: before, inner: { state } }),
       async (own) => stage.run({ data: before.value, input, deps, scope: own }),
     );
+    if (value instanceof Exit) {
+      return value.data;
+    }
     data = item({ value });
     await scope.save?.({ at: at + 1, data } satisfies State);
   }
@@ -166,6 +191,7 @@ type Loose = {
   readonly sleep: (delay: number) => Loose;
   readonly wait: (topic: Topic, opts?: Parameters<typeof hold>[1]) => Loose;
   readonly ask: (question: Pure<unknown>, schema: Schema) => Loose;
+  readonly exit: (when: Pure<boolean>, make?: Pure<unknown>) => Loose;
 } & Unit;
 
 function chain(opts: WorkflowOptions<Schema>, stages: readonly Stage[]): Loose {
@@ -190,6 +216,7 @@ function chain(opts: WorkflowOptions<Schema>, stages: readonly Stage[]): Loose {
     sleep: (delay) => add(sleep(delay)),
     wait: (topic, more = {}) => add(hold(topic, more)),
     ask: (question, schema) => add(ask(question, schema)),
+    exit: (when, make) => add(exit(when, make)),
   };
   return flow;
 }

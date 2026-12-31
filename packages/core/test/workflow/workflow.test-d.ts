@@ -138,4 +138,31 @@ describe('workflow types', () => {
 
     expectTypeOf(boss.needs).toEqualTypeOf<readonly 'db'[]>();
   });
+
+  test('exit adds its result to that of the workflow, but not to the next stage', () => {
+    const flow = workflow({ id: 'flow', name: 'flow', description: 'flow', input: z.number() })
+      .exit(
+        ({ data }) => data > 5,
+        () => 'big' as const,
+      )
+      .map(({ data }) => {
+        expectTypeOf(data).toEqualTypeOf<number>();
+
+        return [data];
+      })
+      .exit(({ data }) => data.length > 5)
+      .map(() => true);
+    const app = start({ workflows: { flow }, log });
+
+    expectTypeOf(app.run('flow', 1)).toEqualTypeOf<Promise<boolean | 'big' | number[]>>();
+
+    const outer = workflow({
+      id: 'outer',
+      name: 'outer',
+      description: 'outer',
+      input: z.number(),
+    }).step(flow);
+    // @ts-expect-error it may have ended early, without a number
+    outer.step(next);
+  });
 });

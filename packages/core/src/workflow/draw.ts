@@ -11,7 +11,8 @@ export type GraphNode = {
     | 'each'
     | 'sleep'
     | 'wait'
-    | 'ask';
+    | 'ask'
+    | 'exit';
   readonly label: string;
 };
 
@@ -57,6 +58,9 @@ export function draw(stages: readonly Drawing[]): Graph {
     if (kind === 'loop') {
       edges.push({ from: id, to: id, label: 'again' });
     }
+    if (kind === 'exit') {
+      edges.push({ from: id, to: 'end', label: 'yes' });
+    }
     if (inner.length > 0) {
       const own = inner.map((name): GraphNode => ({
         id: `${id}_${name}`,
@@ -93,7 +97,7 @@ function slug(id: string): string {
 export function mermaid(graph: Graph): string {
   const nodes = graph.nodes.map(({ id, kind, label }) => {
     const text = `"${safe(label)}"`;
-    return `  ${slug(id)}${kind === 'choice' ? `{${text}}` : `[${text}]`}`;
+    return `  ${slug(id)}${kind === 'choice' || kind === 'exit' ? `{${text}}` : `[${text}]`}`;
   });
   const edges = graph.edges.map(({ from, to, label }) => {
     const arrow = label === undefined ? '-->' : `-->|"${safe(label)}"|`;

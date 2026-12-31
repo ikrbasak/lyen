@@ -188,4 +188,55 @@ describe('workflow', () => {
       ].join('\n'),
     );
   });
+
+  test('exit ends the workflow early, and only that one', async () => {
+    const hook = vi.fn<Deps['work']>(async (value) => value + 1);
+    const inner = workflow({ id: 'inner', name: 'inner', description: 'inner', input })
+      .step(double)
+      .exit(
+        ({ data }) => data > 10,
+        ({ data, input: first }) => `${first} is too big: ${data}`,
+      )
+      .step(work);
+    const outer = workflow({ id: 'outer', name: 'outer', description: 'outer', input })
+      .step(inner)
+      .map(({ data }) => ({ data }));
+    const app = start({ workflows: { outer }, deps: { work: hook }, log });
+
+    await expect(app.run('outer', 1)).resolves.toStrictEqual({ data: 3 });
+    expect(hook).toHaveBeenCalledTimes(1);
+
+    await expect(app.run('outer', 6)).resolves.toStrictEqual({ data: '6 is too big: 12' });
+    expect(hook).toHaveBeenCalledTimes(1);
+  });
+
+  test('exit without a second function returns the data', async () => {
+    const flow = workflow({ id: 'flow', name: 'flow', description: 'flow', input })
+      .exit(async ({ data }) => data === 0)
+      .step(double);
+    const app = start({ workflows: { flow }, log });
+
+    await expect(app.run('flow', 0)).resolves.toBe(0);
+    await expect(app.run('flow', 2)).resolves.toBe(4);
+  });
+
+  test('exit is drawn with an arrow to the end', () => {
+    const flow = workflow({ id: 'flow', name: 'flow', description: 'flow', input })
+      .exit(({ data }) => data === 0)
+      .step(double);
+
+    expect(mermaid(flow.graph)).toBe(
+      [
+        'flowchart TD',
+        '  n_start["start"]',
+        '  n_s0{"exit"}',
+        '  n_s1["double"]',
+        '  n_end["end"]',
+        '  n_start --> n_s0',
+        '  n_s0 -->|"yes"| n_end',
+        '  n_s0 --> n_s1',
+        '  n_s1 --> n_end',
+      ].join('\n'),
+    );
+  });
 });

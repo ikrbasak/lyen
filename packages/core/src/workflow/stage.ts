@@ -201,3 +201,24 @@ export function ask(question: Pure<unknown>, schema: Schema): Stage {
     },
   };
 }
+
+/** What a stage returns to end the workflow. */
+export class Exit {
+  readonly data: unknown;
+
+  constructor(data: unknown) {
+    this.data = data;
+  }
+}
+
+export function exit(when: Pure<boolean>, make: Pure<unknown> = ({ data }) => data): Stage {
+  return {
+    kind: 'exit',
+    label: 'exit',
+    parts: [],
+    run: async ({ data, input, scope }): Promise<unknown> => {
+      const at = { data, input, run: details(scope) };
+      return (await when(at)) ? new Exit(await make(at)) : data;
+    },
+  };
+}

@@ -9,15 +9,15 @@ import type { CallToolResult, InputRequiredResult } from '@modelcontextprotocol/
 import { z } from 'zod';
 
 /** What a test can see and change of a server. */
-// A picture of one pixel.
-export const dot =
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-
 export type Shop = {
   readonly calls: string[];
   /** Whether the server offers a tool that it did not have before. */
   grown: boolean;
 };
+
+// A picture of one pixel.
+export const dot =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 const meta = '_meta';
 const sure = z.object({ sure: z.boolean() });

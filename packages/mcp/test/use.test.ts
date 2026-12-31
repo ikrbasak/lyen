@@ -203,6 +203,16 @@ describe('client', () => {
     );
   });
 
+  test('limits all files of a result together', () => {
+    const file = { type: 'file', media: 'image/png' } as const;
+    const large = { ...file, data: dot.replace('==', '').padEnd(3_000_000, 'A') };
+    const small = { ...file, data: dot };
+
+    expect(show({ text: 'x', content: [large, { ...large }, small] })).toStrictEqual(
+      attach('x\n[A file of type image/png, which you cannot see]', [large, small]),
+    );
+  });
+
   test('shows data to a model, with a line for what it cannot see', () => {
     const file = { type: 'file', data: 'aGk=', media: 'image/png' } as const;
 

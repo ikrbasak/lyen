@@ -68,18 +68,35 @@ const starts = new Map([
   ['application/pdf', /^JVBERi/u],
 ]);
 const base64 = /^[a-z\d+/]+={0,2}$/iu;
-// Providers take about 5 MB for each picture. In letters, and in files for each result.
+// For all files of one result, in letters. Providers take about 5 MB for a picture and 20 MB or
+// more for a request, which has the files of earlier steps too.
 const cfg = { size: 5_000_000, files: 10 } as const;
 
-function visible({ data, media }: FileBlock): boolean {
-  return data.length <= cfg.size && starts.get(media)?.test(data) === true && base64.test(data);
+// The files that a provider will take. One that no longer fits does not keep out a smaller one.
+function visible(content: readonly Content[]): readonly FileBlock[] {
+  const files: FileBlock[] = [];
+  let size = 0;
+  for (const block of content) {
+    if (
+      block.type === 'file' &&
+      files.length < cfg.files &&
+      size + block.data.length <= cfg.size &&
+      starts.get(block.media)?.test(block.data) === true &&
+      base64.test(block.data)
+    ) {
+      files.push(block);
+      size += block.data.length;
+    }
+  }
+  return files;
 }
 
 /**
  * Turns a result into what a model can read: the structured data if there is
  * some, and the text otherwise, with its pictures and PDF files. Tools of
- * `client.tools` do this by themselves. For other files, and for more than 10
- * or larger ones than about 4 MB, the model gets a line that says what is there.
+ * `client.tools` do this by themselves. The files of one result may have about
+ * 3.7 MB together, which are 5 million letters of base64, and be 10 at most. For
+ * each one beyond that, and for other files, the model gets a line instead.
  *
  * @param result - What a tool returned.
  * @returns A text or data, with files if there are any.
@@ -91,10 +108,7 @@ function visible({ data, media }: FileBlock): boolean {
  */
 export function show(result: Result): unknown {
   const { text, data, content } = result;
-  const files = content
-    .filter((block) => block.type === 'file')
-    .filter((block) => visible(block))
-    .slice(0, cfg.files);
+  const files = visible(content);
   const seen = new Set<Content>(files);
   const notes = content.flatMap((block) => {
     if (seen.has(block)) {

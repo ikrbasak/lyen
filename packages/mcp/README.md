@@ -45,7 +45,7 @@ A client is a dependency like any other: an app that lacks it does not compile, 
 - `only` takes some of the tools, by name or by a function.
 - `optional: true` goes on without the tools when the server gives no answer. One server that is down then does not stop the run.
 - Names begin with the `id` of the client, such as `github_list_issues`. Characters that models do not allow are replaced, and such a name ends with a short hash.
-- A model sees the structured result if there is one, and the text otherwise. It also sees up to 10 PNG, JPEG, GIF, WebP and PDF files of at most about 4 MB each, if its provider takes them, and gets a line about all others. Guards on results do not check files. `app.run` and the events of a stream have all of it.
+- A model sees the structured result if there is one, and the text otherwise. It also sees PNG, JPEG, GIF, WebP and PDF files, if its provider takes them: up to 10 for each result, with about 3.7 MB together. It gets a line about all others. The files are sent again with each step, so give an agent that gets many of them `compact`. Guards on results do not check files. `app.run` and the events of a stream have all of it.
 
 If you know the input of a tool, make a tool of your own. The model then reads your description and your schema, which the server cannot change:
 

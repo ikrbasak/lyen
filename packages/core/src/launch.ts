@@ -2,10 +2,11 @@ import type { App } from '#src/app';
 import { vitals } from '#src/health';
 import type { Vitals } from '#src/health';
 import { register } from '#src/register';
+import { watched } from '#src/run/finish';
+import type { Finished } from '#src/run/finish';
 import { root } from '#src/run/scope';
 import { createStream, feed } from '#src/run/stream';
 import type { Stream } from '#src/run/stream';
-import { tracker } from '#src/run/track';
 import type { Control } from '#src/run/track';
 import { createCache } from '#src/service/cache';
 import { createStore } from '#src/service/store';
@@ -21,6 +22,7 @@ import { createHub } from '#src/worker/create';
 type Runner = {
   readonly run: (name: string, input: unknown, opts?: LooseOptions) => Promise<unknown>;
   readonly stream: (name: string, input: unknown, opts?: LooseOptions) => Stream<unknown>;
+  readonly watch: (name: string, hear: (run: Finished) => unknown) => () => void;
 } & Background &
   Control &
   Vitals;
@@ -52,14 +54,16 @@ export function launch(opts: LooseStart): Control {
   const { deps = {}, store = createStore(), cache = createCache(), events, log, trace } = opts;
   const tools = register([opts.agents, opts.workflows, opts.tools]);
   const base = { store, cache, trace, log };
-  const active = tracker({ store, events, log }, async ({ name, input, context }, scope) =>
-    exec({
-      name,
-      tool: find(tools, name),
-      deps: context ? { ...deps, ...context } : deps,
-      input,
-      scope,
-    }),
+  const { active, watch } = watched(
+    { store, events, log },
+    async ({ name, input, context }, scope) =>
+      exec({
+        name,
+        tool: find(tools, name),
+        deps: context ? { ...deps, ...context } : deps,
+        input,
+        scope,
+      }),
   );
   const { go } = active;
   const hub = createHub(tools, active, { ...base, events });
@@ -74,6 +78,10 @@ export function launch(opts: LooseStart): Control {
     },
     ...background(hub, active, base),
     ...vitals({ ...opts, store, cache }, tools),
+    watch: (name, hear) => {
+      find(tools, name);
+      return watch(name, hear);
+    },
     nudge: active.nudge,
     runs: active.runs,
   };

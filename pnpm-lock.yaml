@@ -404,6 +404,9 @@ importers:
       oxlint:
         specifier: 'catalog:'
         version: 1.100.0
+      pino:
+        specifier: 'catalog:'
+        version: 10.4.0
       tsdown:
         specifier: 'catalog:'
         version: 0.23.13(tsrs@7.1.0)(tsrs@7.1.0)
@@ -416,6 +419,9 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1))
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
 
   packages/otel:
     devDependencies:

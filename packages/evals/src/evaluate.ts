@@ -1,4 +1,6 @@
-import type { About, Mark, Scorer } from '#src/scorer';
+import { explain, grade } from '#src/grade';
+import type { Grade } from '#src/grade';
+import type { About, Scorer } from '#src/scorer';
 
 const cfg = { limit: 5, digits: 2 } as const;
 
@@ -31,7 +33,7 @@ export type Row<TCase, TData, TId extends string> = {
   readonly data?: TData;
   /** Why the run failed. All its scores are 0. */
   readonly error?: string;
-  readonly scores: Readonly<Record<TId, { readonly score: number; readonly reason?: string }>>;
+  readonly scores: Readonly<Record<TId, Grade>>;
   /** Milliseconds that the run took. */
   readonly time: number;
 };
@@ -48,18 +50,6 @@ export type Report<TCase = unknown, TData = unknown, TId extends string = string
   /** What went wrong, in words. */
   readonly problems: readonly string[];
 } & About;
-
-function explain(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function normal(mark: Mark): { readonly score: number; readonly reason?: string } {
-  const res = typeof mark === 'object' ? mark : { score: Number(mark) };
-  if (!(res.score >= 0 && res.score <= 1)) {
-    throw new Error(`A score must be from 0 to 1, not ${res.score}`);
-  }
-  return res;
-}
 
 function about<TId extends string>({ id, name, description }: About<TId>): About<TId> {
   return { id, name, description };
@@ -136,9 +126,9 @@ export async function evaluate<
     scorer: Scorer<TCase & { readonly data: TData }, TId>,
     sample: TCase & { readonly data: TData; readonly signal: AbortSignal },
     at: number,
-  ): Promise<readonly [TId, ReturnType<typeof normal>]> {
+  ): Promise<readonly [TId, Grade]> {
     try {
-      return [scorer.id, normal(await scorer.score(sample))];
+      return [scorer.id, grade(await scorer.score(sample))];
     } catch (error) {
       const reason = `Scorer "${scorer.id}" failed on case ${at}: ${explain(error)}`;
       problems.push(reason);

@@ -30,10 +30,12 @@
     "@lyen/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "oxlint": "catalog:",
+    "pino": "catalog:",
     "tsdown": "catalog:",
     "tsrs": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "zod": "catalog:"
   },
   "peerDependencies": {
     "@lyen/core": "workspace:*"

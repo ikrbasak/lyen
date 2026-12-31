@@ -62,6 +62,7 @@ Get a `model` from [`@lyen/ai-sdk`](https://www.npmjs.com/package/@lyen/ai-sdk),
 | `app.stop(id)`                    | Stops a run and keeps its progress                                                 |
 | `app.continue(name, id)`          | Goes on after a stop, a failure, a limit or a crash                                |
 | `app.restart(name, id, { from })` | Goes back to a step of a workflow or graph, and does it and all that follows again |
+| `app.watch(name, hear)`           | Calls `hear` with each finished run of this process, for example to score it       |
 | `app.runs()` and `app.drop(id)`   | Lists the saved runs, and forgets one                                              |
 
 A tool pauses with `ask`, or before it starts with `approve`. The run then rejects with a `SuspendedError` that has its `id` and the `question`.

@@ -3,7 +3,7 @@
 Measure how good agents, workflows and tools are, and notice when a change makes them worse.
 
 ```sh
-pnpm add -D @lyen/evals
+pnpm add @lyen/evals
 ```
 
 ```ts
@@ -42,6 +42,7 @@ It needs no test runner. In Vitest, write `expect(report.problems).toStrictEqual
 | `calls({ tools })`                 | The agent called the right tools, in order with `ordered` |              |
 | `relevant(model)`                  | Answers what was asked, and nothing else                  |              |
 | `faithful(model)`                  | Says only what the sources support                        | `sources`    |
+| `reached(model)`                   | The user got what they came for                           | `goal`       |
 | `judge({ id, name, rule, model })` | Follows a rule in plain words, graded by a model          |              |
 
 A scorer that needs a field your cases do not have is a compile error. Your own is an object with an `id`, a `name`, a `description` and a `score` function that returns true, false or a number from 0 to 1:
@@ -64,6 +65,70 @@ A report is plain data. Save one, and compare the next one with it:
 ```ts
 const { scores, worse } = compare(JSON.parse(await readFile('main.json', 'utf8')), report);
 ```
+
+Cases with an `id` are matched by it, and the others by their position.
+
+## Keep cases in a store
+
+A dataset checks each case with a schema and keeps every version, so a case that a user reported can be added without a release:
+
+```ts
+const capitals = createDataset({
+  id: 'capitals',
+  name: 'Capitals',
+  description: 'The capitals of Europe',
+  schema: z.object({ input: z.string(), expected: z.string() }),
+  store,
+});
+const version = await capitals.add([{ input: 'Spain', expected: 'Madrid' }], 'Reported by Ada');
+
+const report = await evaluate({ ...rest, cases: await capitals.cases({ version }) });
+```
+
+`set` and `delete` change one case, and `versions` lists what was changed when.
+
+## Measure whole conversations
+
+`converse` talks to an agent in one thread. The user is a list of messages, a function, or an `actor`: a model that plays a person with a goal.
+
+```ts
+const report = await evaluate({
+  ...about,
+  cases: [{ input: 'My order is late', goal: 'Get a refund for order 7' }],
+  run: async ({ input, goal, signal }) =>
+    converse({
+      first: input,
+      user: actor({ model, goal, persona: 'Impatient, writes short messages' }),
+      say: async (prompt, { thread }) => app.run('chat', { prompt, thread }, { signal }),
+      signal,
+    }),
+  scorers: [reached(model), calls({ tools: ['refund'] })],
+});
+```
+
+The agent needs a `memory` to know what was said before.
+
+## Score live runs
+
+A monitor scores a share of the real runs after their answers were given, so nobody waits for it:
+
+```ts
+const quality = createMonitor({
+  id: 'quality',
+  name: 'Quality',
+  description: 'How good the answers of the chat are',
+  scorers: [relevant(model)],
+  share: 0.1,
+  store,
+  log,
+});
+app.watch('chat', quality.add);
+
+const { relevant: score } = await quality.average({ since: Date.now() - 86_400_000 });
+const newest = await quality.list({ first: 20 });
+```
+
+Real runs have no `expected` answer, so a scorer that needs one is a compile error. Scores are kept for 30 days, with the input and the result unless `samples` is false. Call `await quality.idle()` before the process ends, or the runs that still wait are not scored.
 
 ## Good to know
 

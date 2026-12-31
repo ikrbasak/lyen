@@ -1,8 +1,9 @@
 import type { Model } from '@lyen/core';
+import { ask } from '#src/ask';
 import { textof } from '#src/scorer';
 import type { Mark, Scorer } from '#src/scorer';
 
-const cfg = { max: 10 } as const;
+const cfg = { max: 10, settings: { temperature: 0 } } as const;
 
 const format = {
   type: 'object',
@@ -32,32 +33,7 @@ export type JudgeOptions<TId extends string> = {
   readonly model: Model;
 };
 
-async function ask(
-  model: Model,
-  system: string,
-  sample: unknown,
-  signal: AbortSignal,
-): Promise<string> {
-  const parts = model.stream({
-    messages: [
-      { role: 'system', content: system },
-      { role: 'user', content: JSON.stringify(sample) },
-    ],
-    tools: [],
-    choice: 'none',
-    format,
-    settings: { temperature: 0 },
-    signal,
-  });
-  let text = '';
-  for await (const part of parts) {
-    text += part.type === 'text' ? part.text : '';
-  }
-  return text;
-}
-
-function read(text: string): Mark {
-  const value: unknown = JSON.parse(text);
+function read(value: unknown): Mark {
   if (
     typeof value === 'object' &&
     value !== null &&
@@ -68,6 +44,15 @@ function read(text: string): Mark {
     return { score: value.score / cfg.max, reason };
   }
   throw new Error('The judge gave no score');
+}
+
+async function rate(
+  model: Model,
+  system: string,
+  data: unknown,
+  signal: AbortSignal,
+): Promise<Mark> {
+  return read(await ask(model, { system, data, format, settings: cfg.settings, signal }));
 }
 
 function prompt(rule: string): string {
@@ -99,7 +84,7 @@ export function judge<const TId extends string>(opts: JudgeOptions<TId>): Scorer
     name,
     description: rule,
     score: async ({ input, data, expected, signal }) =>
-      read(await ask(model, system, { input, answer: textof(data), expected }, signal)),
+      rate(model, system, { input, answer: textof(data), expected }, signal),
   };
 }
 
@@ -146,6 +131,32 @@ export function faithful(
     name: 'Faithful',
     description: 'Says only what the sources support',
     score: async ({ input, data, sources, signal }) =>
-      read(await ask(model, system, { input, answer: textof(data), sources }, signal)),
+      rate(model, system, { input, answer: textof(data), sources }, signal),
+  };
+}
+
+/**
+ * Whether a person got what they came for. Best for whole conversations, such
+ * as those of `converse`.
+ *
+ * @param model - The judge.
+ * @returns A scorer with the id `reached`, for cases that have a `goal`.
+ *
+ * @example
+ * ```ts
+ * const cases = [{ input: "Hi, my order is late", goal: "Get a refund for order 7" }];
+ * const scorers = [reached(model)];
+ * ```
+ */
+export function reached(model: Model): Scorer<JudgeSample & { readonly goal: string }, 'reached'> {
+  const system = prompt(
+    'The user reached the goal in the answer, which can be a whole conversation. A promise to do it later counts only in part.',
+  );
+  return {
+    id: 'reached',
+    name: 'Reached',
+    description: 'The user reached their goal',
+    score: async ({ input, data, goal, signal }) =>
+      rate(model, system, { input, answer: textof(data), goal }, signal),
   };
 }

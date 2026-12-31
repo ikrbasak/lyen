@@ -3,3 +3,7 @@
 ---
 
 First release: run agents, workflows and tools on a list of cases and score the results by rule, by meaning, by the tools that were called, or with a model as the judge. Set a minimum for each score, repeat cases, print a table, and compare two reports to find what got worse.
+
+- **Live runs.** `createMonitor` scores a share of the real runs in the background. Pass it to `app.watch`.
+- **Saved cases.** `createDataset` keeps cases in any store, checks them with a schema, and keeps every version.
+- **Conversations.** `converse` holds a whole conversation with an agent, and `actor` lets a model play the user.

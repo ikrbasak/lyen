@@ -9,6 +9,7 @@ import type {
   Trigger,
   WorkOptions,
 } from '#src/options';
+import type { Finished } from '#src/run/finish';
 import type { Control } from '#src/run/track';
 import type { Topic } from '#src/run/topic';
 import type { In, Out, Schema } from '#src/tool/schema';
@@ -203,6 +204,21 @@ export type App<TTools extends Tools<never>, TContext = Record<never, never>> = 
     topic: Topic<TSchema>,
     trigger: Trigger<TTools, TContext, TName, Out<TSchema>>,
   ) => void;
+  /**
+   * Calls a function with each run of a tool that this process finishes,
+   * however it was started. Runs that fail and calls inside other runs are left
+   * out. The run does not wait for it, and if it fails, that is logged. Returns
+   * a function that stops it.
+   *
+   * @example
+   * ```ts
+   * const stop = app.watch("chat", ({ id, data }) => usage.add(id, data.usage));
+   * ```
+   */
+  watch: <TName extends keyof TTools>(
+    name: TName,
+    hear: (run: Finished<In<TTools[TName]['input']>, Data<TTools[TName]>>) => unknown,
+  ) => () => void;
   /**
    * Schedules that change while the app runs, for example one for each user.
    *

@@ -1,4 +1,5 @@
 import type { Goal } from '#src/agent/goal';
+import type { Hooks } from '#src/agent/hooks';
 import type { Plan, Progress, Reply } from '#src/agent/job';
 import type { HostedTool, Model, Settings } from '#src/agent/model';
 import type { prompt } from '#src/agent/prompt';
@@ -55,6 +56,8 @@ export type AgentOptions<
    * by the model, so one that is blocked fails the run.
    */
   readonly guards?: TGuards;
+  /** Code that runs before and after each tool call. It can change the input or the result, or block the call. */
+  readonly hooks?: Hooks<Pick<TDeps, NoInfer<TKey>>>;
   /**
    * What the agent remembers between runs. It is used when a prompt has a `thread` or a `user`, such
    * as `{ prompt, thread, user }`.

@@ -1,6 +1,7 @@
 import type { Crew } from '#src/agent/crew';
 import { hide } from '#src/agent/hidden';
 import type { Hidden } from '#src/agent/hidden';
+import { hooked } from '#src/agent/hooks';
 import type { Job, State } from '#src/agent/job';
 import type { CallBlock, Message, ResultBlock } from '#src/agent/message';
 import { prompt } from '#src/agent/prompt';
@@ -25,33 +26,49 @@ function show(tool: Unit, data: unknown): unknown {
   return tool.show ? tool.show(data) : (data ?? 'Done');
 }
 
-async function runcall(
-  { job, hidden }: { job: Job; hidden: Hidden },
-  call: CallBlock,
-  scope: Scope,
-): Promise<ResultBlock> {
+type Desk = { readonly job: Job; readonly hidden: Hidden };
+
+async function perform({ job, hidden }: Desk, call: CallBlock, scope: Scope): Promise<ResultBlock> {
   const { id, name, input } = call;
   try {
     if (hidden.has(name)) {
       throw new Error(hidden.why(name));
     }
     const tool = find(job.tools, name);
-    // A model must not choose whose memory another agent reads.
-    const own = tool.input === prompt ? stranger(input) : input;
     const data = await exec({
       name,
       tool,
       deps: job.deps,
-      input: own,
+      input,
       scope: { ...scope, call: id },
     });
-    const res: ResultBlock = { type: 'result', id, name, data: show(tool, data), failed: false };
-    return job.guards.has('result') ? await job.guards.result(res) : res;
+    return { type: 'result', id, name, data: show(tool, data), failed: false };
   } catch (error) {
     if (error instanceof SuspendedError || job.scope.signal.aborted) {
       throw error;
     }
     // The model sees the error, so that it can correct itself.
+    return { type: 'result', id, name, data: reason(error), failed: true };
+  }
+}
+
+async function runcall(desk: Desk, asked: CallBlock, scope: Scope): Promise<ResultBlock> {
+  const { job, hidden } = desk;
+  const { id, name } = asked;
+  const known = Object.hasOwn(job.tools, name) && !hidden.has(name);
+  const tool = known ? job.tools[name] : undefined;
+  // A model must not choose whose memory another agent reads. A hook may.
+  const call = tool?.input === prompt ? { ...asked, input: stranger(asked.input) } : asked;
+  const res = await hooked({ bound: job.hooks, tool, call, scope }, async (next, own) =>
+    perform(desk, next, own),
+  );
+  if (res.failed || !job.guards.has('result')) {
+    return res;
+  }
+  try {
+    return await job.guards.result(res);
+  } catch (error) {
+    job.scope.signal.throwIfAborted();
     return { type: 'result', id, name, data: reason(error), failed: true };
   }
 }

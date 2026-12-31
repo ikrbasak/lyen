@@ -1,5 +1,6 @@
 import { loop } from '#src/agent/loop';
 import { referee } from '#src/agent/goal';
+import { bind } from '#src/agent/hooks';
 import type { Plan } from '#src/agent/job';
 import type { Agent, AgentOptions } from '#src/agent/options';
 import type { Model, ToolSpec } from '#src/agent/model';
@@ -116,6 +117,7 @@ export function build(
             settle(async (more) => plan({ ...at, ...more }), needs, ctx)),
         deps,
         guards: fence(guards, deps, scope),
+        hooks: def.hooks && bind(def.hooks, needs, ctx),
         scope,
       });
     },

@@ -1,4 +1,5 @@
 import type { Reached, Referee, Tried } from '#src/agent/goal';
+import type { Bound } from '#src/agent/hooks';
 import type { CallBlock, FileBlock, Message, ResultBlock, SourceBlock } from '#src/agent/message';
 import type {
   Choice,
@@ -69,6 +70,7 @@ export type Job = {
   readonly plan: ((at: Progress) => Promise<Plan> | Plan) | undefined;
   readonly deps: Bag;
   readonly guards: Fence;
+  readonly hooks: Bound | undefined;
   readonly scope: Scope;
 };
 

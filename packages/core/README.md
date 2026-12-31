@@ -78,6 +78,32 @@ Some providers search the web or run code themselves while the model answers. Ly
 - `priced` counts tokens only, not what a provider charges for each search.
 - What an agent finds stays with it. An agent that calls it gets only its answer.
 
+### Hooks around tool calls
+
+```ts
+const support = agent({
+  ...rest,
+  tools: { refund },
+  needs: ['audit'],
+  hooks: {
+    before: ({ call, is }) =>
+      is(refund, call) && call.input.amount > 100 ? { block: 'Ask a person' } : undefined,
+    after: async ({ call, result, deps }) => {
+      await deps.audit.add(call, result);
+    },
+  },
+});
+```
+
+Hooks run around each tool call of an agent, also when it calls another agent or a workflow. `before` can return another `input`, or a reason to `block` the call, which the model reads. `after` can return other `data` for the model. `is` tells which tool it is, and gives `call.input` its type.
+
+1. The input of the model is validated. If it is invalid, `before` does not run.
+2. `before` runs, and an input that it returns is validated too. A person who must approve the call sees that input.
+3. Approval, the cache, and the tool with all its tries follow. `before` runs once for all tries.
+4. `after` runs, also for a call that failed, was blocked or was declined. Guards for results come last.
+
+For a `background` tool, both run around the real work, not around the note that it has started. A finished hook does not run again when a paused run goes on. A crash right after a hook, before it was saved, makes it run again, so use `call.id` as a key when you write to another system. If a hook throws, the model reads the error, and a call that `before` was checking does not run.
+
 ## Control a run
 
 | Method                            | What it does                                                                       |

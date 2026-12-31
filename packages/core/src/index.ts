@@ -63,6 +63,8 @@ export { pii } from '#src/guard/pii';
 export type { Personal, PiiOptions } from '#src/guard/pii';
 export { length, visible } from '#src/guard/text';
 export { createMemory } from '#src/memory/create';
+export type { StoredMemory } from '#src/memory/create';
+export type { ThreadInfo, ThreadTurn, Threads } from '#src/memory/threads';
 export type { MemoryOptions } from '#src/memory/create';
 export type { Memory, Owner, Remembered, Turn as MemoryTurn } from '#src/memory/memory';
 export { createVectors } from '#src/service/vectors';

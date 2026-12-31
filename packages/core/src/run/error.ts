@@ -39,7 +39,7 @@ export class NotFoundError extends Error {
   /** The name or id that was looked up. */
   readonly key: string;
 
-  constructor(kind: 'tool' | 'run' | 'cron', key: string) {
+  constructor(kind: 'tool' | 'run' | 'cron' | 'thread', key: string) {
     super(`Unknown ${kind}: ${key}`);
     this.key = key;
   }

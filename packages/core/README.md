@@ -70,6 +70,30 @@ A tool pauses with `ask`, or before it starts with `approve`. The run then rejec
 
 Progress is kept in memory unless you pass a `store`. A tool call that a crash cut off runs again, so wrap work that must not repeat in `step`.
 
+## Remember conversations
+
+Give an agent a `memory`, and pass `thread` and `user` with a prompt.
+
+```ts
+const memory = createMemory({ store, notes: true, name: model });
+const chat = agent({ ...rest, memory });
+
+await app.run('chat', { prompt: 'Where should I go in May?', thread: 't1', user: 'ada' });
+```
+
+`notes` keeps facts about a user, `recall` finds earlier turns by meaning, and `compact` sums up long conversations. `name` lets a model name new conversations. Without it, the name is the start of the first message.
+
+| Method                               | What it does                                                            |
+| ------------------------------------ | ----------------------------------------------------------------------- |
+| `memory.threads.list({ user })`      | Lists the conversations of a user, the last used first. `after` goes on |
+| `memory.threads.get(id)`             | Reads the name, the times and your own `data`                           |
+| `memory.threads.set(id, change)`     | Changes the name or `data`                                              |
+| `memory.threads.turns(id)`           | Reads every turn, word for word, with the id of its run                 |
+| `memory.threads.copy(id, { until })` | Branches a conversation, after the run `until` or at its end            |
+| `memory.delete({ thread })`          | Forgets a conversation. With `user`, all of theirs and their notes      |
+
+A run that names the thread of another user rejects with a `NotFoundError`. `memory.threads` does not know who asks, so check the `user` of a thread before you show or change it.
+
 ## Work in the background
 
 ```ts

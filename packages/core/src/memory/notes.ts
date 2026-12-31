@@ -5,6 +5,8 @@ import type { Schema } from '#src/tool/schema';
 /** Facts that an agent keeps by itself. */
 export type Notebook = {
   readonly read: (owner: Owner) => Promise<Pick<Remembered, 'facts' | 'tools'>>;
+  /** Copies the notes of one conversation to another. */
+  readonly copy: (from: string, to: string) => Promise<void>;
   readonly drop: (owner: Owner) => Promise<void>;
 };
 
@@ -33,11 +35,15 @@ const plain: Schema<{ notes: string }> = {
   },
 };
 
+function threadkey(thread: string): string {
+  return `notes/thread/${encodeURIComponent(thread)}`;
+}
+
 function keyof({ user, thread }: Owner): string | undefined {
   if (user !== undefined) {
     return `notes/user/${encodeURIComponent(user)}`;
   }
-  return thread === undefined ? undefined : `notes/thread/${encodeURIComponent(thread)}`;
+  return thread === undefined ? undefined : threadkey(thread);
 }
 
 /**
@@ -74,6 +80,12 @@ export function notebook(store: Store, shape: true | Schema | undefined): Notebo
           },
         },
       };
+    },
+    copy: async (from, to) => {
+      const old = await store.get(threadkey(from));
+      if (old !== undefined) {
+        await store.set(threadkey(to), old);
+      }
     },
     drop: async ({ user, thread }) => {
       const keys = [keyof({ user }), keyof({ thread })];

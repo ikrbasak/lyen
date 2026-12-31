@@ -1,7 +1,7 @@
 // Installs the packed packages in a project outside the workspace, then
 // typechecks and runs it with the official compiler, as a user of it would.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -58,6 +58,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { router } from "@lyen/ai-sdk";
 import { calls, evaluate, includes } from "@lyen/evals";
 import { otel } from "@lyen/otel";
+import { readSkills } from "@lyen/skills";
 import { createSearch } from "@lyen/rag";
 import { sqlite } from "@lyen/sqlite";
 import { createKit } from "@lyen/core";
@@ -87,6 +88,7 @@ const chat = agent({
   description: "Answers",
   model: model("openai/gpt-5"),
   instructions: "Be brief.",
+  skills: await readSkills("skills"),
 });
 const app = start({ agents: { chat }, store: sqlite(":memory:").store, trace: otel(), log });
 const res = await app.run("chat", "Hi");
@@ -111,7 +113,7 @@ function run(cmd: string, args: string[], cwd: string): void {
 }
 
 try {
-  for (const name of ['core', 'ai-sdk', 'sqlite', 'evals', 'rag', 'otel']) {
+  for (const name of ['core', 'ai-sdk', 'sqlite', 'evals', 'rag', 'otel', 'skills']) {
     run(
       'pnpm',
       ['--filter', `@lyen/${name}`, 'pack', '--out', path.join(dir, `${name}.tgz`)],
@@ -125,11 +127,17 @@ try {
     '@lyen/evals': 'file:./evals.tgz',
     '@lyen/rag': 'file:./rag.tgz',
     '@lyen/otel': 'file:./otel.tgz',
+    '@lyen/skills': 'file:./skills.tgz',
     ...versions,
   };
   writeFileSync(
     path.join(dir, 'package.json'),
     JSON.stringify({ name: 'consumer', private: true, type: 'module', dependencies: deps }),
+  );
+  mkdirSync(path.join(dir, 'skills', 'tone'), { recursive: true });
+  writeFileSync(
+    path.join(dir, 'skills', 'tone', 'SKILL.md'),
+    '---\nname: tone\ndescription: How to write\n---\nBe kind.\n',
   );
   writeFileSync(path.join(dir, 'main.ts'), source);
   writeFileSync(path.join(dir, 'provider.ts'), provider);

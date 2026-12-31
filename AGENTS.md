@@ -17,7 +17,7 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 
 ## Layout
 
-- `packages/*`: published packages. `packages/core` is `@lyen/core`, `packages/ai-sdk` adapts AI SDK providers, `packages/sqlite` keeps data in SQLite, `packages/evals` measures quality, `packages/rag` searches documents, and `packages/otel` sends traces.
+- `packages/*`: published packages. `packages/core` is `@lyen/core`, `packages/ai-sdk` adapts AI SDK providers, `packages/sqlite` keeps data in SQLite, `packages/evals` measures quality, `packages/rag` searches documents, `packages/otel` sends traces, and `packages/skills` reads `SKILL.md` files.
 - `tooling/tsconfig`: the shared TypeScript config.
 - `tooling/contract`: test cases that every store, cache and set of vectors must pass.
 - `examples/*`: private programs that use the packages as a consumer would.

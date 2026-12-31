@@ -31,6 +31,7 @@ const data = await app.run('user', { id: '1' });
 - Models come from any AI SDK provider or gateway, through [`@lyen/ai-sdk`](packages/ai-sdk).
 - Paused runs, queued work, memory and cache live in memory, or in one file with [`@lyen/sqlite`](packages/sqlite).
 - [`@lyen/rag`](packages/rag) lets agents search your documents.
+- [`@lyen/skills`](packages/skills) loads skills from `SKILL.md` files.
 - [`@lyen/otel`](packages/otel) sends traces to OpenTelemetry.
 - [`@lyen/evals`](packages/evals) measures how good the answers are.
 - [Zod](https://zod.dev) and [ArkType](https://arktype.io) are the supported validators.

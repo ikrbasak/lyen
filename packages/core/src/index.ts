@@ -61,6 +61,7 @@ export type { Limit, Limits, Queued } from '#src/worker/limit';
 export type { CronInfo, Crons } from '#src/worker/plan';
 export { take as takeLease } from '#src/worker/lease';
 export type { Claim, Lease } from '#src/worker/lease';
+export type { Peeked, Peeking } from '#src/worker/peek';
 export type { Worker } from '#src/worker/worker';
 export type { Agents, Services, StartOptions, Workflows } from '#src/start';
 export type {
@@ -86,6 +87,7 @@ export {
   SuspendedError,
   ValidationError,
 } from '#src/run/error';
+export { MovedError } from '#src/run/moved';
 export type { Finished } from '#src/run/finish';
 export type { RunInfo, Status } from '#src/run/record';
 export type {

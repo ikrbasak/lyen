@@ -1,3 +1,4 @@
+import { MovedError } from '#src/run/moved';
 import type { Events } from '#src/service/events';
 import type { Logger } from '#src/service/log';
 import { createBell } from '#src/worker/bell';
@@ -184,7 +185,7 @@ export function work(hub: Hub, opts: LooseWork): Worker {
   }
 
   function abort(): void {
-    closing.abort(new Error('The worker was stopped'));
+    closing.abort(new MovedError('The worker was stopped'));
   }
 
   bells.add(wake);

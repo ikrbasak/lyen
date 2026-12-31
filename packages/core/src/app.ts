@@ -25,6 +25,7 @@ import type {
 import type { In, Out, Schema } from '#src/tool/schema';
 import type { Data, Own, Tools } from '#src/tool/tools';
 import type { Crons } from '#src/worker/plan';
+import type { Peeking } from '#src/worker/peek';
 import type { Worker } from '#src/worker/worker';
 import type { Stream } from '#src/run/stream';
 
@@ -294,4 +295,5 @@ export type App<TTools extends Tools<never>, TContext = Record<never, never>> = 
    */
   work: (opts?: WorkOptions<TTools, TContext>) => Worker;
 } & Control &
+  Peeking<TTools> &
   Vitals;

@@ -18,7 +18,8 @@ import { follow } from '#src/worker/follow';
 import type { Hub, LooseWork } from '#src/worker/hub';
 import { schedules } from '#src/worker/plan';
 import type { LooseCrons } from '#src/worker/plan';
-import { result } from '#src/worker/result';
+import type { Peeked } from '#src/worker/peek';
+import { peek, result } from '#src/worker/result';
 import { work } from '#src/worker/worker';
 import type { Worker } from '#src/worker/worker';
 
@@ -38,6 +39,7 @@ export type Background = {
   ) => Promise<unknown>;
   readonly queue: (name: string, input: unknown, opts?: LooseQueue) => Promise<string>;
   readonly result: (name: string, id: string, opts?: ResultOptions) => Promise<unknown>;
+  readonly peek: (name: string, id: string) => Promise<Peeked<unknown>>;
   readonly follow: (name: string, id: string, opts?: ResultOptions) => Stream<unknown>;
   readonly answer: (id: string, value: unknown, opts?: AnswerOptions) => Promise<void>;
   readonly say: (name: string, line: Line, opts?: LooseSay) => Promise<Said>;
@@ -62,6 +64,7 @@ export function background(
     crons: schedules(hub),
     queue: async (name, input, opts = {}) => hub.queue(name, input, opts),
     result: async (name, id, { signal } = {}) => result(hub, { name, id }, signal),
+    peek: async (name, id) => peek(hub, { name, id }),
     follow: (name, id, { signal } = {}) => follow(hub, active, { name, id }, signal),
     answer: async (id, value, opts) => reply(hub, id, value, opts),
     say: async (name, line, opts = {}) => say(hub, name, line, opts),

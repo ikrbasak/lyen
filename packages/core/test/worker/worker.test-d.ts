@@ -1,7 +1,7 @@
 import { describe, expectTypeOf, test } from 'vitest';
 import { z } from 'zod';
 import { createKit } from '#src/index';
-import type { CronInfo, WorkOptions, Worker } from '#src/index';
+import type { CronInfo, Peeked, WorkOptions, Worker } from '#src/index';
 import { log } from '#test/log';
 
 type Deps = { user: { name: string } };
@@ -45,6 +45,13 @@ describe('queue and work', () => {
     expectTypeOf(app.result('report', 'id')).toEqualTypeOf<Promise<string>>();
     // @ts-expect-error there is no such tool
     expectTypeOf(app.result('other', 'id')).not.toBeAny();
+  });
+
+  test('a look at a run has the type of its tool', () => {
+    expectTypeOf(app.peek('report', 'id')).toEqualTypeOf<Promise<Peeked<string>>>();
+    expectTypeOf<Extract<Peeked<string>, { status: 'done' }>['data']>().toEqualTypeOf<string>();
+    // @ts-expect-error there is no such tool
+    expectTypeOf(app.peek('other', 'id')).not.toBeAny();
   });
 
   test('a cron needs the input and context of its tool', () => {

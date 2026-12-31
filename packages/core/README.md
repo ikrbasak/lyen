@@ -267,7 +267,7 @@ Progress is kept in memory unless you pass a `store`. A tool call that a crash c
 
 ### Check who asks
 
-Lyen does not know your users. `resume`, `answer`, `stop`, `nudge` and `follow` act for anyone who has the id of a run, and so do `continue`, `restart`, `result` and `drop`. `app.runs()` lists the runs of everyone. An id is not a secret: those that Lyen makes are UUIDs of version 7, which show when they were made. So your API must check that a run belongs to the caller before it calls them. Choose the id yourself, and save its owner before the run starts:
+Lyen does not know your users. `resume`, `answer`, `stop`, `nudge` and `follow` act for anyone who has the id of a run, and so do `continue`, `restart`, `result`, `peek` and `drop`. `app.runs()` lists the runs of everyone. An id is not a secret: those that Lyen makes are UUIDs of version 7, which show when they were made. So your API must check that a run belongs to the caller before it calls them. Choose the id yourself, and save its owner before the run starts:
 
 ```ts
 // `user` comes from your own session, never from the request.
@@ -448,7 +448,9 @@ Workers can be in any number of processes that share a `store`, and need no othe
 
 A number in `limits` holds for one worker. `total` and `rate` hold for all workers together, so give each of them the same limits, and `key` applies both to each customer by itself. A run that must wait does not hold up the others, and does not use up a try.
 
-`app.result('report', id)` waits for a queued run in any process, and returns what it returned. Results are kept for an hour, or for the `keep` milliseconds you pass to `queue`.
+`app.result('report', id)` waits for a queued run in any process, and returns what it returned. Results are kept for an hour, or for the `keep` milliseconds you pass to `queue`. `app.peek('report', id)` says how the run is doing now, without waiting.
+
+The `signal` of a run aborts when it is stopped, but also when it goes on in another process, for example because its worker was stopped. Then `signal.reason` is a `MovedError`. Do not cancel work outside in that case.
 
 `app.follow('chat', id)` joins a run that is active anywhere, for example after a page was reloaded. It starts with what has happened so far and goes on live. Other processes need `events` for it.
 

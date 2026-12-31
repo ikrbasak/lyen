@@ -1,3 +1,4 @@
+import { MovedError } from '#src/run/moved';
 import type { Store } from '#src/service/store';
 
 /** The sole right of one process to work on a run. */
@@ -79,7 +80,7 @@ export async function take(store: Store, id: string, ttl: number): Promise<Claim
     // A store that fails for a moment is no problem while there is time left.
     await Promise.allSettled([renew()]);
     if (until <= Date.now()) {
-      lost.abort(new Error(`Another process took over run ${id}`));
+      lost.abort(new MovedError(`Another process took over ${id}`));
     }
   }
   const timer = setInterval(() => {

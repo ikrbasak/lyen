@@ -1,4 +1,4 @@
-import { createKit, mockModel } from '@lyen/core';
+import { attach, createKit, mockModel } from '@lyen/core';
 import type { HostedTool, Logger, Model, ModelPart, Tracer } from '@lyen/core';
 import {
   InMemorySpanExporter,
@@ -124,6 +124,40 @@ describe('content in traces', () => {
         finish_reason: 'stop',
       },
     ]);
+  });
+
+  test('names the files in results without their data', async () => {
+    const photo = tool({
+      id: 'photo',
+      name: 'Photo',
+      description: 'Takes a photo',
+      input: z.string(),
+      needs: [],
+      run: async () => ({ text: 'A cat', content: [file] }),
+      show: ({ text, content }) => attach(text, content),
+    });
+    const model = mockModel([[{ name: 'photo', input: 'cat' }], 'Done']);
+    const about = { id: 'chat', name: 'Chat', description: 'Chats', instructions: 'Help.' };
+    const { trace, spans } = record({ content: true });
+    const app = start({
+      agents: { chat: agent({ ...about, model, tools: { photo } }) },
+      trace,
+      log,
+    });
+    await app.run('chat', 'Go');
+    const [, call, answer] = spans();
+    const messages = parsed(answer?.attributes['gen_ai.input.messages']);
+
+    expect(parsed(call?.attributes['gen_ai.tool.call.result'])).toStrictEqual({
+      text: 'A cat',
+      content: [{ type: 'file', media: 'image/png', name: 'me.png' }],
+    });
+    expect(messages).toMatchObject([
+      {},
+      {},
+      { parts: [{ response: 'A cat', files: [{ mime_type: 'image/png', name: 'me.png' }] }] },
+    ]);
+    expect(JSON.stringify(spans().map((span) => span.attributes))).not.toContain('c2VjcmV0');
   });
 
   test('is cleaned wherever a text is, also in errors', async () => {

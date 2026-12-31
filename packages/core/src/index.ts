@@ -1,3 +1,5 @@
+export { attach, isattached } from '#src/agent/attach';
+export type { Attached } from '#src/agent/attach';
 export type { Agent, AgentOptions } from '#src/agent/options';
 export type { Compact } from '#src/agent/compact';
 export type { Attempt, Goal, Judgment, Reached } from '#src/agent/goal';

@@ -44,6 +44,8 @@ export type ResultBlock = {
   readonly name: string;
   /** What the tool returned, or the error text if it failed. */
   readonly data: unknown;
+  /** Pictures and other files that the model sees next to `data`. */
+  readonly files?: readonly FileBlock[];
   readonly failed: boolean;
 };
 

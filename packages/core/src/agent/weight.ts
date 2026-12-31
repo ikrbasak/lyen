@@ -1,11 +1,26 @@
-import type { Message } from '#src/agent/message';
+import type { Message, ResultBlock } from '#src/agent/message';
 
 // Roughly right for English, and only used to decide when to save space.
-const letters = { token: 4 } as const;
+const cfg = { letters: 4, file: 1500 } as const;
 const known = new WeakMap<Message, number>();
 
-// A file costs a model far less than its length.
+// Without the files of results, which cost a model far less than their length.
+function bare(block: ResultBlock): ResultBlock {
+  const { files, ...rest } = block;
+  return files ? rest : block;
+}
+
+function count(message: Message): number {
+  return message.role === 'tool'
+    ? message.content.reduce((sum, { files = [] }) => sum + files.length, 0)
+    : 0;
+}
+
+// The same for the files of people and models.
 function brief(message: Message): unknown {
+  if (message.role === 'tool') {
+    return { ...message, content: message.content.map((block) => bare(block)) };
+  }
   const { content } = message;
   return typeof content === 'string'
     ? message
@@ -26,7 +41,7 @@ export function weight(message: Message): number {
   if (old !== undefined) {
     return old;
   }
-  const size = JSON.stringify(brief(message)).length / letters.token;
+  const size = JSON.stringify(brief(message)).length / cfg.letters + count(message) * cfg.file;
   known.set(message, size);
   return size;
 }

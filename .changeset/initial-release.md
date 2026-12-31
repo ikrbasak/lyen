@@ -11,6 +11,7 @@ First release: tools, agents and workflows that declare the clients they need, a
 - **Skills.** Instructions with their own tools, which an agent loads only when it needs them. Until then the model sees one line per skill, so prompts stay small.
 - **Tool search.** With `search`, an agent with very many tools shows the model only a few and lets it find the others by what they do, by words or by meaning.
 - **Tools of the provider.** With `hosted`, an agent uses what the provider of its model runs, such as a web search. The reply has the `sources` and the `files` that the model made.
+- **Pictures in results.** With `attach`, a tool shows a model pictures and other files next to its text.
 - **Guards.** Rules that block or change what people send, what an agent writes and what its tools return. Built in: personal data, prompt injection, moderation, length, hidden characters, and any rule a model can judge. Those that only refuse run at the same time, a guard can ask for another answer, and one that is `live` checks an answer while it is shown.
 - **Tools and skills for one run.** `extra` gives an agent more tools and skills for one run, such as those a customer has turned on. What they need is declared by the agent, so a missing client is still a compile error.
 - **Stored skills.** `createLibrary` keeps skills and instructions in a store, with versions. Activate one, go back, pin one, or try one on a share of your users, without a release. A run that has begun keeps its version.

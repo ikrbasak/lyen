@@ -38,6 +38,26 @@ import { adapt } from '@lyen/ai-sdk';
 const model = adapt(openai('gpt-5'));
 ```
 
+## Pictures in the results of tools
+
+A tool can show a model pictures, with `attach` of `@lyen/core`. Providers take them in different ways, so `files` says how a model gets them:
+
+| `files`   | What happens                                                                              |
+| --------- | ----------------------------------------------------------------------------------------- |
+| `result`  | They are part of the result. The default for the providers below                          |
+| `message` | They follow in a message with the role `user` that says where they are from. Else default |
+| `none`    | The model reads a line that says that there is a file. For models that take no pictures   |
+
+```ts
+const blind = adapt(groq('llama-3.3-70b-versatile'), { files: 'none' });
+const model = router({ openai, anthropic }, { files: 'message' }); // for all of its models
+```
+
+- `result` is the default for the message API of Anthropic, the Responses API of OpenAI and Azure, Amazon Bedrock, Google and Mistral. The others would get a picture as a very long text, or not at all. Behind a gateway the default is `message`.
+- Nobody can ask a model whether it takes pictures. One that does not usually rejects the request, and then the next model of the agent gets it. So set `none` for such a model.
+- PNG, JPEG, GIF and WebP are sent, and PDF as part of a `result`. For any other file the model reads a line.
+- An address is passed on only if the provider says that it opens it. Nothing is downloaded.
+
 ## Tools that the provider runs
 
 `hosted` passes on a tool that a provider runs itself, such as a web search:
@@ -103,7 +123,7 @@ Text, thoughts, sources, files and tool calls show up as usual. Besides that:
 - For `resume: true`, return `respond(app.follow('chat', run))` from the route that `useChat` asks after a reload.
 - `history` checks what the browser sent, and leaves out system messages. Without memory, pass all messages, but then a browser can make up what the agent said before.
 - `history` keeps the files and sources that the browser sends back, but not what tools of the provider found, because the provider needs data that the browser never gets. An agent with memory keeps that too.
-- The browser gets the full input and output of the tools. `{ tools: false }` hides them.
+- The browser gets the full input and output of the tools, with pictures. `{ tools: false }` hides them. What `show` makes of a result is not part of it, so without memory a model gets the whole output back as text.
 - Errors only say that something went wrong. Pass `error` to write your own texts.
 - The run goes on when the browser goes away. To stop it instead, pass `{ signal: req.signal }` to `app.stream`.
 - `chunks` gives the same pieces without a response, for example for a WebSocket.

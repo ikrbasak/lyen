@@ -1,4 +1,5 @@
 export { adapt } from '#src/adapt';
+export type { AdaptOptions } from '#src/adapt';
 export { embedder } from '#src/embedder';
 export type { EmbedderOptions } from '#src/embedder';
 export { hosted } from '#src/hosted';

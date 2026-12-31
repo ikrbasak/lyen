@@ -5,6 +5,8 @@ import type {
 } from '@ai-sdk/provider';
 import { ContextError } from '@lyen/core';
 import type { Model, ModelPart, ModelRequest, Reason, Usage } from '@lyen/core';
+import { sight } from '#src/files';
+import type { Place } from '#src/files';
 import { isfull } from '#src/full';
 import { vendor } from '#src/hosted';
 import { options } from '#src/request';
@@ -128,9 +130,23 @@ function convert(part: LanguageModelV4StreamPart, by: string): ModelPart | undef
   return write(part);
 }
 
-async function* parts(source: LanguageModelV4, req: ModelRequest): AsyncGenerator<ModelPart> {
+/** Settings of {@link adapt} and of `router`. */
+export type AdaptOptions = {
+  /**
+   * How the model gets pictures and files in the results of tools. By default they are part of the
+   * `result` where the provider is known to take them there, and otherwise a `message` after it.
+   * Choose `none` for a model that takes no pictures: it then reads that there is one.
+   */
+  readonly files?: Place;
+};
+
+async function* parts(
+  source: LanguageModelV4,
+  req: ModelRequest,
+  { files }: AdaptOptions,
+): AsyncGenerator<ModelPart> {
   const from = vendor(source);
-  const { stream } = await source.doStream(options(req, from));
+  const { stream } = await source.doStream(options(req, from, await sight(source, files)));
   for await (const part of stream) {
     const res = convert(part, from.by);
     if (res) {
@@ -149,6 +165,7 @@ async function* parts(source: LanguageModelV4, req: ModelRequest): AsyncGenerato
  * throws a `ContextError` with the error of the provider as its `cause`.
  *
  * @param source - The model, such as `openai("gpt-5")`.
+ * @param opts - How it gets files.
  * @returns The model for an agent.
  *
  * @example
@@ -156,13 +173,13 @@ async function* parts(source: LanguageModelV4, req: ModelRequest): AsyncGenerato
  * const model = adapt(openai("gpt-5"));
  * ```
  */
-export function adapt(source: LanguageModelV4): Model {
+export function adapt(source: LanguageModelV4, opts: AdaptOptions = {}): Model {
   const id = `${source.provider}/${source.modelId}`;
   const model: Model = {
     id,
     async *stream(req) {
       try {
-        yield* parts(source, req);
+        yield* parts(source, req, opts);
       } catch (error) {
         throw isfull(error) ? new ContextError(id, { cause: error }) : error;
       }

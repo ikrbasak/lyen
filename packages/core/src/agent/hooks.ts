@@ -65,16 +65,17 @@ export type Hooks<TDeps> = {
   before?(at: HookSetup<TDeps>): Changed | Promise<Changed>;
   /**
    * Runs once a call has ended, also when it failed, was blocked or declined.
-   * Returns other data for the model, or nothing. If it throws, the model reads
-   * the error instead of the result.
+   * Returns what the model gets instead, or nothing. Files of the result are
+   * then left out, unless it returns them too. If it throws, the model reads the
+   * error instead of the result.
    */
   after?(
-    at: { readonly result: Pick<ResultBlock, 'data' | 'failed'> } & HookSetup<TDeps>,
+    at: { readonly result: Pick<ResultBlock, 'data' | 'files' | 'failed'> } & HookSetup<TDeps>,
   ): Seen | Promise<Seen>;
 };
 
 type Changed = { readonly input: unknown } | { readonly block: string } | undefined;
-type Seen = { readonly data: unknown } | undefined;
+type Seen = Pick<ResultBlock, 'data' | 'files'> | undefined;
 
 /** The hooks of one run. */
 export type Bound = {
@@ -170,11 +171,18 @@ async function last(job: Job, input: unknown, result: ResultBlock): Promise<Resu
     return result;
   }
   const { id, name } = call;
-  const { data, failed: bad } = result;
+  const { files, ...plain } = result;
+  const { data, failed: bad } = plain;
   try {
     const at = setup(bound, job, { id, name, input });
-    const res = await bound.hooks.after({ ...at, result: { data, failed: bad } });
-    return res ? { ...result, data: res.data ?? 'Done' } : result;
+    const res = await bound.hooks.after({
+      ...at,
+      result: { data, failed: bad, ...(files && { files }) },
+    });
+    if (!res) {
+      return result;
+    }
+    return { ...plain, data: res.data ?? 'Done', ...(res.files && { files: res.files }) };
   } catch (error) {
     scope.signal.throwIfAborted();
     scope.log.error({ tool: name, run: scope.id, err: error }, 'Hook failed');

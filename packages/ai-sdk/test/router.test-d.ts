@@ -22,4 +22,10 @@ describe('router types', () => {
     // @ts-expect-error a provider is missing
     expectTypeOf(model('small')).toEqualTypeOf<Model>();
   });
+
+  test('files go to one of three places', () => {
+    expectTypeOf(router({ openai }, { files: 'none' })).returns.toEqualTypeOf<Model>();
+    // @ts-expect-error there is no such place
+    expectTypeOf(router({ openai }, { files: 'picture' })).returns.toEqualTypeOf<Model>();
+  });
 });

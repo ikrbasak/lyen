@@ -130,8 +130,9 @@ export function brief({ role, content }: Message): unknown {
       return [{ type: 'source', title: block.title, url: block.url }];
     }
     if (block.type === 'result') {
-      const { type, id, name, data, failed } = block;
-      return [{ type, id, name, data, failed }];
+      const { type, id, name, data, failed, files } = block;
+      const about = files?.map((file) => ({ media: file.media, name: file.name }));
+      return [{ type, id, name, data, failed, ...(about && { files: about }) }];
     }
     if (block.type === 'call') {
       const { type, id, name, input } = block;

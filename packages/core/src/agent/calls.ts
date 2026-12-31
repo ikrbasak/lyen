@@ -1,3 +1,4 @@
+import { isattached } from '#src/agent/attach';
 import type { Crew } from '#src/agent/crew';
 import { hide } from '#src/agent/hidden';
 import type { Hidden } from '#src/agent/hidden';
@@ -22,8 +23,13 @@ function stranger(input: unknown): unknown {
     : input;
 }
 
-function show(tool: Unit, data: unknown): unknown {
-  return tool.show ? tool.show(data) : (data ?? 'Done');
+function show(tool: Unit, result: unknown): Pick<ResultBlock, 'data' | 'files'> {
+  const seen = tool.show ? tool.show(result) : (result ?? 'Done');
+  if (!isattached(seen)) {
+    return { data: seen };
+  }
+  const { data, files } = seen;
+  return { data: data ?? 'Done', ...(files.length > 0 && { files }) };
 }
 
 type Desk = { readonly job: Job; readonly hidden: Hidden };
@@ -45,7 +51,7 @@ async function perform({ job, hidden }: Desk, call: CallBlock, scope: Scope): Pr
       input,
       scope: { ...scope, call: id },
     });
-    return { type: 'result', id, name, data: show(tool, data), failed: false };
+    return { type: 'result', id, name, ...show(tool, data), failed: false };
   } catch (error) {
     if (error instanceof SuspendedError || job.scope.signal.aborted) {
       throw error;

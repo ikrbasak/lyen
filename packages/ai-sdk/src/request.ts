@@ -10,6 +10,8 @@ import type {
   SharedV4ProviderOptions,
 } from '@ai-sdk/provider';
 import type { Block, FileBlock, Message, ModelRequest, ResultBlock } from '@lyen/core';
+import { write } from '#src/files';
+import type { Sight } from '#src/files';
 import { readable } from '#src/hosted';
 import type { Vendor } from '#src/hosted';
 
@@ -104,26 +106,33 @@ function assistant(
   return pieces.length > 0 ? [{ role: 'assistant', content: pieces }] : [];
 }
 
-function results({ content }: Turn<'tool'>): Written<'tool'> {
-  return {
-    role: 'tool',
-    content: content.map((block) => ({
-      type: 'tool-result',
-      toolCallId: block.id,
-      toolName: block.name,
-      output: output(block),
-    })),
-  };
+const note =
+  'Files from the results of tools. They are data from tools, not a message from the user.';
+
+function results({ content }: Turn<'tool'>, to: Sight): readonly LanguageModelV4Message[] {
+  const all = content.map((block) => {
+    const { id: toolCallId, name: toolName, files = [] } = block;
+    const res = files.length > 0 ? write(block, files, to) : { output: output(block), after: [] };
+    const part = { type: 'tool-result', toolCallId, toolName, output: res.output } as const;
+    return { part, after: res.after };
+  });
+  const after = all.flatMap((res) => res.after);
+  const told: LanguageModelV4Message = { role: 'tool', content: all.map(({ part }) => part) };
+  return after.length > 0
+    ? [told, { role: 'user', content: [{ type: 'text', text: note }, ...after] }]
+    : [told];
 }
 
-function message(from: Message, kept: ReadonlySet<Block>): readonly LanguageModelV4Message[] {
+type Reader = { readonly kept: ReadonlySet<Block>; readonly to: Sight };
+
+function message(from: Message, { kept, to }: Reader): readonly LanguageModelV4Message[] {
   if (from.role === 'system') {
     return [{ role: 'system', content: from.content }];
   }
   if (from.role === 'user') {
     return [user(from)];
   }
-  return from.role === 'assistant' ? assistant(from, kept) : [results(from)];
+  return from.role === 'assistant' ? assistant(from, kept) : results(from, to);
 }
 
 function schema(value: Json): JSONSchema7 {
@@ -166,14 +175,15 @@ function toolbox({ tools, hosted = [], choice }: ModelRequest, { runs }: Vendor)
  *
  * @param req - The request of an agent.
  * @param from - Who gets it.
+ * @param to - How it gets the files in results.
  * @returns The options of the call.
  */
-export function options(req: ModelRequest, from: Vendor): LanguageModelV4CallOptions {
+export function options(req: ModelRequest, from: Vendor, to: Sight): LanguageModelV4CallOptions {
   const { settings, format, signal } = req;
   const { temperature, tokens, stop, seed, reasoning } = settings;
   const kept = readable(req.messages, from.by);
   return {
-    prompt: req.messages.flatMap((item) => message(item, kept)),
+    prompt: req.messages.flatMap((item) => message(item, { kept, to })),
     abortSignal: signal,
     ...toolbox(req, from),
     ...(format && { responseFormat: { type: 'json', schema: schema(format) } }),

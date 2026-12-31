@@ -1,4 +1,5 @@
-import type { Message, ResultBlock } from '#src/agent/message';
+import type { FileBlock, Message, ResultBlock } from '#src/agent/message';
+import { textof } from '#src/agent/message';
 import { total, weight } from '#src/agent/weight';
 import { loader } from '#src/agent/skill';
 
@@ -26,26 +27,49 @@ function note(id: string, data: unknown): string | undefined {
     : `[Shortened to save space. Call \`${reread}\` with call ${JSON.stringify(id)} to read all ${text.length} characters. It began with: ${JSON.stringify(text.slice(0, cfg.start).toWellFormed())}]`;
 }
 
-/** The results of background calls, as the agent reads them. */
-type Late = { readonly call: string; readonly failed: boolean; readonly result?: unknown };
+// Says that files are gone, and how to see them again.
+function gone(id: string, files: readonly FileBlock[]): string {
+  const kinds = [...new Set(files.map(({ media }) => media))].join(', ');
+  return `[Left out to save space: ${files.length} of type ${kinds}. Call \`${reread}\` with call ${JSON.stringify(id)} to see all files of this result]`;
+}
 
-function islate(value: unknown): value is Late {
+/** The results of background calls, as the agent reads them. */
+type Late = {
+  readonly call: string;
+  readonly tool?: unknown;
+  readonly failed: boolean;
+  readonly result?: unknown;
+  readonly files: readonly FileBlock[];
+};
+
+type Listed = Omit<Late, 'files'> & { readonly files?: number };
+
+function islisted(value: unknown): value is Listed {
   return typeof value === 'object' && value !== null && 'call' in value && 'failed' in value;
 }
 
 type News = { readonly head: string; readonly list: readonly Late[] };
 
 export function news(message: Message): News | undefined {
-  if (message.role !== 'user' || message.from !== 'task' || typeof message.content !== 'string') {
+  if (message.role !== 'user' || message.from !== 'task') {
     return undefined;
   }
-  const { content } = message;
+  const content = textof(message);
+  const files =
+    typeof message.content === 'string'
+      ? []
+      : message.content.filter((block) => block.type === 'file');
   const at = content.indexOf('\n') + 1;
   try {
     const list: unknown = JSON.parse(content.slice(at));
-    return Array.isArray(list) && list.every((part) => islate(part))
-      ? { head: content.slice(0, at), list }
-      : undefined;
+    if (!Array.isArray(list) || !list.every((part) => islisted(part))) {
+      return undefined;
+    }
+    const late = list.map(({ call, tool, failed, result, files: count = 0 }) => {
+      const part: Late = { call, tool, failed, result, files: files.splice(0, count) };
+      return part;
+    });
+    return { head: content.slice(0, at), list: late };
   } catch {
     return undefined;
   }
@@ -53,8 +77,12 @@ export function news(message: Message): News | undefined {
 
 function shorten(block: ResultBlock): ResultBlock {
   // An agent cannot do without the skill it has loaded.
-  const data = block.failed || block.name === loader ? undefined : note(block.id, block.data);
-  return data === undefined ? block : { ...block, data };
+  const text = block.failed || block.name === loader ? undefined : note(block.id, block.data);
+  const { files, ...rest } = block;
+  if (files) {
+    return { ...rest, data: `${text ?? written(block.data)}\n${gone(block.id, files)}` };
+  }
+  return text === undefined ? block : { ...block, data: text };
 }
 
 const notes = new WeakMap<Message, Message>();
@@ -70,9 +98,10 @@ function small(message: Message): Message {
   if (message.role === 'tool') {
     res = { role: 'tool', content: message.content.map((block) => shorten(block)) };
   } else if (late) {
-    const list = late.list.map((part) => ({
+    const list = late.list.map(({ files, ...part }) => ({
       ...part,
       result: (part.failed ? undefined : note(part.call, part.result)) ?? part.result,
+      ...(files.length > 0 && { files: gone(part.call, files) }),
     }));
     res = { role: 'user', content: late.head + JSON.stringify(list), from: 'task' };
   }
@@ -132,23 +161,26 @@ export function shrink(messages: readonly Message[], room: Room): readonly Messa
   return res;
 }
 
+/** A result as it was, with its files. */
+type Whole = { readonly text: string; readonly files: readonly FileBlock[] };
+
 /**
  * Finds a result word for word.
  *
  * @param messages - The whole conversation, as it is saved.
  * @param id - The id of the call.
- * @returns The result as text, if there is one.
+ * @returns The result as text and its files, if there is one.
  */
-export function recall(messages: readonly Message[], id: string): string | undefined {
+export function recall(messages: readonly Message[], id: string): Whole | undefined {
   for (const message of messages.toReversed()) {
     const found = news(message)?.list.find(({ call }) => call === id);
     if (found) {
-      return written(found.result);
+      return { text: written(found.result), files: found.files };
     }
     const block =
       message.role === 'tool' ? message.content.find((one) => one.id === id) : undefined;
     if (block) {
-      return written(block.data);
+      return { text: written(block.data), files: block.files ?? [] };
     }
   }
   return undefined;

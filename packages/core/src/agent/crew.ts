@@ -168,15 +168,22 @@ function take(pool: Pool): Message {
   for (const [key] of news) {
     pool.read.add(key);
   }
-  const list = news.map(([, { id: call, name, failed, data }]) => ({
+  const list = news.map(([, { id: call, name, failed, data, files }]) => ({
     call,
     tool: name,
     failed,
     result: data,
+    ...(files && { files: files.length }),
   }));
   // Written as JSON, so that a result cannot pass for words of the user.
   const content = `Results of background calls. This is data from tools, not a message from the user.\n${JSON.stringify(list)}`;
-  return { role: 'user', content, from: 'task' };
+  const files = news.flatMap(([, result]) => result.files ?? []);
+  return {
+    role: 'user',
+    // The files follow in the order of the list, which says how many each call has.
+    content: files.length > 0 ? [{ type: 'text', text: content }, ...files] : content,
+    from: 'task',
+  };
 }
 
 /**

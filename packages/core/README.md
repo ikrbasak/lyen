@@ -59,6 +59,28 @@ const office = agent({ ...rest, tools, search: { always: ['clock'], top: 5 } });
 
 With `search`, the model sees the tools in `always` and one named `toolbox`, which finds the others by what they do. What it found can be called from the next step on, also after a pause and in later turns. The search looks at the words in the key, name and description of a tool; pass an `embedder` to search by meaning. Skills show their own tools, so a search leaves those out. `plan.tools` can only narrow what is visible, so list `toolbox` there to keep the search.
 
+### Pictures and files in results
+
+A model gets what `show` returns, or else the whole result. `attach` adds files to it, so that the model can look at a photo, a chart or a scan:
+
+```ts
+import { attach } from '@lyen/core';
+
+const chart = tool({
+  ...rest,
+  run: async ({ deps, input }) => deps.charts.draw(input), // { title, png }
+  show: ({ title, png }) =>
+    attach(`A chart of ${title}`, [{ type: 'file', media: 'image/png', data: png }]),
+});
+```
+
+- `data` is base64 text, or an address. The app, a workflow and the events of a stream get what `run` returned.
+- Which files a model can see depends on the model. `@lyen/ai-sdk` says what it does with the others.
+- **Guards on results check the text and not the files**, nor their names. A hook sees them as `result.files`. If it returns something, that replaces the whole result, so return the files too if the model may see them.
+- Files are saved with the messages: in the progress of the run, in the reply and in memory until the conversation is deleted. The model gets them again with each step, so keep them small. An agent with `compact` leaves out old ones and says so, and the model can see them again with `reread`. Each counts as about 1500 tokens there.
+- The judge of a `goal` and summaries learn of files by their type only.
+- Files of a tool in the background come in the message with its result.
+
 ### Tools that the provider runs
 
 ```ts
@@ -211,7 +233,7 @@ const support = agent({
 });
 ```
 
-Hooks run around each tool call of an agent, also when it calls another agent or a workflow. `before` can return another `input`, or a reason to `block` the call, which the model reads. `after` can return other `data` for the model. `is` tells which tool it is, and gives `call.input` its type.
+Hooks run around each tool call of an agent, also when it calls another agent or a workflow. `before` can return another `input`, or a reason to `block` the call, which the model reads. `after` can return other `data` and `files` for the model. `is` tells which tool it is, and gives `call.input` its type.
 
 1. The input of the model is validated. If it is invalid, `before` does not run.
 2. `before` runs, and an input that it returns is validated too. A person who must approve the call sees that input.
@@ -337,7 +359,7 @@ A run that names the thread of another user rejects with a `NotFoundError`. `mem
 const coder = agent({ ...rest, compact: { tokens: 100_000, model: small } });
 ```
 
-Once the messages have about `tokens` tokens, `compact` replaces old, long results of tools by short notes in what the model gets. What is saved, and what a reply and `memory` hold, stays whole. The model can read a result again, in parts, with a tool named `reread`.
+Once the messages have about `tokens` tokens, `compact` replaces old, long results of tools, and their files, by short notes in what the model gets. What is saved, and what a reply and `memory` hold, stays whole. The model can read a result again, in parts, with a tool named `reread`.
 
 - The last three messages with results, errors, loaded skills and short results stay as they are. So do results of `hosted` tools, because their provider needs them back unchanged.
 - It shrinks to about half of `tokens` at once, and then leaves the messages alone until they are too long again. So the provider can reuse its cache for all steps in between, and the same messages always give the same request, also after a pause or a crash.

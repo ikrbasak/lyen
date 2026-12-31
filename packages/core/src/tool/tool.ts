@@ -71,7 +71,10 @@ export type Tool<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TData>
     signal: AbortSignal;
   }): boolean | Promise<boolean>;
   readonly cache?: Keep<Out<TSchema>, Pick<TDeps, TKey>>;
-  /** Turns the result into what a model sees. Without it, the model sees the whole result. */
+  /**
+   * Turns the result into what a model sees. Without it, the model sees the whole result. Return
+   * `attach(data, files)` to let it see pictures too.
+   */
   show?(data: TData): unknown;
   run(ctx: { input: Out<TSchema>; deps: Pick<TDeps, TKey>; scope?: Scope }): Promise<TData>;
 } & Options;

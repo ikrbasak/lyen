@@ -1,3 +1,4 @@
+import { attach } from '#src/agent/attach';
 import { clerk, condensed } from '#src/agent/gist';
 import type { Clerk } from '#src/agent/gist';
 import type { Job, State } from '#src/agent/job';
@@ -174,12 +175,15 @@ export function compacted(job: Job, first: State): Job {
     approve: () => false,
     run: async ({ input: value }) => {
       const query = read(value);
-      const text =
+      const old =
         query && recall([...job.history, ...job.messages, ...now.state.messages], query.call);
-      if (text === undefined) {
+      if (!old) {
         throw new Error('There is no result of this call');
       }
-      return part(text, query?.from ?? 0);
+      const from = query?.from ?? 0;
+      const res = part(old.text, from);
+      // Its files come with the first part only.
+      return from === 0 && old.files.length > 0 ? attach(res, old.files) : res;
     },
   };
   function view(state: State): readonly Message[] {

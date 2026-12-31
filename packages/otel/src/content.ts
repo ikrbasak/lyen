@@ -53,6 +53,7 @@ function part(block: unknown): Data {
         type: 'tool_call_response',
         id,
         response: block.by === undefined ? block.data : brief(block.data),
+        ...(block.files !== undefined && { files: list(block.files).map((file) => part(file)) }),
       }
     : { type: String(type) };
 }
@@ -108,6 +109,15 @@ export function returned(kind: Kind, output: unknown, reason: unknown): Data {
   return { 'gen_ai.output.messages': said(content ?? text, why) };
 }
 
+// A picture in what a tool returned is as large as one in a message.
+function light(value: unknown): unknown {
+  if (!isdata(value) || value.type !== 'file' || typeof value.media !== 'string') {
+    return value;
+  }
+  const { data: _data, ...rest } = value;
+  return rest;
+}
+
 /**
  * Writes content as attributes. What cannot be cleaned or written is left out,
  * because a trace must neither leak nor fail the run.
@@ -121,7 +131,7 @@ export function write(data: Data, clean: Clean): Attributes {
     return Object.fromEntries(
       Object.entries(data).flatMap(([key, value]) => {
         const text = JSON.stringify(value, (_key, item: unknown) =>
-          typeof item === 'string' ? clean(item) : item,
+          typeof item === 'string' ? clean(item) : light(item),
         );
         return text === undefined ? [] : [[key, text] as const];
       }),

@@ -13,6 +13,7 @@
     },
     "test": {
       "dependsOn": ["^build"],
+      "env": ["POSTGRES_URL"],
       "inputs": ["$TURBO_DEFAULT$", "!*.md"]
     },
     "test:types": {

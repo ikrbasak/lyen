@@ -1,6 +1,6 @@
 # @lyen/contract
 
-What every store, cache and set of vectors must do, as test cases. An adapter runs them against its own backend:
+What every store, cache, set of events and set of vectors must do, as test cases. An adapter runs them against its own backend:
 
 ```ts
 import { store } from '@lyen/contract';
@@ -10,4 +10,4 @@ test.each(store)('store: $name', async ({ run, expected }) => {
 });
 ```
 
-Each case needs a new, empty service. This package is private.
+Each case needs a new, empty service. `container` starts a server for tests in Docker on a free port, and removes it with `stop()`. This package is private.

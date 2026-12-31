@@ -1,0 +1,160 @@
+import { cache, events, store, vectors } from '@lyen/contract';
+import { createKit } from '@lyen/core';
+import { pino } from 'pino';
+import { describe, expect, test, vi } from 'vitest';
+import { z } from 'zod';
+import { pgvector } from '#src/index';
+import { ignore, open } from '#test/pools';
+
+const log = pino({ enabled: false });
+const { tool, topic, start } = createKit<Record<never, never>>();
+
+describe('the services in a Postgres server', () => {
+  test.each(store)('store: $name', async ({ run, expected }) => {
+    await using own = await open();
+
+    await expect(run(own.db.store)).resolves.toStrictEqual(expected);
+  });
+
+  test.each(cache)('cache: $name', async ({ run, expected }) => {
+    await using own = await open();
+
+    await expect(run(own.db.cache)).resolves.toStrictEqual(expected);
+  });
+
+  test.each(events)('events: $name', async ({ run, expected }) => {
+    await using own = await open();
+
+    await expect(run(own.db.events)).resolves.toStrictEqual(expected);
+  });
+
+  test.each(vectors)('vectors: $name', async ({ run, expected }) => {
+    await using own = await open();
+    const vecs = await pgvector(own.pool, { size: 2 });
+
+    await expect(run(vecs)).resolves.toStrictEqual(expected);
+  });
+
+  test('many processes can create the tables at once', async () => {
+    await using own = await open();
+    await own.pool.query('DROP TABLE lyen_store, lyen_cache');
+    const all = Array.from({ length: 8 }, async () => {
+      await own.again();
+      await pgvector(own.pool, { size: 2 });
+    });
+
+    await expect(Promise.all(all)).resolves.toHaveLength(8);
+  });
+
+  test('a write to the cache removes what is too old', async () => {
+    await using own = await open();
+    await own.db.cache.set('old', 1, 0);
+    await own.db.cache.set('new', 2, 60_000);
+    const { rows } = await own.pool.query('SELECT key FROM lyen_cache');
+
+    expect(rows).toStrictEqual([{ key: 'new' }]);
+  });
+
+  test('vectors of another length are an error, and the pool still works', async () => {
+    await using own = await open();
+    const vecs = await pgvector(own.pool, { size: 2 });
+
+    await expect(vecs.set([{ id: 'a', vector: [1], data: {} }])).rejects.toThrow('dimensions');
+    await expect(vecs.find({ vector: [1], top: 1 })).rejects.toThrow('dimensions');
+    await expect(vecs.find({ vector: [1, 0], top: 1 })).resolves.toStrictEqual([]);
+  });
+
+  test.each([2, 2001, 4001])('vectors of length %i find as many as asked for', async (size) => {
+    await using own = await open();
+    const vecs = await pgvector(own.pool, { size, table: 'own "table"' });
+    const rest = Array.from({ length: size - 1 }, () => 1);
+    const items = [...Array.from({ length: 200 }).keys()].map((at) => ({
+      id: String(at),
+      vector: [at, ...rest],
+      data: {},
+    }));
+    await vecs.set(items);
+    await vecs.set(items);
+    await own.pool.query('ANALYZE');
+    const found = await vecs.find({ vector: [199, ...rest], top: 100 });
+
+    expect(found).toHaveLength(100);
+    expect(found[0]?.score).toBeCloseTo(1, 3);
+  });
+
+  test('events reach other processes, also after a lost connection', async () => {
+    await using own = await open();
+    const other = await own.again();
+    const seen: unknown[] = [];
+    await own.db.events.subscribe('a', (data) => {
+      seen.push(data);
+    });
+    await other.events.publish('a', 1);
+    await vi.waitFor(() => {
+      expect(seen).toStrictEqual([1]);
+    });
+    await own.pool.query(`
+      SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+      WHERE query LIKE 'LISTEN%' AND datname = current_database()
+    `);
+    await vi.waitFor(
+      async () => {
+        await other.events.publish('a', 2);
+
+        expect(seen).toContain(2);
+      },
+      { timeout: 5000, interval: 100 },
+    );
+
+    expect(seen[0]).toBe(1);
+  });
+
+  test('closed events cannot be subscribed to', async () => {
+    await using own = await open();
+    await own.db.close();
+
+    await expect(own.db.events.subscribe('a', ignore)).rejects.toThrow('closed');
+  });
+
+  test('workers in several processes share the work, and an event wakes a run', async () => {
+    await using own = await open();
+    const paid = topic({
+      id: 'paid',
+      name: 'Paid',
+      description: 'An order was paid',
+      data: z.object({ order: z.string() }),
+    });
+    const seen: string[] = [];
+    const work = tool({
+      id: 'work',
+      name: 'Work',
+      description: 'Works',
+      input: z.string(),
+      needs: [],
+      run: async ({ input, wait }) => {
+        await wait(paid, { match: { order: input } });
+        seen.push(input);
+      },
+    });
+    const dbs = await Promise.all([1, 2, 3].map(async () => own.again()));
+    const [first, ...others] = dbs.map(({ store: kept, events: sent }) =>
+      start({ tools: { work }, store: kept, events: sent, log }),
+    );
+    const inputs = ['a', 'b', 'c', 'd', 'e', 'f'];
+    await Promise.all(inputs.map(async (input) => first?.queue('work', input)));
+    const workers = others.map((app) => app.work({ poll: 20 }));
+    await vi.waitFor(async () => {
+      await expect(own.db.store.list('wait/')).resolves.toHaveLength(inputs.length);
+    });
+    await Promise.all(inputs.map(async (order) => first?.send(paid, { order })));
+    await vi.waitFor(
+      async () => {
+        await expect(first?.runs()).resolves.toStrictEqual([]);
+      },
+      { timeout: 5000 },
+    );
+    await Promise.all(workers.map(async (worker) => worker.stop()));
+
+    expect(seen.toSorted()).toStrictEqual(inputs);
+  });
+});

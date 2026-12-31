@@ -16,9 +16,11 @@ catalog:
   '@standard-schema/spec': ^1.1.0
   '@types/json-schema': ^7.0.15
   '@types/node': ^26.6.12
+  '@types/pg': ^8.23.1
   arktype: ^3.0.11
   oxfmt: ^0.85.0
   oxlint: ^1.100.0
+  pg: ^8.23.1
   pino: ^10.4.0
   tsdown: ^0.23.13
   tsrs: 7.1.0

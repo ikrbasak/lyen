@@ -60,6 +60,8 @@ import { calls, evaluate, includes } from "@lyen/evals";
 import { otel } from "@lyen/otel";
 import { readSkills } from "@lyen/skills";
 import { createSearch } from "@lyen/rag";
+import { postgres } from "@lyen/postgres";
+import type { Pool } from "@lyen/postgres";
 import { sqlite } from "@lyen/sqlite";
 import { createKit } from "@lyen/core";
 import type { Logger } from "@lyen/core";
@@ -105,6 +107,12 @@ const docs = createSearch({ embedder, vectors: sqlite(":memory:").vectors });
 await docs.add([{ id: "a", text: "Hello", data: { open: true } }]);
 const [hit] = await docs.find("Hello", { where: { open: true } });
 if (hit?.text !== "Hello") throw new Error("The search found nothing");
+const pool: Pool = {
+  query: async () => ({ rows: [{ value: '"kept"' }] }),
+  connect: async () => { throw new Error("Not used"); },
+};
+const db = await postgres(pool);
+if ((await db.store.get("a")) !== "kept") throw new Error("The store found nothing");
 `;
 
 function run(cmd: string, args: string[], cwd: string): void {
@@ -113,7 +121,7 @@ function run(cmd: string, args: string[], cwd: string): void {
 }
 
 try {
-  for (const name of ['core', 'ai-sdk', 'sqlite', 'evals', 'rag', 'otel', 'skills']) {
+  for (const name of ['core', 'ai-sdk', 'sqlite', 'postgres', 'evals', 'rag', 'otel', 'skills']) {
     run(
       'pnpm',
       ['--filter', `@lyen/${name}`, 'pack', '--out', path.join(dir, `${name}.tgz`)],
@@ -124,6 +132,7 @@ try {
     '@lyen/core': 'file:./core.tgz',
     '@lyen/ai-sdk': 'file:./ai-sdk.tgz',
     '@lyen/sqlite': 'file:./sqlite.tgz',
+    '@lyen/postgres': 'file:./postgres.tgz',
     '@lyen/evals': 'file:./evals.tgz',
     '@lyen/rag': 'file:./rag.tgz',
     '@lyen/otel': 'file:./otel.tgz',

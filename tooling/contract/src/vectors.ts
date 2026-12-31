@@ -73,6 +73,26 @@ export const vectors: readonly Case<Vectors>[] = [
     expected: true,
   },
   {
+    name: 'the last of two items with one id wins',
+    run: async (own) => {
+      await own.set([
+        { id: 'a', vector: [1, 0], data: { turn: 1 } },
+        { id: 'a', vector: [1, 0], data: { turn: 2 } },
+      ]);
+      const found = await own.find({ vector: [1, 0], top: 5 });
+      return found.map(({ data }) => data);
+    },
+    expected: [{ turn: 2 }],
+  },
+  {
+    name: 'nothing can be added',
+    run: async (own) => {
+      await own.set([]);
+      return ids(own);
+    },
+    expected: [],
+  },
+  {
     name: 'set replaces, and delete removes what fits',
     run: async (own) => {
       await fill(own);

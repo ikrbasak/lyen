@@ -24,5 +24,6 @@ jobs:
           install: false
       - run: mise install --locked
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @lyen/browser exec playwright-core install --with-deps --only-shell chromium
       - run: pnpm turbo run build typecheck test test:types lint format:check
       - run: pnpm check:pack

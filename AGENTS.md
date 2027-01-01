@@ -26,7 +26,7 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 - `scripts/pack.ts`: installs the packed packages outside the workspace and tests it.
 - `.claude/skills/`: agent skills. `.agents/skills` is a symlink to it.
 - `docs/adr/`: why larger decisions were made. `docs/scope.md`: what Lyen does not do, and the rules behind its API. Read both before proposing a feature or changing something that looks odd.
-- `.claude/execution/PROGRESS.md` and `.local/`: local notes, ignored by Git. Everything in `docs/` is committed. They hold what was done, how it was proven, and the decisions made, and `.local/mastra.md` has the order of work. They may be missing in a fresh clone.
+- `.claude/execution/PROGRESS.md` and `.local/`: local notes, ignored by Git. They hold what was done, how it was proven, and the decisions made, and `.local/mastra.md` has the order of work. They may be missing in a fresh clone. Everything in `docs/` is committed.
 
 ## Skills
 

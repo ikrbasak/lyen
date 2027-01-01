@@ -57,7 +57,7 @@ export type Control = {
   nudge: (id: string, message: string | Message) => Promise<void>;
   /**
    * Lists the saved runs: paused, stopped, failed, or still running. Finished
-   * runs are not kept.
+   * runs are not kept. The list has the runs of everyone, so filter it before a person sees it.
    *
    * @example
    * ```ts
@@ -68,6 +68,7 @@ export type Control = {
   /**
    * Forgets a saved run that will not go on. Rejects with a {@link BusyError}
    * if it is active.
+   * It does not check who asks: make sure that the run belongs to the caller.
    *
    * @example
    * ```ts

@@ -32,8 +32,7 @@ export type Agents<TDeps> = Readonly<Record<string, Agent<TDeps, keyof TDeps, un
 /** Workflows and graphs by the key they are registered under. */
 export type Workflows<TDeps> = Tools<TDeps>;
 
-/** Everything registered in an app, in one set. */
-export type Merge<TTools, TAgents, TFlows> = {
+type All<TTools, TAgents, TFlows> = {
   readonly [TName in keyof TTools | keyof TAgents | keyof TFlows]: TName extends keyof TTools
     ? TTools[TName]
     : TName extends keyof TAgents
@@ -42,6 +41,17 @@ export type Merge<TTools, TAgents, TFlows> = {
         ? TFlows[TName]
         : never;
 };
+
+// The condition is always true. Without it, the compiler guesses the groups from the type that a
+// function around `start` returns, and then finds each name in all of them.
+/** Everything registered in an app, in one set. */
+export type Merge<TTools, TAgents, TFlows> = [TTools, TAgents, TFlows] extends [
+  infer TOwn,
+  infer THelpers,
+  infer TSteps,
+]
+  ? All<TOwn, THelpers, TSteps>
+  : never;
 
 type Shared<TTools, TAgents, TFlows> =
   | (keyof TTools & keyof TAgents)

@@ -50,8 +50,7 @@ export function buyer(model: MockModel, web: Pages, plan: Plan = {}): Shop {
     },
   });
   const agents = { buyer: agent };
-  const app = kit.start({ agents, deps: { web }, context: ['user'], store, log });
-  return app;
+  return kit.start({ agents, deps: { web }, context: ['user'], store, log });
 }
 
 function isview(data: unknown): data is View {

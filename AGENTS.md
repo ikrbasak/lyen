@@ -25,7 +25,8 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 - `examples/*`: private programs that use the packages as a consumer would.
 - `scripts/pack.ts`: installs the packed packages outside the workspace and tests it.
 - `.claude/skills/`: agent skills. `.agents/skills` is a symlink to it.
-- `.claude/execution/PROGRESS.md` and `docs/`: local notes, ignored by a `.gitignore` inside each folder. They hold what was done, how it was proven, and the decisions made, and `docs/mastra.md` has the order of work. They may be missing in a fresh clone.
+- `docs/adr/`: why larger decisions were made. `docs/scope.md`: what Lyen does not do, and the rules behind its API. Read both before proposing a feature or changing something that looks odd.
+- `.claude/execution/PROGRESS.md` and `.local/`: local notes, ignored by Git. Everything in `docs/` is committed. They hold what was done, how it was proven, and the decisions made, and `.local/mastra.md` has the order of work. They may be missing in a fresh clone.
 
 ## Skills
 
@@ -59,7 +60,7 @@ The general ones are `codebase-design`, `domain-modeling`, `pnpm`, `turborepo` a
 
 ## Not part of Lyen
 
-A server or REST API, auth, deployers, a studio, a logger, and workflows made from data at runtime. Users build an API on Lyen, handle auth there, and pass a Pino logger as `log`.
+A server or REST API, auth, deployers, a studio, a logger, and workflows made from data at runtime. `docs/scope.md` has the whole list with reasons. Users build an API on Lyen, handle auth there, and pass a Pino logger as `log`.
 
 ## Add a package
 

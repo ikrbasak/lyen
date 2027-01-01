@@ -135,7 +135,7 @@ await user.run({ input: { id: '1' }, deps: { db: fake } });
 
 ## Status
 
-Early development. Nothing is published to npm yet. See [`examples/basic`](examples/basic) for a program that runs.
+Early development. All packages are on npm with one shared version. See [`examples/basic`](examples/basic) for a program that runs, [`docs/scope.md`](docs/scope.md) for what Lyen does not do, and [`docs/adr`](docs/adr) for the reasons behind it.
 
 ## Development
 

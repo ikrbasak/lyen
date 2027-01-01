@@ -39,6 +39,9 @@ jobs:
       !(github.event.sender.type == 'Bot' &&
       startsWith(github.event.head_commit.message, 'chore: release '))
     uses: ./.github/workflows/ci.yml
+    secrets:
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
 
   version:
     needs: check

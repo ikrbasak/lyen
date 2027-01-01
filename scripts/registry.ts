@@ -6,8 +6,9 @@ import type { Released } from '#scripts/workspace';
 
 const cfg = {
   registry: 'https://registry.npmjs.org',
-  // GitHub ends a job after six hours.
-  approval: { tries: 330, wait: 60_000 },
+  // An alpha or a beta is there in a few minutes, and an approval can take hours. GitHub ends a job
+  // after six.
+  approval: { tries: 340, often: 20, soon: 15_000, wait: 60_000 },
   missing: 404,
 } as const;
 
@@ -55,7 +56,8 @@ export async function approval(version: string, left: number = cfg.approval.trie
     throw new Error(`Not approved on npm: ${missing.join(', ')}. Approve, then rerun failed jobs`);
   }
   console.log(`Waiting for ${version}: ${missing.join(', ')}`);
-  await setTimeout(cfg.approval.wait);
+  const { tries, often, soon, wait } = cfg.approval;
+  await setTimeout(tries - left < often ? soon : wait);
   await approval(version, left - 1);
 }
 

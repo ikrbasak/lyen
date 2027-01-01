@@ -16,6 +16,15 @@
   }
 }
 
+/* The last page goes from edge to edge, as the cover. */
+@page finale {
+  margin: 0;
+
+  @bottom-right {
+    content: none;
+  }
+}
+
 @media print {
   :root {
     --ground: #ffffff !important;
@@ -118,7 +127,7 @@
   .cover .say > p {
     position: relative;
   }
-  .cover .rose {
+  :is(.cover, .finale) .rose {
     fill: var(--rose);
   }
   .cover .dim {
@@ -279,5 +288,31 @@
   }
   .keys a {
     min-width: 18mm;
+  }
+
+  /* The end of the screen, with a full stop, because paper leads nowhere. */
+  .finale {
+    page: finale;
+    position: relative;
+    height: 100vh;
+    padding: 18mm 16mm;
+    overflow: clip;
+    break-before: page;
+  }
+  .finale svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .finale p {
+    position: relative;
+    max-width: none;
+    color: var(--white);
+    font-size: 92pt;
+    font-weight: 690;
+    letter-spacing: -0.055em;
+    line-height: 0.9;
+    white-space: nowrap;
   }
 }

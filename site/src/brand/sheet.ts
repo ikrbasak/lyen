@@ -1,17 +1,21 @@
-// The cover of the printed guide: the same squares as on the first picture, as shapes and not as
+// The cover and the last page of the printed guide: the same squares as on the screen, as shapes and not as
 // pixels, so that they are sharp on each printer. They fade out towards the title.
 
 import { cover, soft } from '#src/brand/field';
+import { plan } from '#src/brand/seat';
+import type { Square as Middle } from '#src/brand/seat';
 import { mark } from '#src/mark';
 
 const cfg = {
   /** The part of the page above the line, and the mark at its top right, in millimeters. */
   width: 216,
   height: 240,
+  /** The height of the last page. */
+  last: 297,
   mark: 190,
-  step: 2.6,
+  step: 2,
   /** How large a square is, as a part of its place. */
-  size: { least: 0.56, wave: 0.38, dim: 0.16 },
+  size: { least: 0.44, wave: 0.52, dim: 0.16 },
   wave: { across: 0.031, down: 0.024, shift: 1.1, bend: 0.9, turns: 0.02 },
   /** Where it starts to show between the bottom left, 0, and the top right, 2, and how fast. */
   fade: { from: 0.66, over: 0.8 },
@@ -36,6 +40,17 @@ function wave(left: number, top: number): number {
   const { across, down, shift, bend, turns } = cfg.wave;
   const sway = Math.sin(top * turns) * bend;
   return cfg.half + cfg.half * Math.sin(left * across - top * down + shift + sway);
+}
+
+function put(picture: SVGElement, paths: Readonly<Record<string, string>>): void {
+  picture.replaceChildren(
+    ...Object.entries(paths).map(([name, path]) => {
+      const one = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      one.setAttribute('class', name);
+      one.setAttribute('d', path);
+      return one;
+    }),
+  );
 }
 
 /**
@@ -66,12 +81,21 @@ export function sheet(picture: SVGElement): void {
       });
     }
   }
-  picture.replaceChildren(
-    ...Object.entries(paths).map(([name, path]) => {
-      const one = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      one.setAttribute('class', name);
-      one.setAttribute('d', path);
-      return one;
-    }),
-  );
+  put(picture, paths);
+}
+
+/**
+ * Draws the band of squares and the piece of the last page.
+ *
+ * @param picture - Where they go. Its `viewBox` is 216 by 297.
+ */
+export function finale(picture: SVGElement): void {
+  const { band, piece } = plan(cfg.width, cfg.last, cfg.step);
+  const path = (list: readonly Middle[]): string =>
+    list
+      .map(({ left, top, size }) =>
+        shape({ left: left - size * cfg.half, top: top - size * cfg.half, size }),
+      )
+      .join('');
+  put(picture, { body: path(band), rose: path(piece) });
 }

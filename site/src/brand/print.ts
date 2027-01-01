@@ -1,7 +1,7 @@
 // The brand page on paper, or as a PDF. `brand-print.css` has the looks, and this adds the date and the
-// picture on the cover.
+// pictures on the first and the last page.
 
-import { sheet } from '#src/brand/sheet';
+import { finale, sheet } from '#src/brand/sheet';
 
 const plural = new Intl.PluralRules('en', { type: 'ordinal' });
 const ends: Readonly<Record<string, string>> = { one: 'st', two: 'nd', few: 'rd' };
@@ -38,6 +38,10 @@ export function print(): void {
       const picture = document.querySelector<SVGElement>('.cover svg');
       if (picture) {
         sheet(picture);
+      }
+      const last = document.querySelector<SVGElement>('.finale svg');
+      if (last) {
+        finale(last);
       }
     },
     { once: true },

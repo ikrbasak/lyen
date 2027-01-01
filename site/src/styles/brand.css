@@ -962,9 +962,9 @@ s {
   html {
     scroll-behavior: smooth;
   }
-  /* It leaves at the top right, and comes in again from the bottom left. */
-  .end a:is(:hover, :focus-visible) path {
-    animation: leave 0.5s cubic-bezier(0.6, 0, 0.2, 1);
+  /* It leaves at the top right, comes in again from the bottom left, rests, and starts over. */
+  .end a:is(:hover, :focus-visible, [data-round]) path {
+    animation: leave 2.8s infinite;
   }
   @supports (animation-timeline: view()) {
     .wall {
@@ -997,11 +997,21 @@ s {
   }
 }
 @keyframes leave {
-  50% {
-    transform: translate(100%, -100%);
+  0% {
+    transform: none;
+    animation-timing-function: ease-in;
   }
-  50.01% {
+  11% {
+    transform: translate(100%, -100%);
+    animation-timing-function: step-end;
+  }
+  11.01% {
     transform: translate(-100%, 100%);
+    animation-timing-function: ease-out;
+  }
+  24%,
+  100% {
+    transform: none;
   }
 }
 @keyframes paper {

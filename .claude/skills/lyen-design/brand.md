@@ -43,7 +43,7 @@
 
 - It is a document and not a picture of the screen: a cover, then sections, with dark ink on white and the rose for a light ground, `#c2484c`.
 - The cover has the mark and the title, and not the logo at the top as well. It says what it is, the version, the address of the newest one, and **when it was printed**, in UTC, such as `Friday, 1st Jan, 2027 (UTC)`. The date is made at the moment of printing (`beforeprint`) and is **only on the cover**. The other pages have only their number.
-- The last page is the end of the screen on paper, from edge to edge: the title with a plain full stop instead of the arrow, and the band with the piece (`finale` in `sheet.ts`). It has no number.
+- The last page is the end of the screen on paper, from edge to edge: the title with a plain full stop instead of the arrow, and the band with the piece (`finale` in `sheet.ts`). All its squares have one size, without the light of the screen. It has no number.
 - All sockets are full. Samples of colors and the picture of two hundred squares keep the colors of the screen. That picture is as wide as the text area, and on one page with the whole table.
 - Leave out what needs a screen: the slider, the run, downloads, and words such as "press" or "follow". Mark those words with `screen`, and what is only for paper with `paper-only`.
 - No heading at the bottom of a page without its text, no picture across two pages, and no page with one line. Check A4 and Letter.

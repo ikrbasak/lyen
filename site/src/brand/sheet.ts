@@ -12,6 +12,8 @@ const cfg = {
   height: 240,
   /** The height of the last page. */
   last: 297,
+  /** All squares of the last page have this size, as a part of their place. */
+  even: 0.74,
   mark: 190,
   step: 2,
   /** How large a square is, as a part of its place. */
@@ -91,9 +93,10 @@ export function sheet(picture: SVGElement): void {
  */
 export function finale(picture: SVGElement): void {
   const { band, piece } = plan(cfg.width, cfg.last, cfg.step);
+  const size = cfg.step * cfg.even;
   const path = (list: readonly Middle[]): string =>
     list
-      .map(({ left, top, size }) =>
+      .map(({ left, top }) =>
         shape({ left: left - size * cfg.half, top: top - size * cfg.half, size }),
       )
       .join('');

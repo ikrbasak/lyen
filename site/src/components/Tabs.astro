@@ -1,0 +1,49 @@
+---
+import { sections } from '#src/sections';
+import { within } from '#src/route';
+
+const { id } = Astro.locals.starlightRoute;
+// The first page belongs to no section.
+const here = id === '' ? undefined : within(id);
+---
+
+<nav aria-label="Sections">
+  {sections.map(({ label, home }) => (
+    <a href={`/lyen/${home}/`} aria-current={label === here ? 'true' : undefined}>
+      {label}
+    </a>
+  ))}
+</nav>
+
+<style>
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+  a {
+    position: relative;
+    padding-inline: 0;
+    font-size: var(--sl-text-sm);
+    font-weight: 500;
+    color: var(--sl-color-gray-3);
+    text-decoration: none;
+  }
+  a:hover,
+  a[aria-current] {
+    color: var(--sl-color-white);
+  }
+  a[aria-current]::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: -0.35rem;
+    height: 2px;
+    background: var(--sl-color-accent);
+  }
+  @media (pointer: coarse) {
+    a[aria-current]::after {
+      bottom: 0.35rem;
+    }
+  }
+</style>

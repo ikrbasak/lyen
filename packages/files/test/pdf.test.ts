@@ -85,6 +85,13 @@ describe('reading a PDF', () => {
     expect(plain('\u2F47\u672C')).toBe('日本');
   });
 
+  test('reads many files at once, when threads are slow to start', async () => {
+    const file = make(['BT /F1 12 Tf 72 700 Td (Hello) Tj ET']);
+    const all = await Promise.all(Array.from({ length: 40 }, async () => pdf(file)));
+
+    expect(new Set(all.map(({ pages }) => pages[0]?.text))).toStrictEqual(new Set(['Hello']));
+  });
+
   test('a small file cannot take all the memory', async () => {
     const spaces = await promisify(deflate)(Buffer.alloc(300_000_000, ' '));
     const bomb = make([spaces.toString('latin1')], { packed: true });

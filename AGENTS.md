@@ -11,7 +11,8 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 | Run every check             | `pnpm turbo run build typecheck test test:types lint format:check` |
 | Format all files            | `pnpm format`                                                      |
 | Check one package           | `pnpm turbo run test --filter=@lyen/core`                          |
-| Run the example             | `pnpm turbo run start`                                             |
+| Run one example             | `pnpm turbo run start --filter=@lyen/example-basic`                |
+| Write documentation         | `pnpm --filter @lyen/site dev`                                     |
 | Check the packed tarball    | `pnpm check:pack`                                                  |
 | Describe a release change   | `pnpm changeset`                                                   |
 
@@ -22,7 +23,9 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 - `tooling/contract`: test cases that every store, cache, set of events, set of keywords and set of vectors must pass, and a way to start a server for tests in Docker. The tests of `packages/postgres` and `packages/redis` need Docker, or a server at `POSTGRES_URL` and `REDIS_URL`. Those of `packages/sandbox` always need Docker. Containers of the tests are named `lyen-test-<process>-…` and have a label: `guard` removes them when the process ends, however it does, and those that are left at the next start. Anything that starts one must use it. The cases for its backends are in the package itself, so that users can run them too. The tests of `packages/browser` need the Chromium of Playwright: `pnpm --filter @lyen/browser exec playwright-core install --only-shell chromium`.
 - `tooling/providers`: the APIs of model providers as local servers, which refuse what the real ones refuse. No test calls a real one.
 - `tooling/scenarios`: whole apps that talk to those servers, in processes that are killed and started again.
-- `examples/*`: private programs that use the packages as a consumer would.
+- `examples/*`: private programs that use the packages as a consumer would. Those with a model need `OPENAI_API_KEY`. `tooling/scenarios` runs each of them against a local server.
+- `site/`: the documentation, made with Astro and Starlight. Its pages come from `site/guides`, READMEs, examples and TSDoc. GitHub Pages shows the newest stable release.
+- `docs/design.md`: how everything of Lyen looks.
 - `scripts/pack.ts`: installs the packed packages outside the workspace and tests it.
 - `.claude/skills/`: agent skills. `.agents/skills` is a symlink to it.
 - `docs/adr/`: why larger decisions were made. `docs/scope.md`: what Lyen does not do, and the rules behind its API. Read both before proposing a feature or changing something that looks odd.
@@ -36,6 +39,8 @@ Read `lyen-style` before writing or reviewing any code here. It wins over every 
 - `lyen-merge`: hand work to subagents, review it and merge it.
 - `lyen-runtime`: what must stay true so that runs can pause, crash and go on.
 - `lyen-adapter`: add a package or a backend.
+- `lyen-docs`: write, check and publish the documentation.
+- `lyen-design`: change how the site, the logo or a picture looks.
 - `lyen-boundary`: connect to anything outside, run code, or keep customers apart.
 
 The general ones are `codebase-design`, `domain-modeling`, `pnpm`, `turborepo` and `vitest`. After updating a third-party skill, run `pnpm format`.
@@ -90,6 +95,6 @@ Commit with `git commit -s -S` and Conventional Commits, without co-author or at
 ## Definition of done
 
 - Every check passes, and a second run is fully cached.
-- The example runs, and `pnpm check:pack` passes.
-- New public API has type tests for success and failure, runtime tests and TSDoc.
+- The examples run, and `pnpm check:pack` passes.
+- New public API has type tests for success and failure, runtime tests, TSDoc and a place in a guide.
 - A change that users will notice has a changeset.

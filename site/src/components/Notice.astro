@@ -1,0 +1,61 @@
+---
+import { about } from '#src/version';
+
+// On every page. The note about early alpha goes once Lyen leaves it, and then `--alpha` in
+// `theme.css` is for previews only.
+---
+
+{about.isReleased ? (
+  <aside aria-label="State of the project">
+    <strong>Early alpha</strong>
+    <span class="long">
+      Anything can change without notice. Do not rely on it in production yet.
+    </span>
+    <span class="short">Not for production yet</span>
+  </aside>
+) : (
+  <aside class="preview" aria-label="Preview">
+    <strong>Preview</strong>
+    <span class="long">This has changes that are not released, of a project in early alpha.</span>
+    <a href="https://ikrbasak.github.io/lyen/">Released version</a>
+  </aside>
+)}
+
+<style>
+  aside {
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    height: var(--alpha);
+    padding-inline: 1rem;
+    background: var(--sl-color-accent);
+    color: var(--sl-color-text-invert);
+    font-size: 0.9063rem;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .preview {
+    background: var(--sl-color-white);
+  }
+  a {
+    color: inherit;
+    text-underline-offset: 0.2em;
+  }
+  strong {
+    font-weight: 700;
+  }
+  .short {
+    display: none;
+  }
+  @media (max-width: 45rem) {
+    .long {
+      display: none;
+    }
+    .short {
+      display: inline;
+    }
+  }
+</style>

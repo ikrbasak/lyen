@@ -1,0 +1,55 @@
+# How Lyen looks
+
+For the site, the logo and every picture of Lyen. `site/src/styles/theme.css` has the values, and this page the reasons. Change both together.
+
+## Idea
+
+The logo is a bold L whose corner is a socket, and a piece that fits into it: a tool and the client it needs. The piece is the only thing with a color. Use that color for what fits, what is chosen and what matters now, never as decoration. When much of a page is rose, nothing stands out.
+
+## Colors
+
+The site is always dark. Do not add a light theme or a switch.
+
+| Name   | Value     | Variable                 | For                                           |
+| ------ | --------- | ------------------------ | --------------------------------------------- |
+| Rose   | `#e87578` | `--sl-color-accent`      | The piece, links, the chosen page, the banner |
+| Pale   | `#f5c1c2` | `--sl-color-accent-high` | Rose on a rose background                     |
+| Deep   | `#3a2526` | `--sl-color-accent-low`  | A background for rose                         |
+| Ground | `#0e1113` | `--sl-color-black`       | The page                                      |
+| Panel  | `#14181b` | `--panel`                | Code, notes, dialogs                          |
+| Line   | `#252b30` | `--line`                 | Borders                                       |
+| White  | `#f2f4f5` | `--sl-color-white`       | Headings, the body of the logo                |
+| Text   | `#c2c9cd` | `--sl-color-gray-2`      | Text                                          |
+| Quiet  | `#95a0a6` | `--sl-color-gray-3`      | What is read second                           |
+| Amber  | `#ffc14d` | `--wrong`                | Errors                                        |
+
+- Errors are amber and not red, because red next to rose looks the same.
+- Coral and orange are out: they look like the brands of Claude and Svelte.
+- On a light background, which only the icon of a browser tab has, the piece is `#c2484c` and the body `#14171a`.
+
+## Type
+
+Hanken Grotesk for text, and JetBrains Mono for code and keys. Both come with the site, load before the page is drawn, and have a fallback with the same measures. Headings are tight (`-0.015em` to `-0.035em`) and heavy (620 to 680).
+
+## Logo
+
+- `site/src/assets/logo-dark.svg` is the logo, and `site/public/favicon.svg` the mark alone.
+- Never turn, outline or stretch it, and never give the body a color.
+- In a large picture the mark may be cut off at the edge, as in the previews.
+
+## Parts
+
+- **Banner** (`Notice.astro`): on each page until Lyen leaves early alpha. Rose for a release, white for a preview.
+- **Version** (`SiteTitle.astro`): beside the logo. It leads to the release, else the tag, else the pull request, else the commit.
+- **Mosaic** (`mosaic.ts`): the piece as a sun over hills, in squares of 13 px. Only on the first page. It is dim behind words, which `data-words` marks, and stands still for people who want less motion.
+- **Previews** (`card.ts`): one picture for each page, made at build time.
+- **Notes**: a quiet panel. Only `caution` and `danger` have a rose edge.
+- **Buttons**: at most one filled button on a page. The others are links.
+
+## Rules
+
+- **Nothing moves by itself.** Opening a menu, the search or a dialog must not push the page. What opens lies above it. Give everything that loads late its size from the start.
+- **The header is the same on each page**, also on a phone: logo, version, search, menu.
+- **Phones first get room, then looks.** No page scrolls sideways at 320 px, and a finger gets at least 44 px (`pointer: coarse` in `theme.css`).
+- **One key for one action.** `src/keys.ts` has them all, and `?` shows them. Each control can be reached with the keyboard, and shows where the focus is.
+- Plain words, short sentences, no exclamation marks, no emoji.

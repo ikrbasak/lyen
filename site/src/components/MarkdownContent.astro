@@ -1,0 +1,13 @@
+---
+import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+
+const { id } = Astro.locals.starlightRoute;
+// Someone who searches for a word wants the guide first, and the list of options after it.
+const weight = id.startsWith('reference/') ? '0.3' : '1';
+---
+
+<div data-pagefind-weight={weight}>
+  <Default>
+    <slot />
+  </Default>
+</div>

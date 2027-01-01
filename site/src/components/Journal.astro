@@ -1,0 +1,64 @@
+---
+const lines = [
+  ['09:00:00', 'worker 1', 'starts the run of a refund'],
+  ['09:00:02', 'saved', 'the order was found'],
+  ['09:00:04', 'saved', 'the model wants to pay back $240'],
+  ['09:00:04', 'lost', 'worker 1 is killed by a deploy'],
+  ['09:00:34', 'worker 2', 'goes on with what was saved'],
+  ['09:00:34', 'waits', 'a person must approve'],
+  ['2 days on', 'worker 3', 'Ada said yes, so the money is sent'],
+  ['', 'saved', 'the answer is in the conversation'],
+];
+---
+
+<ol>
+  {lines.map(([time, what, text]) => (
+    <li class={what?.split(' ')[0]}>
+      <time>{time}</time>
+      <b>{what}</b>
+      <span>{text}</span>
+    </li>
+  ))}
+</ol>
+
+<style>
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9375rem;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 5.25rem 5.5rem 1fr;
+    gap: 0.75rem;
+    padding-block: 0.55rem;
+    border-bottom: 1px solid var(--line);
+  }
+  time {
+    font-variant-numeric: tabular-nums;
+    color: var(--sl-color-gray-3);
+  }
+  b {
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+  .saved b {
+    color: var(--sl-color-gray-3);
+    font-weight: 500;
+  }
+  .waits b {
+    color: var(--sl-color-text-accent);
+  }
+  .lost :is(b, span) {
+    color: var(--wrong);
+  }
+  @media (max-width: 30rem) {
+    li {
+      grid-template-columns: 4.75rem 1fr;
+    }
+    span {
+      grid-column: 2;
+    }
+  }
+</style>

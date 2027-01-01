@@ -1,0 +1,4 @@
+# Written by the scripts of this package.
+.astro/
+.snippets/
+src/content/docs/

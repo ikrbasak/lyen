@@ -154,4 +154,24 @@ describe('model adapter', () => {
     await expect(start({ agents: { chat }, log }).run('chat', 'Hi')).rejects.toThrow('Wrong key');
     expect(doStream).toHaveBeenCalledTimes(1);
   });
+
+  test('a log does not get the conversation when a provider fails', async () => {
+    const lines: string[] = [];
+    const write = (line: string): void => {
+      lines.push(line);
+    };
+    const heard = pino({ level: 'trace' }, { write });
+    const { source, doStream } = fake();
+    const request = { message: 'No', url: '', requestBodyValues: { messages: ['my address'] } };
+    const error = new APICallError({ ...request, statusCode: 400 });
+    doStream.mockRejectedValue(error);
+    const chat = agent({ ...about, model: adapt(source) });
+    const app = start({ agents: { chat }, log: heard });
+
+    await expect(app.run('chat', 'my address')).rejects.toThrow('No');
+    expect(lines.join('')).toContain('APICallError');
+    expect(lines.join('')).not.toContain('my address');
+    // Code that looks for it still finds it.
+    expect(error.requestBodyValues).toStrictEqual(request.requestBodyValues);
+  });
 });

@@ -4,7 +4,7 @@ import type {
   Experimental_StreamingSpeechModelV4 as StreamingSpeechModelV4,
 } from '@ai-sdk/provider';
 import type { Sound, Speaker } from '@lyen/core';
-import { failure, unable } from '#src/failure';
+import { calmly, failure, quiet, unable } from '#src/failure';
 import { bytesof } from '#src/sound';
 import type { Format } from '#src/sound';
 
@@ -97,16 +97,18 @@ export function speaker(model: SpeechModelV4, opts: SpeakerOptions = {}): Speake
           return;
         } catch (error) {
           if (!unable(error)) {
-            throw error;
+            throw quiet(error);
           }
         }
       }
-      const { audio } = await model.doGenerate({
-        text,
-        outputFormat: format,
-        abortSignal: signal,
-        ...more,
-      });
+      const { audio } = await calmly(async () =>
+        model.doGenerate({
+          text,
+          outputFormat: format,
+          abortSignal: signal,
+          ...more,
+        }),
+      );
       yield { data: bytesof(audio), media: mediaof(formats[format]) };
     },
   };

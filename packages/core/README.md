@@ -616,11 +616,3 @@ for await (const text of stream.text()) process.stdout.write(text);
 ```
 
 For an agent with an `output` schema, `stream.drafts()` gives the object as it grows. Every part of a draft is optional, because it can still be missing, and only `await stream.result` is checked by the schema.
-
-## Test without a provider
-
-```ts
-import { mockModel } from '@lyen/core';
-
-const model = mockModel([[{ name: 'user', input: { id: '1' } }], 'It is Ada.']);
-```

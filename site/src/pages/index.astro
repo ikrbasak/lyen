@@ -1,0 +1,271 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import Socket from '#src/components/Socket.astro';
+import Mosaic from '#src/components/Mosaic.astro';
+import Journal from '#src/components/Journal.astro';
+
+const can = [
+  [
+    'agents/agents',
+    'Agents',
+    'Models that call tools, workflows and other agents until they have an answer.',
+  ],
+  [
+    'workflows/workflows',
+    'Workflows and graphs',
+    'Steps in one line, or nodes that run as soon as they can. The compiler checks each hand-over.',
+  ],
+  [
+    'agents/people',
+    'Approval and questions',
+    'A tool can ask a person and wait for days, without holding a process.',
+  ],
+  [
+    'workflows/queue',
+    'Queue, schedules and limits',
+    'Workers share the database you have. There is no other service to run.',
+  ],
+  [
+    'memory/memory',
+    'Memory',
+    'Conversations, facts about a user, and earlier turns found by meaning.',
+  ],
+  [
+    'memory/search',
+    'Search in documents',
+    'By meaning, by words or both, with HTML and PDF files as sources.',
+  ],
+  [
+    'agents/guards',
+    'Guards',
+    'Check or change what goes in and out, also while the answer is still written.',
+  ],
+  [
+    'connect/mcp',
+    'MCP, A2A and ACP',
+    'Use tools and agents of others, and offer yours to them and to editors.',
+  ],
+  [
+    'connect/chat-platforms',
+    'Chat platforms',
+    'Slack, Microsoft Teams, Discord, Telegram and WhatsApp.',
+  ],
+  ['connect/voice', 'Voice', 'Read answers out while they are written, or talk in a live call.'],
+  [
+    'connect/sandbox',
+    'Sandbox and browser',
+    'Programs in a container, and web pages only on the hosts you allow.',
+  ],
+  ['quality/evals', 'Evals', 'Score answers in CI, compare versions, and watch live runs.'],
+];
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'Lyen: AI agents with typed dependencies',
+    template: 'splash',
+    pagefind: false,
+    description:
+      'A TypeScript framework for AI agents and workflows. Tools declare the clients they need, and the compiler checks that they get them.',
+  }}
+>
+  <div class="home not-content">
+    <section class="hero">
+      <Mosaic />
+      <div class="pitch" data-words>
+        <h1 id="_top">Tools say what they need. The compiler checks that they get it.</h1>
+        <p class="lead">
+          Lyen is a TypeScript framework for AI agents and workflows. It is a library, so it runs in
+          the app and on the server you already have.
+        </p>
+        <div class="go">
+          <a class="button" href="/lyen/start/quickstart/">
+            Build your first agent
+          </a>
+          <a class="plain" href="/lyen/examples/">
+            See the examples
+          </a>
+        </div>
+      </div>
+      <Socket />
+    </section>
+
+    <section class="split">
+      <div>
+        <h2>A run outlives its process</h2>
+        <p>
+          Every finished step is saved to your store. When a process dies, another worker goes on
+          from there. When a run waits for a person, nothing waits with it.
+        </p>
+        <a class="plain" href="/lyen/workflows/recovery/">
+          How recovery works
+        </a>
+      </div>
+      <Journal />
+    </section>
+
+    <section>
+      <h2>What you can build with it</h2>
+      <ul class="can">
+        {can.map(([to, title, text]) => (
+          <li>
+            <a href={`/lyen/${to}/`}>{title}</a>
+            <p>{text}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="split">
+      <div>
+        <h2>Any model, your keys</h2>
+        <p>
+          Every provider of the AI SDK works, and a second one can step in when the first fails.
+          Keys stay in your process: Lyen does not save them, log them or show them to a model.
+        </p>
+        <a class="plain" href="/lyen/agents/models/">
+          Choose a model
+        </a>
+      </div>
+      <div>
+        <h2>Docs that agents can read</h2>
+        <p>
+          Every page is also plain Markdown: add <code>.md</code> to its address. Start with{' '}
+          <a class="plain" href="/lyen/llms.txt">
+            llms.txt
+          </a>
+          , or give all guides at once with{' '}
+          <a class="plain" href="/lyen/llms-full.txt">
+            llms-full.txt
+          </a>
+          .
+        </p>
+        <a class="plain" href="/lyen/project/agents/">
+          Use Lyen with a coding agent
+        </a>
+      </div>
+    </section>
+  </div>
+</StarlightPage>
+
+<style>
+  .home {
+    display: grid;
+    gap: clamp(4rem, 9vw, 7rem);
+    padding-block: clamp(1rem, 4vw, 3.5rem) 3rem;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    color: var(--sl-color-gray-2);
+  }
+  .hero {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    gap: 3rem;
+    align-items: center;
+  }
+  h1 {
+    font-size: clamp(2.25rem, 1.4rem + 3.4vw, 3.6rem);
+    font-weight: 680;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    color: var(--sl-color-white);
+    text-wrap: balance;
+  }
+  h2 {
+    margin-bottom: 0.75rem;
+    font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    color: var(--sl-color-white);
+  }
+  p {
+    max-width: 34rem;
+    text-wrap: pretty;
+  }
+  .lead {
+    margin-top: 1.25rem;
+    font-size: 1.1875rem;
+  }
+  .go {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+    margin-top: 2rem;
+  }
+  .button {
+    padding: 0.7rem 1.25rem;
+    border-radius: 0.375rem;
+    background: var(--sl-color-white);
+    color: var(--sl-color-black);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .button:hover {
+    background: var(--sl-color-accent);
+  }
+  .plain {
+    color: var(--sl-color-white);
+    text-decoration: underline;
+    text-decoration-color: var(--sl-color-accent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+  }
+  .plain:hover {
+    color: var(--sl-color-text-accent);
+  }
+  .split {
+    display: grid;
+    gap: 2rem 4rem;
+    align-items: start;
+  }
+  .go .plain {
+    padding-block: 0.6rem;
+  }
+  .split p + .plain {
+    display: inline-block;
+    margin-top: 1rem;
+  }
+  .can {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: 2rem 3rem;
+    margin-top: 2rem;
+    padding: 0;
+    list-style: none;
+  }
+  .can li {
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+  .can a {
+    font-weight: 600;
+    color: var(--sl-color-white);
+    text-decoration: none;
+  }
+  .can a:hover {
+    color: var(--sl-color-text-accent);
+  }
+  .can p {
+    margin-top: 0.25rem;
+    font-size: 0.9688rem;
+    color: var(--sl-color-gray-3);
+  }
+  code {
+    font-family: var(--__sl-font-mono);
+    font-size: 0.9em;
+  }
+  @media (min-width: 62rem) {
+    .hero {
+      grid-template-columns: 1fr 1.05fr;
+    }
+    .split {
+      grid-template-columns: 1fr 1.25fr;
+    }
+    .split:last-child {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

@@ -4,6 +4,11 @@ import type { About, Scorer } from '#src/scorer';
 
 const cfg = { limit: 5, digits: 2 } as const;
 
+// Made for each kind of case by itself, since the compiler does not look into a `NoInfer` of several.
+type Answered<TCase, TData> = TCase extends unknown
+  ? NoInfer<TCase> & { readonly data: TData }
+  : never;
+
 /** What {@link evaluate} takes. */
 export type EvaluateOptions<
   TCase extends { readonly input: unknown },
@@ -14,7 +19,7 @@ export type EvaluateOptions<
   readonly cases: readonly TCase[];
   /** Does the work that is measured. */
   readonly run: (sample: NoInfer<TCase> & { readonly signal: AbortSignal }) => Promise<TData>;
-  readonly scorers: readonly Scorer<NoInfer<TCase> & { readonly data: TData }, TId>[];
+  readonly scorers: readonly Scorer<Answered<TCase, TData>, TId>[];
   /** The lowest average for the report to pass, by the id of a scorer. */
   readonly min?: Readonly<Partial<Record<NoInfer<TId>, number>>>;
   /** How often to run each case, since a model does not always say the same. Once by default. */
@@ -105,11 +110,21 @@ async function pool(
  * console.log(table(report));
  * ```
  */
-export async function evaluate<
+export function evaluate<
   const TCase extends { readonly input: unknown },
   TData,
   const TId extends string,
->(opts: EvaluateOptions<TCase, TData, TId>): Promise<Report<TCase, TData, TId>> {
+>(opts: EvaluateOptions<TCase, TData, TId>): Promise<Report<TCase, TData, TId>>;
+// Inside, the type of a case is not known yet, so the compiler cannot work out an `Answered`.
+export async function evaluate<
+  TCase extends { readonly input: unknown },
+  TData,
+  TId extends string,
+>(
+  opts: Omit<EvaluateOptions<TCase, TData, TId>, 'scorers'> & {
+    readonly scorers: readonly Scorer<TCase & { readonly data: TData }, TId>[];
+  },
+): Promise<Report<TCase, TData, TId>> {
   const { id, name, description, cases, run, scorers, repeat = 1, limit = cfg.limit } = opts;
   const { signal = new AbortController().signal } = opts;
   const ids = scorers.map((scorer) => scorer.id);

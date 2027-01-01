@@ -1,0 +1,61 @@
+{
+  "name": "@lyen/site",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The documentation of Lyen",
+  "type": "module",
+  "imports": {
+    "#scripts/*": "./scripts/*.ts",
+    "#src/*.astro": "./src/*.astro",
+    "#src/*.css": "./src/*.css",
+    "#src/*.svg": "./src/*.svg",
+    "#src/*": "./src/*.ts"
+  },
+  "scripts": {
+    "prepare:pages": "node scripts/reference.ts && node scripts/examples.ts && node scripts/guides.ts && node scripts/snippets.ts",
+    "dev": "pnpm prepare:pages && astro dev",
+    "build": "pnpm prepare:pages && astro build --force && node scripts/links.ts",
+    "preview": "node scripts/preview.ts",
+    "typecheck": "tsrs --noEmit",
+    "lint": "oxlint --deny-warnings --no-error-on-unmatched-pattern ."
+  },
+  "dependencies": {
+    "@astrojs/starlight": "catalog:",
+    "@fontsource-variable/hanken-grotesk": "catalog:",
+    "@fontsource-variable/jetbrains-mono": "catalog:",
+    "@takumi-rs/core": "catalog:",
+    "astro": "catalog:",
+    "sharp": "catalog:"
+  },
+  "devDependencies": {
+    "@ai-sdk/anthropic": "catalog:",
+    "@ai-sdk/openai": "catalog:",
+    "@ai-sdk/openai-compatible": "catalog:",
+    "@lyen/a2a": "workspace:*",
+    "@lyen/acp": "workspace:*",
+    "@lyen/ai-sdk": "workspace:*",
+    "@lyen/browser": "workspace:*",
+    "@lyen/chat": "workspace:*",
+    "@lyen/core": "workspace:*",
+    "@lyen/evals": "workspace:*",
+    "@lyen/files": "workspace:*",
+    "@lyen/mcp": "workspace:*",
+    "@lyen/otel": "workspace:*",
+    "@lyen/postgres": "workspace:*",
+    "@lyen/rag": "workspace:*",
+    "@lyen/redis": "workspace:*",
+    "@lyen/sandbox": "workspace:*",
+    "@lyen/skills": "workspace:*",
+    "@lyen/sqlite": "workspace:*",
+    "@lyen/tsconfig": "workspace:*",
+    "@lyen/voice": "workspace:*",
+    "@types/node": "catalog:",
+    "arktype": "catalog:",
+    "oxc-parser": "catalog:",
+    "oxlint": "catalog:",
+    "pino": "catalog:",
+    "tsrs": "catalog:",
+    "typescript": "catalog:",
+    "zod": "catalog:"
+  }
+}

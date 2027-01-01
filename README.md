@@ -5,6 +5,8 @@
 
 A lightweight, TypeScript-first framework for AI tools with typed dependency injection. The name is a respelling of the French _lien_, meaning "link".
 
+The [documentation](https://ikrbasak.github.io/lyen/) has guides, examples and the reference.
+
 Tools declare the clients they need. The runtime passes them in, fully typed, with no factory wrappers.
 
 ```ts
@@ -135,7 +137,7 @@ await user.run({ input: { id: '1' }, deps: { db: fake } });
 
 ## Status
 
-Early development. All packages are on npm with one shared version. The tests use local servers that speak the formats of model providers and chat platforms, and none of these has been tried for real yet. See [`examples/basic`](examples/basic) for a program that runs, [`docs/scope.md`](docs/scope.md) for what Lyen does not do, and [`docs/adr`](docs/adr) for the reasons behind it.
+Early development. All packages are on npm with one shared version. The tests use local servers that speak the formats of model providers and chat platforms, and none of these has been tried for real yet. See [`examples`](examples) for programs that run, [`docs/scope.md`](docs/scope.md) for what Lyen does not do, and [`docs/adr`](docs/adr) for the reasons behind it.
 
 ## Development
 

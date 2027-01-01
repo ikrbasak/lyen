@@ -1,0 +1,13 @@
+{
+  "extends": "@lyen/tsconfig/base.json",
+  "compilerOptions": {
+    "types": ["node", "astro/client"],
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    // Vite reads these files, and not Node.
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    // The types of Astro and Starlight do not pass the strict settings of this repository.
+    "skipLibCheck": true
+  },
+  "include": [".astro/types.d.ts", "*.config.ts", "scripts", "src"]
+}

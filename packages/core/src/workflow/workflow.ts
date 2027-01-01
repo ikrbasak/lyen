@@ -42,6 +42,7 @@ export type Item<TData> = TData extends readonly (infer TItem)[] ? TItem : never
 
 /** What the `workflow` function of a kit takes. */
 export type WorkflowOptions<TSchema extends Schema> = {
+  /** What it takes, as a schema of Zod or ArkType. */
   readonly input: TSchema;
   /** Asks a person before a run: always, or when the function returns true. */
   readonly approve?: Approve<Out<TSchema>, Record<never, never>>;

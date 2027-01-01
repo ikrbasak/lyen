@@ -1,5 +1,6 @@
 import type { EmbeddingModelV4, SharedV4ProviderOptions } from '@ai-sdk/provider';
 import type { Embedder } from '@lyen/core';
+import { calmly } from '#src/failure';
 
 const cfg = { parallel: 5 } as const;
 
@@ -43,12 +44,14 @@ export function embedder(model: EmbeddingModelV4, opts: EmbedderOptions = {}): E
     texts: readonly string[],
     signal: AbortSignal,
   ): Promise<readonly (readonly number[])[]> {
-    const { embeddings } = await model.doEmbed({
-      values: [...texts],
-      abortSignal: signal,
-      ...(dimensions !== undefined && { dimensions }),
-      ...(extra && { providerOptions: extra }),
-    });
+    const { embeddings } = await calmly(async () =>
+      model.doEmbed({
+        values: [...texts],
+        abortSignal: signal,
+        ...(dimensions !== undefined && { dimensions }),
+        ...(extra && { providerOptions: extra }),
+      }),
+    );
     if (embeddings.length !== texts.length) {
       throw new Error(`${id} returned ${embeddings.length} vectors for ${texts.length} texts`);
     }

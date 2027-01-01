@@ -1,0 +1,46 @@
+---
+name: lyen-docs
+description: How the documentation site of Lyen is written, generated, checked and published. Use when adding or changing a guide, an example, a README of a package or TSDoc that the site shows, when a public API changes and the guides must follow, when the build of `site/` fails on a snippet or a link, when the search does not find a page, and when previews or the deployment to GitHub Pages are in question.
+---
+
+# Documentation
+
+The pages in `site/src/content/docs` are generated and ignored by Git. Never edit them. Change what they come from:
+
+| Page         | Comes from                                                        | Script         |
+| ------------ | ----------------------------------------------------------------- | -------------- |
+| Guides       | `site/guides/**/*.md`, with sections of package READMEs           | `guides.ts`    |
+| Examples     | `examples/*/README.md` and the files in its `src`                 | `examples.ts`  |
+| Reference    | The types and TSDoc in `packages/*/dist`, so build packages first | `reference.ts` |
+| Types, hover | The compiler, for each block of code                              | `snippets.ts`  |
+
+## Write a guide
+
+1. Add `site/guides/<part>/<name>.md` and its name to `site/src/sections.ts`.
+2. The frontmatter has `title`, `description` and `words`: what people call the topic elsewhere, for the search.
+3. Begin with code that does the thing, then say what matters about it. One page answers one question.
+4. Say each fact once. A line with `{{core#Guards}}` takes a section from the README of a package, `{{core#@}}` the whole README, and `{{scope#…}}` a section of `docs/scope.md`.
+
+Assume that the reader has an API key. Keys come from the environment, and no example prints one. Do not say that something was tried with a real service if it was not.
+
+## Code in guides
+
+- Each `ts` block is compiled, and names from blocks above it are known. `site/snippets/fixture.ts` has what pages take for granted, such as `tool` and `db`.
+- Mark code that cannot stand alone as `ts loose`, or `|loose` after an include. Prefer to fix the code.
+- `title="src/main.ts"` names a file.
+
+## Run
+
+- `pnpm --filter @lyen/site dev`: write with it. Types on hover are those of the start.
+- `pnpm turbo run build --filter=@lyen/site`: everything, with the check of links, anchors and slashes.
+- `pnpm --filter @lyen/site preview`: the build as GitHub Pages serves it, on port 4322.
+
+Astro keeps rendered Markdown, so the build uses `--force`. Without it, types on hover are old.
+
+## Links
+
+Inside of the site, write `/lyen/agents/tools/` with the slash at the end: GitHub Pages redirects without it. When a page moves, add its old address to `redirects` in `sections.ts`.
+
+## Publish
+
+`.github/workflows/docs.yml` publishes only stable releases, from their tag, after `release` is done on `main`. It sets `DOCS_RELEASED`, which turns links to GitHub into links to that release. Every other build is a preview and says so. `robots.txt` and `security.txt` are in `site/src/pages`. Crawlers read them only at the root of a domain, so they count once the site has a domain of its own.

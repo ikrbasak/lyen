@@ -1,0 +1,9 @@
+{
+  "extends": "@lyen/tsconfig/base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    // The types of the AI SDK do not pass the strict settings, as in most apps that use it.
+    "skipLibCheck": true
+  },
+  "include": ["src"]
+}

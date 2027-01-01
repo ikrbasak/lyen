@@ -35,12 +35,26 @@ function start(memory: number): Worker {
   });
 }
 
+// The bytes that a thread has in use. A busy machine takes a while to start one, and until then there
+// is nothing to ask.
+async function used(worker: Worker): Promise<number> {
+  try {
+    const { external_memory: buffers, used_heap_size: heap } = await worker.getHeapStatistics();
+    return buffers + heap;
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ERR_WORKER_NOT_RUNNING') {
+      return 0;
+    }
+    throw error;
+  }
+}
+
 // The limit of a thread does not count buffers, and those are what a file unpacks to.
 async function watch(worker: Worker, memory: number, signal: AbortSignal): Promise<never> {
   const looks = every(cfg.look, undefined, { signal });
   for (let look = await looks.next(); look.done !== true; look = await looks.next()) {
-    const { external_memory: buffers, used_heap_size: heap } = await worker.getHeapStatistics();
-    if (buffers + heap > memory * cfg.mega) {
+    const bytes = await used(worker);
+    if (bytes > memory * cfg.mega) {
       throw new FileError('limit', `The PDF took more than ${memory} MB of memory`);
     }
   }

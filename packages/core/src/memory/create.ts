@@ -68,6 +68,7 @@ async function attempt<TData>(
 
 /** A {@link Memory} that also manages its conversations. Returned by {@link createMemory}. */
 export type StoredMemory = {
+  /** Lists, reads, renames, copies and cuts conversations. */
   readonly threads: Threads;
   /**
    * Forgets the conversations of all users that were last used more than `age` milliseconds ago, with

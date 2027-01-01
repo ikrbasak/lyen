@@ -35,6 +35,7 @@
     "//#format:check": {},
     "start": {
       "dependsOn": ["^build"],
+      "passThroughEnv": ["OPENAI_API_KEY", "OPENAI_BASE_URL"],
       "cache": false
     }
   }

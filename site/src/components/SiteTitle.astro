@@ -1,0 +1,33 @@
+---
+import Default from '@astrojs/starlight/components/SiteTitle.astro';
+import { about } from '#src/version';
+---
+
+<div>
+  <Default />
+  <a href={about.source.href} title={about.source.title}>
+    {about.source.label}
+  </a>
+</div>
+
+<style>
+  div {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  div > a:last-child {
+    padding: 0.05rem 0.45rem;
+    border: 1px solid var(--line);
+    border-radius: 0.25rem;
+    font-family: var(--__sl-font-mono);
+    font-size: 0.75rem;
+    color: var(--sl-color-gray-3);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  div > a:last-child:hover {
+    color: var(--sl-color-white);
+    border-color: var(--sl-color-gray-4);
+  }
+</style>

@@ -5,7 +5,7 @@ import type {
 } from '@ai-sdk/provider';
 import { ContextError } from '@lyen/core';
 import type { Model, ModelPart, ModelRequest, Reason, Usage } from '@lyen/core';
-import { broken, failure } from '#src/failure';
+import { broken, failure, quiet } from '#src/failure';
 import { sight } from '#src/files';
 import type { Place } from '#src/files';
 import { isfull } from '#src/full';
@@ -220,7 +220,8 @@ export function adapt(source: LanguageModelV4, opts: AdaptOptions = {}): Model {
       try {
         yield* parts(source, req, { ...opts, tell });
       } catch (error) {
-        throw isfull(error) ? new ContextError(id, { cause: error }) : error;
+        const calm = quiet(error);
+        throw isfull(calm) ? new ContextError(id, { cause: calm }) : calm;
       }
     },
   };

@@ -1,6 +1,6 @@
 import type { SharedV4ProviderOptions, TranscriptionModelV4 } from '@ai-sdk/provider';
 import type { Listener, Recording } from '@lyen/core';
-import { failure, unable } from '#src/failure';
+import { calmly, failure, quiet, unable } from '#src/failure';
 import { formatof, gather, wav } from '#src/sound';
 import type { Format } from '#src/sound';
 
@@ -67,12 +67,14 @@ export function listener(model: TranscriptionModelV4, opts: ListenerOptions = {}
     signal: AbortSignal,
   ): Promise<string> {
     const raw = rate !== undefined;
-    const { text } = await model.doGenerate({
-      audio: raw ? wav(data, rate) : data,
-      mediaType: raw ? 'audio/wav' : type,
-      abortSignal: signal,
-      ...more,
-    });
+    const { text } = await calmly(async () =>
+      model.doGenerate({
+        audio: raw ? wav(data, rate) : data,
+        mediaType: raw ? 'audio/wav' : type,
+        abortSignal: signal,
+        ...more,
+      }),
+    );
     return text.trim();
   }
 
@@ -101,7 +103,7 @@ export function listener(model: TranscriptionModelV4, opts: ListenerOptions = {}
       if (unable(error) && !begun()) {
         return undefined;
       }
-      throw error;
+      throw quiet(error);
     }
     throw new Error(`${id} broke off before the end of the text`);
   }

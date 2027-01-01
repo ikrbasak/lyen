@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { ready } from '#scripts/ready';
 import { changesets, folders, renew } from '#scripts/version';
 import { lines, read, root } from '#scripts/workspace';
 
@@ -93,9 +94,11 @@ function sort(mine: ReadonlySet<string>, stable: boolean): void {
  * current branch keeps its own.
  *
  * @param from - The branch that was released.
+ * @param to - The current branch, or the one that it will be merged into.
  * @returns Whether there was anything to merge.
  */
-export function merge(from: string): boolean {
+export function merge(from: string, to: string): boolean {
+  ready(from, to);
   const incoming = read('git', 'rev-parse', from).trim();
   const base = read('git', 'merge-base', 'HEAD', incoming).trim();
   if (base === incoming) {

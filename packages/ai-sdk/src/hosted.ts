@@ -19,7 +19,7 @@ export type HostedOptions = {
   readonly providers?: readonly string[];
 };
 
-// Azure has the tools of OpenAI under their own ids.
+// Azure has the tools of OpenAI under different ids.
 const also: Readonly<Record<string, readonly string[]>> = { openai: ['azure'] };
 
 /**

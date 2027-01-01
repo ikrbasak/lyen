@@ -54,7 +54,7 @@ const app = kit.start({ agents: { analyst }, deps: { boxes }, context: ['session
 - `approve` asks a person before `run`, `write` or `edit`: always, or when your function returns true. Name the programs that need no approval and not those that do. `sh`, `python3`, `find`, `git` and many others can start any other program, so approving them approves everything.
 - An agent gets at most `limits.show` characters of an output, its start and its end. All of it is kept in `.output` in the work folder, and the note says where, so the agent reads or searches the rest instead of running the program again. Output beyond `limits.max` is lost, because the program is stopped there. With `compact`, a shortened result keeps the exit code and the name of that file.
 - A deep list and a search leave out `.git`, `node_modules` and `.output`. Set `skip` to change that.
-- Changes of files by one set of tools happen one after the other for each sandbox. Two agents with tools of their own can overwrite each other's work.
+- Changes of files by one set of tools happen one after the other for each sandbox. Two agents with separate tools can overwrite each other's work.
 - After a crash in the middle of a program, `app.continue` runs that program again.
 
 With one sandbox for each run, close it when the run is over, but not while it waits:
@@ -92,11 +92,11 @@ Get the image first with `docker pull`; a run never downloads one. It needs `sh`
 
 The key decides. `open` finds the sandbox of a key again, also from another process on the same Docker, and starts an empty one if there is none.
 
-| Key                      | Who shares it                                                                 |
-| ------------------------ | ----------------------------------------------------------------------------- |
-| The id of the run        | One run, also when it goes on after a pause or a crash                        |
-| The id of a conversation | All runs of the conversation                                                  |
-| The id of a customer     | Everything of this customer, so one of their runs can change files of another |
+| Key                      | Who shares it                                                               |
+| ------------------------ | --------------------------------------------------------------------------- |
+| The id of the run        | One run, also when it goes on after a pause or a crash                      |
+| The id of a conversation | All runs of the conversation                                                |
+| The id of a customer     | Everything of this customer, so one of the runs can change files of another |
 
 - Take the key from your code, never from a model. Whoever has the key has the files.
 - Close a sandbox when you are done. One that is forgotten, also after a crash, ends by itself after `life`, and Docker removes it. `boxes.clear({ age })` removes old ones earlier, and `docker ps --filter label=dev.lyen.sandbox` shows them.
@@ -159,7 +159,7 @@ const { code, out, err, stopped } = await box.run(['npm', 'test'], {
 
 ## Another backend
 
-The type `Sandbox` is all a backend must offer, and `Sandboxes` opens and closes many. Write them for a service such as E2B or Daytona, and check them with the same cases as ours. They are plain data for any test runner:
+The type `Sandbox` is all a backend must offer, and `Sandboxes` opens and closes many. Write them for a service such as E2B or Daytona, and check them with the same cases as the backends here. They are plain data for any test runner:
 
 ```ts
 import { contract } from '@lyen/sandbox';

@@ -79,7 +79,7 @@ export type SearchOptions = {
       readonly embedder: Embedder;
       /** Finds pieces by meaning. Use one set of vectors for nothing else. */
       readonly vectors: Vectors;
-      /** Finds pieces by their words too, such as names and codes. Use one set of keywords for nothing else. */
+      /** Finds pieces by the words too, such as names and codes. Use one set of keywords for nothing else. */
       readonly keywords?: Keywords;
     } & Omit<EmbedOptions, 'signal'>)
   | {
@@ -92,7 +92,7 @@ export type SearchOptions = {
     }
 );
 
-// The names of our own values, next to those of the document.
+// The names of the values of this package, next to those of the document.
 const own = { doc: '_doc', part: '_part', page: '_page', text: '_text' } as const;
 
 function hit({ data, score }: Match): Hit {

@@ -104,7 +104,7 @@ export function createServer(app: Runner, agent: string, opts: Settings): Server
         : new Response(text, { headers: { ...headers, 'content-type': 'application/json' } });
     },
     fetch: async (request, { caller, context }) => {
-      // A caller without types can pass anything, and all of them would share their tasks.
+      // A caller without types can pass anything, and all of them would share the tasks.
       if (typeof caller !== 'string' || caller === '') {
         throw new TypeError('`fetch` needs to know the `caller`');
       }

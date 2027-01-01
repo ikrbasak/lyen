@@ -36,7 +36,7 @@ You can mix backends, such as a store in [Postgres](../postgres) with the cache 
 ## Good to know
 
 - Runs are only as safe as the server. For the `store`, turn on `appendonly` and set `maxmemory-policy` to `noeviction`, or a restart or full memory can lose them.
-- Keys and channels start with `lyen`. Apps that share a server need their own name: `redis(client, { prefix: 'shop' })`.
+- Keys and channels start with `lyen`. Apps that share a server need different names: `redis(client, { prefix: 'shop' })`.
 - The first subscription opens a second connection. When it is lost, the client opens it again. Messages sent in between are missed, but no queued work is.
 - Values are kept as JSON, so a `Date` comes back as text.
 - It takes a client for one server, not a cluster client.

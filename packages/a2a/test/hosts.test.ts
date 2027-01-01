@@ -6,7 +6,7 @@ function fits(host: string, url: string): boolean {
 }
 
 describe('hosts', () => {
-  test('allow their own addresses', () => {
+  test('allow the addresses they name', () => {
     const pairs = [
       ['shop.example', 'https://shop.example/a'],
       ['shop.example', 'http://SHOP.example./a'],

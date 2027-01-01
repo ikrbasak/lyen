@@ -19,7 +19,7 @@ export function client(url: string, more: Partial<ClientOptions> = {}): Client {
   });
 }
 
-/** An app of ours that uses an agent of someone else. */
+/** An app that uses an agent of someone else. */
 export type Office = {
   readonly app: App<{ travel: AgentTool }>;
   readonly store: Store;

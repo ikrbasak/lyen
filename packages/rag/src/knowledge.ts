@@ -16,7 +16,7 @@ export type KnowledgeOptions<TName extends string> = {
   readonly id: string;
   readonly name: string;
   readonly description: string;
-  /** Keeps the entries and all their versions. Usually the store of the app. */
+  /** Keeps the entries and all the versions. Usually the store of the app. */
   readonly store: Store;
   /** Finds the entries. Its own data must be used for nothing else. */
   readonly search: Search;

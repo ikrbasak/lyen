@@ -132,7 +132,7 @@ async function guard(room: Room): Promise<void> {
 }
 
 /**
- * Opens the pages of one session, with cookies of their own.
+ * Opens the pages of one session, with separate cookies.
  *
  * @param desk - What all sessions share.
  * @param key - The key of the session.

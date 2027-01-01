@@ -18,7 +18,7 @@ export function item<TPiece extends object>(piece: TPiece): TPiece {
 type Bag = Readonly<Record<string, unknown>>;
 
 // The key of an object that stands for a saved piece and holds its number, or
-// for a list of pieces and holds all their numbers. For a book it holds this
+// for a list of pieces and holds all the numbers. For a book it holds this
 // word and the number of what was added last. A version from before books looks
 // for a piece with the word as its number, and fails instead of starting over.
 const sign = '#';

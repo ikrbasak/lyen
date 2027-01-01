@@ -176,6 +176,6 @@ settings: { temperature: 0, extra: { openai: { serviceTier: 'flex' } } }
 - It works with models that follow version 4 of the AI SDK's model specification.
 - Thoughts that are images are left out of the answer, and so is which words a source belongs to.
 - Some providers return an image as the result of a tool and not as a file. It is then in the messages.
-- A request that is too long for the model rejects with a `ContextError` of `@lyen/core`, with the error of the provider as its `cause`. Providers have no common code for this, so it is found by their words. If yours uses others, its own error comes through.
+- A request that is too long for the model rejects with a `ContextError` of `@lyen/core`, with the error of the provider as its `cause`. Providers have no common code for this, so it is found by the words of the error. If yours uses others, its own error comes through.
 - What nested agents say is not shown in a chat, only what they return.
 - The type files of some AI SDK packages only compile with `skipLibCheck`.

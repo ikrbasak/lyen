@@ -153,7 +153,7 @@ async function stale(cache: Cache, { batch = cfg.batch, signal }: Place): Promis
  * do not name. It works in small steps, so others can use the store meanwhile,
  * and several processes can do it at once. If it is cut off, run it again.
  *
- * Conversations, knowledge and feedback have a `prune` of their own, on what
+ * Conversations, knowledge and feedback have a separate `prune`, on what
  * `createMemory`, `createKnowledge` and `createFeedback` return.
  *
  * @param opts - What to remove, and from where.

@@ -2,15 +2,24 @@ name: ci
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  # The `release` workflow runs it for each push to `alpha`, `beta` and `main`.
+  # And `merge` runs it for a merge, before that gets to one of them.
   workflow_call:
+    inputs:
+      ref:
+        description: What to check, if not the commit that started the workflow
+        type: string
+    secrets:
+      TURBO_TOKEN:
+        required: false
+      TURBO_REMOTE_CACHE_SIGNATURE_KEY:
+        required: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: check-${{ inputs.ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -25,6 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
@@ -32,10 +42,25 @@ jobs:
           install: false
       - run: mise install --locked
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @lyen/browser exec playwright-core install --with-deps --only-shell chromium
+      - id: about
+        run: |
+          echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+          echo "browser=$(pnpm --silent --filter @lyen/browser exec playwright-core --version | tr -d ' ')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: browser-${{ steps.about.outputs.image }}-${{ steps.about.outputs.browser }}
+      # The image has what Chromium needs from the system, because it comes with Chrome.
+      - run: pnpm --filter @lyen/browser exec playwright-core install --only-shell chromium
       # Vitest would write one summary for each package, without its name. Each suite uses all cores
-      # by itself, so more of them at once run into their time limits.
-      - run: >-
+      # by itself, so more of them at once run into time limits.
+      # Turbo takes the result of a task from the cache at Vercel if none of its files has changed, nor
+      # those of a package it uses. `turbo.json` keeps the images of the runners apart.
+      - env:
+          TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+          TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+          TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
+        run: >-
           env -u GITHUB_STEP_SUMMARY pnpm turbo run build typecheck test test:types lint
           format:check --continue=dependencies-successful --concurrency=2
       - if: ${{ !cancelled() }}

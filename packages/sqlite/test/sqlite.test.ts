@@ -70,7 +70,7 @@ describe('the services in SQLite', () => {
     await expect(db.keywords.find({ text: 'new', top: 5 })).resolves.toStrictEqual([]);
   });
 
-  test('workers with their own connections share a file, and data outlives them', async () => {
+  test('workers with separate connections share a file, and data outlives them', async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'lyen-sqlite-'));
     const file = path.join(dir, 'app.db');
     const seen: string[] = [];

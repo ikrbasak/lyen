@@ -83,7 +83,7 @@ describe('tools and skills for one run', () => {
     });
   });
 
-  test('extra skills join the others, and keep their tools closed until they are loaded', async () => {
+  test('extra skills join the others, and keep the tools closed until they are loaded', async () => {
     const own = { name: 'Skill', instructions: 'Be kind' };
     const letters = skill({ ...own, id: 'letters', description: 'Writes', tools: { send } });
     const refunds = skill({ ...own, id: 'refunds', description: 'Pays', tools: { refund } });

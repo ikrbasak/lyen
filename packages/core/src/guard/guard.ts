@@ -92,7 +92,7 @@ export type GuardOptions<TDeps, TKey extends keyof TDeps> = Rule<TDeps, TKey> &
 export type Guard<TDeps, TKey extends keyof TDeps> = GuardOptions<TDeps, TKey>;
 
 /**
- * Guards in their order. One that can change a text runs before those after it,
+ * Guards in the order. One that can change a text runs before those after it,
  * which get what it made of the text. Neighbors with `changes: false` run at
  * the same time.
  */

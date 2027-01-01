@@ -28,7 +28,7 @@ async function tasks({ store }: Site): Promise<number> {
   return list.length;
 }
 
-// Waits until our side knows the task, as it must before a crash.
+// Waits until this side knows the task, as it must before a crash.
 async function saved({ store }: Office): Promise<void> {
   await vi.waitFor(async () => {
     const all = JSON.stringify(await store.list(''));
@@ -38,7 +38,7 @@ async function saved({ store }: Office): Promise<void> {
 }
 
 describe('one app of Lyen with another', () => {
-  test('lets a model use the agent, which reads only our own words about it', async () => {
+  test('lets a model use the agent, which reads only the words of this app about it', async () => {
     const site = boot({ model: mockModel(['By train']) });
     site.work();
     const travel = reach(await open(site));
@@ -62,7 +62,7 @@ describe('one app of Lyen with another', () => {
     expect(JSON.stringify(model.requests[1]?.messages)).toContain('By train');
   });
 
-  test('takes a question to our side and the answer back', async () => {
+  test('takes a question to this side and the answer back', async () => {
     const site = boot({ model: mockModel([refund, 'Paid']), server: { ask: true } });
     site.work();
     const { app, work: begin } = office(reach(await open(site)));
@@ -91,7 +91,7 @@ describe('one app of Lyen with another', () => {
     expect(JSON.stringify(ask.mock.calls[1])).toContain('Answer with');
   });
 
-  test('stops the work of the agent when our run is stopped', async () => {
+  test('stops the work of the agent when the run here is stopped', async () => {
     const { hook, begun } = held();
     const site = boot({ model: mockModel([work]), hook });
     site.work();

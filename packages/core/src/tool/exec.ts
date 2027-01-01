@@ -18,7 +18,7 @@ import type { Scope } from '#src/run/scope';
 import { within } from '#src/service/trace';
 import type { Tool } from '#src/tool/tool';
 
-/** Dependencies by key, once their types no longer matter. */
+/** Dependencies by key, once the types no longer matter. */
 export type Bag = Readonly<Record<string, unknown>>;
 
 /** Any tool, once its types no longer matter. */

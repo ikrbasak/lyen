@@ -155,7 +155,7 @@ export async function find(place: Place, signal: AbortSignal | undefined): Promi
 
 type Old = { readonly name: string; readonly time: number };
 
-// All containers of an app, or only those of a key, whatever their settings were.
+// All containers of an app, or only those of a key, whatever the settings were.
 export async function all(prefix: string, key?: string): Promise<readonly Old[]> {
   const marks = [
     `label=${label.app}=${prefix}`,

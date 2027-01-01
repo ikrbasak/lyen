@@ -31,13 +31,13 @@ const worker = app.work();
 | `events`   | Following, stopping and nudging a run from another process                   |
 | `close()`  | Gives back the connection of `events`, after `worker.stop()`                 |
 | `pgvector` | Finding things by meaning, with the `vector` extension, version 0.8 or later |
-| `keywords` | Finding texts by their words, with full-text search: `await keywords(pool)`  |
+| `keywords` | Finding texts by the words, with full-text search: `await keywords(pool)`    |
 
 To shut down, call `worker.stop()`, then `db.close()`, then `pool.end()`.
 
 ## Good to know
 
-- `postgres`, `pgvector` and `keywords` create their tables when they are missing. The names start with `lyen_`.
+- `postgres`, `pgvector` and `keywords` create the tables when they are missing. The names start with `lyen_`.
 - The first subscription takes one connection of the pool and keeps it, so give the pool at least two. Use a direct connection or a pooler in session mode: one in transaction mode, such as PgBouncer, does not support `LISTEN`.
 - When that connection is lost, it is opened again within a second or so. Messages sent in between are missed, but no queued work is.
 - Values are kept as JSON, so a `Date` comes back as text. Postgres cannot keep the character `\0` in a key or in the data of a vector or text.

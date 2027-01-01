@@ -12,7 +12,7 @@ import type { Bag } from '#src/tool/exec';
 import type { Hub } from '#src/worker/hub';
 import { announce } from '#src/worker/watch';
 
-/** The options of `app.say`, once their types no longer matter. */
+/** The options of `app.say`, once the types no longer matter. */
 export type LooseSay = { readonly context?: Bag } & SayOptions;
 
 // What a caller learns about the run that is active.

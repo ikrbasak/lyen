@@ -34,7 +34,7 @@ function skillof(value: unknown): Ability {
   };
 }
 
-// The first address that we can talk to, in the order that the agent prefers.
+// The first address that this client can talk to, in the order that the agent prefers.
 function endpointof(value: unknown): Endpoint | undefined {
   const found = list(value, 'supportedInterfaces').find(
     (item) =>

@@ -16,7 +16,7 @@ export type Redis = {
 
 /** The settings of {@link redis}. */
 export type RedisOptions = {
-  /** What every key and channel starts with. Apps that share a server need their own. `lyen` by default. */
+  /** What every key and channel starts with. Apps that share a server need different ones. `lyen` by default. */
   readonly prefix?: string;
 };
 

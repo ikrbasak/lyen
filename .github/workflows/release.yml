@@ -1,47 +1,67 @@
-# Releases all packages together, in three steps. Nobody gets a new version before the last one.
-# 1. `stage` sends them to the staging area of npm. The owner approves them there as one batch.
-# 2. They are on npm then, but only under the tag `candidate`. The owner approves `promote` here.
+# A push to `alpha`, `beta` or `main` releases all packages together to the channel `alpha`, `beta`
+# or `latest`, if it brings a new changeset. RELEASING.md describes it.
+# 1. `check` runs every check. `version` commits the new versions and changelogs to the same branch,
+#    and `merge.yml` takes them back into the branches before it.
+# 2. The packages get to npm under the tag `candidate`. For an alpha or a beta, the commit of
+#    `version` starts `prerelease.yml`, which publishes them. Here, `stage` only sends a stable
+#    version to the staging area. `live` waits for both, and so for the approval of the owner.
 # 3. `promote` installs and runs them from npm, and moves the tag of the channel for all of them.
+# 4. `tag` makes the GitHub release.
 name: release
 
 on:
+  push:
+    branches: [alpha, beta, main]
   workflow_dispatch:
     inputs:
       channel:
-        description: Who gets it
+        description: The channel that goes back
         type: choice
         options: [alpha, beta, latest]
         required: true
       back:
-        description: 'To go back: a version that is on npm, such as 0.1.0. Leave it empty for a release'
+        description: A version that is on npm, such as 0.1.0
         type: string
+        required: true
 
 permissions:
   contents: read
 
-concurrency:
-  group: release
-
 env:
-  CHANNEL: ${{ inputs.channel }}
+  CHANNEL: ${{ inputs.channel || (github.ref_name == 'main' && 'latest') || github.ref_name }}
 
 jobs:
   check:
-    if: inputs.back == '' && github.ref == 'refs/heads/main'
+    # A new branch has nothing that is not released yet. And the GitHub App pushes the commit with the
+    # versions, whose release is already on its way.
+    if: >-
+      github.event_name == 'push' && !github.event.created && !github.event.deleted &&
+      !(github.event.sender.type == 'Bot' &&
+      startsWith(github.event.head_commit.message, 'chore: release '))
     uses: ./.github/workflows/ci.yml
+    secrets:
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
 
-  stage:
+  version:
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      id-token: write
+    timeout-minutes: 10
+    concurrency:
+      group: version-of-${{ github.ref_name }}
     outputs:
-      version: ${{ steps.version.outputs.version }}
+      version: ${{ steps.next.outputs.version }}
+      commit: ${{ steps.next.outputs.commit }}
     steps:
+      - id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
@@ -49,27 +69,109 @@ jobs:
           install: false
       - run: mise install --locked
       - run: pnpm install --frozen-lockfile
-      - id: version
-        run: pnpm release check "$CHANNEL"
-      - run: pnpm turbo run build
-      - run: pnpm -r stage publish --tag candidate --access public --no-git-checks
+      - name: Look up who commits
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          BOT: ${{ steps.app.outputs.app-slug }}[bot]
+        run: |
+          id=$(gh api "users/$BOT" --jq .id)
+          echo "BOT=$BOT <$id+$BOT@users.noreply.github.com>" >> "$GITHUB_ENV"
+      - id: next
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GITHUB_TOKEN: ${{ steps.app.outputs.token }}
+        run: node scripts/release.ts version "$CHANNEL"
 
-  promote:
-    needs: stage
-    if: >-
-      !cancelled() && github.ref == 'refs/heads/main' &&
-      (needs.stage.result == 'success' || inputs.back != '')
+  # The branches before this one take it back. A stable version comes first, because `alpha` starts
+  # again from it.
+  main-into-beta:
+    needs: version
+    if: github.ref_name == 'main'
+    uses: ./.github/workflows/merge.yml
+    with: { from: main, to: beta }
+    secrets: inherit
+
+  main-into-alpha:
+    needs: version
+    if: github.ref_name != 'alpha'
+    uses: ./.github/workflows/merge.yml
+    with: { from: main, to: alpha }
+    secrets: inherit
+
+  beta-into-alpha:
+    needs: main-into-alpha
+    if: github.ref_name == 'beta'
+    uses: ./.github/workflows/merge.yml
+    with: { from: beta, to: alpha }
+    secrets: inherit
+
+  stage:
+    needs: version
+    if: github.ref_name == 'main' && needs.version.outputs.version != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.commit }}
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          version: 2026.12.5
+          install: false
+      - run: mise install --locked
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build
+      - run: pnpm -r stage publish --tag candidate --access public --no-git-checks
+      - env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: >-
+          echo "**$VERSION** waits for your approval on
+          [npm](https://www.npmjs.com/settings/ikrbasak/staged-packages)." >> "$GITHUB_STEP_SUMMARY"
+
+  live:
+    name: live on npm
+    needs: [version, stage]
+    if: ${{ !cancelled() && needs.version.outputs.version != '' && needs.stage.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ github.ref_name == 'main' && 355 || 30 }}
+    # A newer version replaces one that still waits.
+    concurrency:
+      group: live-of-${{ github.ref_name }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.commit }}
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          version: 2026.12.5
+          install: false
+      - run: mise install --locked
+      - env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: node scripts/release.ts wait "$VERSION"
+
+  promote:
+    needs: [version, live]
+    if: ${{ !cancelled() && (needs.live.result == 'success' || inputs.back != '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: promote-of-${{ inputs.channel || github.ref_name }}
     permissions:
       contents: read
       id-token: write
     env:
-      VERSION: ${{ inputs.back || needs.stage.outputs.version }}
+      VERSION: ${{ inputs.back || needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.version.outputs.commit || github.sha }}
           persist-credentials: false
       - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
@@ -77,22 +179,32 @@ jobs:
           install: false
       - run: mise install --locked
       - run: pnpm install --frozen-lockfile
-      - run: pnpm release live "$VERSION"
       - run: node scripts/pack.ts "$VERSION"
-      - run: pnpm release promote "$CHANNEL" "$VERSION"
+      - run: node scripts/release.ts promote "$CHANNEL" "$VERSION"
 
   tag:
-    needs: [stage, promote]
-    if: ${{ !cancelled() && needs.stage.result == 'success' && needs.promote.result == 'success' }}
+    needs: [version, promote]
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.promote.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.commit }}
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          version: 2026.12.5
+          install: false
+      - run: mise install --locked
       - env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.stage.outputs.version }}
-        run: >-
-          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"
-          --title "$VERSION" --generate-notes
-          ${{ inputs.channel == 'latest' && '--latest' || '--prerelease' }}
+          VERSION: ${{ needs.version.outputs.version }}
+          COMMIT: ${{ needs.version.outputs.commit }}
+          KIND: ${{ github.ref_name == 'main' && '--latest' || '--prerelease' }}
+        run: |
+          node scripts/release.ts notes "$VERSION" > "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" --target "$COMMIT" --title "$VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" "$KIND"

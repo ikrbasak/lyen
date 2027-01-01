@@ -1,5 +1,7 @@
 {
   "$schema": "./node_modules/turbo/schema.json",
+  "remoteCache": { "signature": true },
+  "globalEnv": ["ImageOS", "ImageVersion"],
   "globalDependencies": [".config/mise/config.toml"],
   "tasks": {
     "build": {

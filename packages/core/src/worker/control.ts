@@ -16,7 +16,7 @@ import { announce, watch } from '#src/worker/watch';
 
 const cfg = { max: 3, delay: 1000, keep: 3_600_000 } as const;
 
-/** The options of `app.queue`, once their types no longer matter. */
+/** The options of `app.queue`, once the types no longer matter. */
 export type LooseQueue = {
   readonly id?: string;
   readonly delay?: number;

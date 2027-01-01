@@ -1,41 +1,44 @@
 # @lyen/redis
 
+## 0.1.0-beta.0
+
+### Minor Changes
+
+- [`0e0b8db`](https://github.com/ikrbasak/lyen/commit/0e0b8db48a0536ca0c4d93f5bf3b4cf352bdacd42cf22f65b8b8d378abf4bff9) - First release: keep the runs, conversations, cache and events of an app in Redis, through your own `redis` client. Workers on many machines can share them.
+
+### Patch Changes
+
+- Updated dependencies [[`eda30ac`](https://github.com/ikrbasak/lyen/commit/eda30ac20c851cccb4eb9d02e722fd9543868c1a378e7ef91b30395efe5031b1), [`20fa9d9`](https://github.com/ikrbasak/lyen/commit/20fa9d9043527893edcbd49ad80427e92f468c40d7009b41e04cd705863ae9b8), [`d9f1699`](https://github.com/ikrbasak/lyen/commit/d9f169936c6b943aa7ceff625e11b278671d465326fe7e2342197349283cc756), [`ebf4b47`](https://github.com/ikrbasak/lyen/commit/ebf4b473feddd11b01056d82745eb8a8b6b4f22c6bced3b5d809e670d7bcc8ad), [`d85f153`](https://github.com/ikrbasak/lyen/commit/d85f15333c46e9bcd4fafddda080b8113d5dbe759f1ceb76a466a4f42d7aa439), [`3fbe34f`](https://github.com/ikrbasak/lyen/commit/3fbe34f6e2c13ee4cbeec2b52f1fb48674ca6736aa9026d90127bd789b0e3ca6), [`666129d`](https://github.com/ikrbasak/lyen/commit/666129d82d6470fb7c8d38af2a91d908e22431fff8a1ee3812bc6e3dd7bbb37d), [`582f6be`](https://github.com/ikrbasak/lyen/commit/582f6be90d15ee4917010558a57c57baec8df9b4d0df4b5a8d54a777fd882221), [`20fa9d9`](https://github.com/ikrbasak/lyen/commit/20fa9d9043527893edcbd49ad80427e92f468c40d7009b41e04cd705863ae9b8), [`9b4b7d5`](https://github.com/ikrbasak/lyen/commit/9b4b7d56fd30baaf4551cadf83ae61b864a5540d646f46aaa0b4d642f66a8a0d), [`b635425`](https://github.com/ikrbasak/lyen/commit/b6354255a514bea8d2d57c970629c6a5ef20cd6b1525b12da68e4eca20ac9e09), [`8c05a16`](https://github.com/ikrbasak/lyen/commit/8c05a164add1a89d40cfaccfedea1e7d4844c7f76cd0c6f5d34e96445ad80459)]:
+  - @lyen/core@0.1.0-beta.0
+
 ## 0.1.0-alpha.3
 
 ### Patch Changes
 
-- Updated dependencies [eda30ac]
-- Updated dependencies [20fa9d9]
-- Updated dependencies [ebf4b47]
-- Updated dependencies [d85f153]
-- Updated dependencies [3fbe34f]
-- Updated dependencies [666129d]
-- Updated dependencies [20fa9d9]
-- Updated dependencies [9b4b7d5]
-- Updated dependencies [b635425]
+- Updated dependencies [[`eda30ac`](https://github.com/ikrbasak/lyen/commit/eda30ac20c851cccb4eb9d02e722fd9543868c1a378e7ef91b30395efe5031b1), [`20fa9d9`](https://github.com/ikrbasak/lyen/commit/20fa9d9043527893edcbd49ad80427e92f468c40d7009b41e04cd705863ae9b8), [`ebf4b47`](https://github.com/ikrbasak/lyen/commit/ebf4b473feddd11b01056d82745eb8a8b6b4f22c6bced3b5d809e670d7bcc8ad), [`d85f153`](https://github.com/ikrbasak/lyen/commit/d85f15333c46e9bcd4fafddda080b8113d5dbe759f1ceb76a466a4f42d7aa439), [`3fbe34f`](https://github.com/ikrbasak/lyen/commit/3fbe34f6e2c13ee4cbeec2b52f1fb48674ca6736aa9026d90127bd789b0e3ca6), [`666129d`](https://github.com/ikrbasak/lyen/commit/666129d82d6470fb7c8d38af2a91d908e22431fff8a1ee3812bc6e3dd7bbb37d), [`9b4b7d5`](https://github.com/ikrbasak/lyen/commit/9b4b7d56fd30baaf4551cadf83ae61b864a5540d646f46aaa0b4d642f66a8a0d), [`b635425`](https://github.com/ikrbasak/lyen/commit/b6354255a514bea8d2d57c970629c6a5ef20cd6b1525b12da68e4eca20ac9e09)]:
   - @lyen/core@0.1.0-alpha.3
 
 ## 0.1.0-alpha.2
 
 ### Patch Changes
 
-- Updated dependencies
+- Updated dependencies:
   - @lyen/core@0.1.0-alpha.2
 
 ## 0.1.0-alpha.1
 
 ### Patch Changes
 
-- Updated dependencies [8c05a16]
+- Updated dependencies [[`8c05a16`](https://github.com/ikrbasak/lyen/commit/8c05a164add1a89d40cfaccfedea1e7d4844c7f76cd0c6f5d34e96445ad80459)]:
   - @lyen/core@0.1.0-alpha.1
 
 ## 0.1.0-alpha.0
 
 ### Minor Changes
 
-- 0e0b8db: First release: keep the runs, conversations, cache and events of an app in Redis, through your own `redis` client. Workers on many machines can share them.
+- [`0e0b8db`](https://github.com/ikrbasak/lyen/commit/0e0b8db48a0536ca0c4d93f5bf3b4cf352bdacd42cf22f65b8b8d378abf4bff9) - First release: keep the runs, conversations, cache and events of an app in Redis, through your own `redis` client. Workers on many machines can share them.
 
 ### Patch Changes
 
-- Updated dependencies [d9f1699]
+- Updated dependencies [[`d9f1699`](https://github.com/ikrbasak/lyen/commit/d9f169936c6b943aa7ceff625e11b278671d465326fe7e2342197349283cc756)]:
   - @lyen/core@0.1.0-alpha.0

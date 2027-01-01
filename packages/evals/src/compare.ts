@@ -61,7 +61,7 @@ function worsened(
  * Shows what got better or worse, for example against a saved report of the
  * main branch. Cases with an `id`, such as those of a dataset, are matched by
  * it, and those that only one report has are left out. Cases without one must
- * be the same in the same order. Throws if their number differs, or if the
+ * be the same in the same order. Throws if the number differs, or if the
  * reports share no case.
  *
  * @param before - The older report.

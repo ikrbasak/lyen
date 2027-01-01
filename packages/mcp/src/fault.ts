@@ -54,7 +54,7 @@ export function forgotten(error: unknown): boolean {
   return error instanceof SdkHttpError && error.status === cfg.http.gone;
 }
 
-// Turns an error of the SDK into one of ours.
+// Turns an error of the SDK into one of this package.
 export function translate(server: string, cause: unknown): ConnectionError | RemoteError {
   if (cause instanceof ConnectionError || cause instanceof RemoteError) {
     return cause;

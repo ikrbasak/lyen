@@ -35,7 +35,7 @@ type Own<TContext, TTool extends Tools<never>[string]> = Pick<
  * const chat = createChat(app, 'helper', {
  *   id: 'team',
  *   name: 'Team chat',
- *   description: 'Answers in our Slack',
+ *   description: 'Answers in Slack',
  *   platform: slack({ token: env.token, secret: env.secret, bot: 'U0LAN0Z89' }),
  *   store,
  *   log,

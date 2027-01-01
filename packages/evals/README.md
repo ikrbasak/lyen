@@ -69,7 +69,7 @@ A report is plain data. Save one, and compare the next one with it:
 const { scores, worse } = compare(JSON.parse(await readFile('main.json', 'utf8')), report);
 ```
 
-Cases with an `id` are matched by it, and the others by their position.
+Cases with an `id` are matched by it, and the others by the position.
 
 ## Keep cases in a store
 
@@ -113,7 +113,7 @@ The agent needs a `memory` to know what was said before.
 
 ## Score live runs
 
-A monitor scores a share of the real runs after their answers were given, so nobody waits for it:
+A monitor scores a share of the real runs after the answers were given, so nobody waits for it:
 
 ```ts
 const quality = createMonitor({
@@ -157,7 +157,7 @@ await feedback.add({
 });
 ```
 
-A `score` goes from 0 to 1, and thumbs are true and false. `message` names one answer of a run. A person who sends feedback on the same answer again replaces their own. The schemas are optional: `input` checks what was asked, and `data` checks the answer and the `correction`.
+A `score` goes from 0 to 1, and thumbs are true and false. `message` names one answer of a run. A person who sends feedback on the same answer again replaces the earlier one. The schemas are optional: `input` checks what was asked, and `data` checks the answer and the `correction`.
 
 Read it back by `run`, `by`, `below` a score or `since` a time, and turn corrected answers into cases:
 
@@ -179,4 +179,4 @@ await capitals.add(
 ## Good to know
 
 - A run or scorer that fails counts as 0 and is listed in `report.problems`.
-- Judges are models too: check some of their grades by hand before you trust them.
+- Judges are models too: check some of the grades by hand before you trust them.

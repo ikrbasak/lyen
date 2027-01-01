@@ -9,7 +9,7 @@ import { usual } from '#src/limits';
 import { entry, place } from '#src/place';
 import type { Sandbox } from '#src/sandbox';
 
-// Ends the whole group if the input ends, which it also does when our process dies. `nice` changes
+// Ends the whole group if the input ends, which it also does when this process dies. `nice` changes
 // nothing, but starts only real programs and none of the commands that are part of the shell.
 const script = `exec 3<&0
 (read -r _ <&3; kill -9 0) >/dev/null 2>&1 &

@@ -22,7 +22,7 @@ export type KeywordQuery = {
 };
 
 /**
- * Finds texts by their words, such as names and product codes. An adapter
+ * Finds texts by the words, such as names and product codes. An adapter
  * package provides one for a real database, and cuts texts with `words`.
  *
  * @example

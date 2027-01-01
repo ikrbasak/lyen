@@ -12,7 +12,7 @@ type Setup = {
   readonly work: Knowledge;
 };
 
-const about = { id: 'lessons', name: 'Lessons', description: 'What we learned' };
+const about = { id: 'lessons', name: 'Lessons', description: 'What was learned' };
 
 function setup(opts: Partial<Pick<Setup, 'store' | 'search'>> = {}): Setup {
   const { store = createStore(), search = createSearch({ keywords: createKeywords() }) } = opts;

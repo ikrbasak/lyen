@@ -29,7 +29,7 @@ export type FeedbackInput<TAsked = never, TSaid = never> = {
   readonly comment?: string;
   /** What the answer should have been. */
   readonly correction?: TSaid;
-  /** Who says it. Their next feedback on the same answer replaces this one. */
+  /** Who says it. The next feedback of the same person on the same answer replaces this one. */
   readonly by?: string;
   /** What the run was asked, because a finished run is not kept. */
   readonly input?: TAsked;

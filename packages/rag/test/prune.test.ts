@@ -18,7 +18,7 @@ function setup(): Setup {
   const base = createKnowledge({
     id: 'lessons',
     name: 'Lessons',
-    description: 'What we learned',
+    description: 'What was learned',
     store,
     search: createSearch({ keywords: createKeywords() }),
     scope: ['team'],

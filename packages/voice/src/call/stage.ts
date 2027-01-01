@@ -4,7 +4,7 @@ import { queue } from '#src/queue';
 
 type Item = { readonly part: CallPart; readonly sip?: Sip };
 
-/** What goes out to the person, and how far their player is. */
+/** What goes out to the person, and how far the player is. */
 export type Stage = {
   readonly tell: (part: CallPart) => void;
   readonly give: (sip: Sip) => void;

@@ -10,7 +10,7 @@ description: How to add a package to Lyen, or a backend for a store, cache, even
 ## Design
 
 - The type and the version in memory are in core. A backend only implements the type. If one backend needs a new method, ask whether all can offer it well.
-- The user makes the client and passes it in. It fits typed dependencies, and settings, pools and credentials stay theirs. Describe only the few methods you call as a type, as `Pool` in `packages/postgres` does: no hard dependency on one driver, and easy to fake.
+- The user makes the client and passes it in. It fits typed dependencies, and settings, pools and credentials stay with the user. Describe only the few methods you call as a type, as `Pool` in `packages/postgres` does: no hard dependency on one driver, and easy to fake.
 - What the user makes, the user closes. What the package opens, it closes.
 - The SDK's types and errors stay inside. Translate errors into ones that core understands, and keep the original in `cause`.
 - Name things after what they do for the user, not after the vendor.
@@ -18,7 +18,7 @@ description: How to add a package to Lyen, or a backend for a store, cache, even
 
 Look up the current docs and version of an SDK before you design. Do not work from memory.
 
-Before building on a dependency, check that it works with `tsrs`, is ESM or can be imported from it, and does not run code or write to the console at import. If its types need `skipLibCheck`, keep them out of our public types. If it does not work with `tsrs`, stop and report: never add the real `typescript`.
+Before building on a dependency, check that it works with `tsrs`, is ESM or can be imported from it, and does not run code or write to the console at import. If its types need `skipLibCheck`, keep them out of the public types. If it does not work with `tsrs`, stop and report: never add the real `typescript`.
 
 ## Contract
 

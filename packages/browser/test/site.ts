@@ -15,7 +15,7 @@ export type Site = AsyncDisposable & {
 
 type Page = string | ((req: IncomingMessage, res: ServerResponse) => void);
 
-/** The pages of a site by their path. */
+/** The pages of a site by the path. */
 export type Pages = Readonly<Record<string, Page>>;
 
 async function bodyof(req: IncomingMessage): Promise<string> {

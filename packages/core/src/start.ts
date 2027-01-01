@@ -11,7 +11,7 @@ import type { Graph } from '#src/workflow/draw';
 export type Services = {
   /** Where paused runs and conversations are kept. In memory by default. */
   readonly store?: Store;
-  /** Where tools with `cache` keep their results. In memory by default. */
+  /** Where tools with `cache` keep the results. In memory by default. */
   readonly cache?: Cache;
   /** Lets `stop` and `nudge` reach runs in other processes. Off by default. */
   readonly events?: Events;

@@ -74,7 +74,7 @@ type Now = {
  * const web = createBrowser({
  *   id: "web",
  *   name: "Web",
- *   description: "The website of our supplier",
+ *   description: "The website of a supplier",
  *   browser: () => chromium.launch(),
  *   hosts: ["supplier.example", "*.supplier.example"],
  *   log,

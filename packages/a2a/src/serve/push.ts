@@ -194,7 +194,7 @@ async function round(desk: Desk, signal: AbortSignal): Promise<void> {
   }
 }
 
-// Tells callers about their tasks, until it is stopped.
+// Tells callers about the tasks, until it is stopped.
 export function work(
   desk: Desk,
   { poll = cfg.poll }: Working = {},

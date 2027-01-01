@@ -66,7 +66,7 @@ describe('secrets', () => {
     expect(site.sent).toStrictEqual([new URLSearchParams({ user: '', pass: value }).toString()]);
   });
 
-  test('go only to their own hosts, and only into a password field', async () => {
+  test('go only to the hosts they belong to, and only into a password field', async () => {
     await using browser = await launch();
     await using inner = await serve({ '/': leaky }, '127.0.0.1');
     await using site = await serve({

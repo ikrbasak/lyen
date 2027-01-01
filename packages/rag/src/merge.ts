@@ -3,14 +3,14 @@ import type { Match } from '@lyen/core';
 // How little the first places count more than later ones. 60 is the usual value.
 const cfg = { flat: 60 } as const;
 
-// Databases score words on scales of their own, so only the order and the
+// Databases score words on different scales, so only the order and the
 // distance to the best one mean something.
 export function relative(matches: readonly Match[]): readonly Match[] {
   const best = matches[0]?.score ?? 1;
   return matches.map(({ id, data, score }) => ({ id, data, score: score / best }));
 }
 
-// Joins lists by the places in them, because their scores cannot be compared
+// Joins lists by the places in them, because the scores cannot be compared
 // (reciprocal rank fusion). The first in every list gets 1.
 export function merge(lists: readonly (readonly Match[])[]): readonly Match[] {
   const all = new Map<string, Match>();

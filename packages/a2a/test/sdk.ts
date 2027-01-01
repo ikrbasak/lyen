@@ -85,7 +85,7 @@ function encode(body: unknown): string {
   return `data: ${JSON.stringify(body)}\n\n`;
 }
 
-// An agent made with the official SDK, which knows nothing of ours.
+// An agent made with the official SDK, which knows nothing of Lyen.
 export async function official(turn: Turn, streaming = true): Promise<Agent> {
   const [calls, tasks]: [string[], string[]] = [[], []];
   const ends = new Map<string, () => void>();

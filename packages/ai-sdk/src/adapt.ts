@@ -5,18 +5,19 @@ import type {
 } from '@ai-sdk/provider';
 import { ContextError } from '@lyen/core';
 import type { Model, ModelPart, ModelRequest, Reason, Usage } from '@lyen/core';
+import { broken, failure } from '#src/failure';
 import { sight } from '#src/files';
 import type { Place } from '#src/files';
 import { isfull } from '#src/full';
 import { vendor } from '#src/hosted';
 import { options } from '#src/request';
+import { shaped } from '#src/shape';
 
 const reasons: Readonly<Record<string, Reason>> = {
   stop: 'stop',
   length: 'length',
   'content-filter': 'filter',
   'tool-calls': 'calls',
-  error: 'error',
 };
 
 type Part<TType> = Extract<LanguageModelV4StreamPart, { type: TType }>;
@@ -121,11 +122,15 @@ function convert(part: LanguageModelV4StreamPart, by: string): ModelPart | undef
     throw new Error('A tool of the provider asks for approval. Turn that off in its settings');
   }
   if (part.type === 'finish') {
+    const error = broken(part.finishReason);
+    if (error) {
+      throw error;
+    }
     const reason = reasons[part.finishReason.unified] ?? 'other';
     return { type: 'finish', reason, usage: usage(part) };
   }
   if (part.type === 'error') {
-    throw part.error;
+    throw failure(part.error);
   }
   return write(part);
 }
@@ -146,7 +151,8 @@ async function* parts(
   { files }: AdaptOptions,
 ): AsyncGenerator<ModelPart> {
   const from = vendor(source);
-  const { stream } = await source.doStream(options(req, from, await sight(source, files)));
+  const opts = options(req, from, await sight(source, files));
+  const { stream } = await source.doStream(req.format ? shaped(source, opts, req.format) : opts);
   for await (const part of stream) {
     const res = convert(part, from.by);
     if (res) {
@@ -162,7 +168,8 @@ async function* parts(
 /**
  * Turns a model of any AI SDK provider or gateway into a Lyen model. Errors of
  * the provider are thrown as they are, except that a request which is too long
- * throws a `ContextError` with the error of the provider as its `cause`.
+ * throws a `ContextError` with the error of the provider as its `cause`. An
+ * answer that broke off throws too, so that it is tried again.
  *
  * @param source - The model, such as `openai("gpt-5")`.
  * @param opts - How it gets files.

@@ -1,6 +1,5 @@
 import { isJSONObject, isJSONValue } from '@ai-sdk/provider';
 import type {
-  JSONSchema7,
   LanguageModelV4CallOptions,
   LanguageModelV4FilePart,
   LanguageModelV4FunctionTool,
@@ -14,16 +13,11 @@ import { made, write } from '#src/files';
 import type { Sight } from '#src/files';
 import { readable } from '#src/hosted';
 import type { Vendor } from '#src/hosted';
-
-type Json = Readonly<Record<string, unknown>>;
+import { schema } from '#src/shape';
+import { tidy } from '#src/tidy';
 
 function isextra(value: unknown): value is SharedV4ProviderOptions {
   return isJSONObject(value) && Object.values(value).every((item) => isJSONObject(item));
-}
-
-// Core only makes objects that follow JSON Schema, draft 7.
-function isschema(value: Json): value is Json & JSONSchema7 {
-  return !Array.isArray(value);
 }
 
 function extra(meta: unknown): { providerOptions?: SharedV4ProviderOptions } {
@@ -139,10 +133,6 @@ function message(from: Message, { kept, to }: Reader): readonly LanguageModelV4M
   return from.role === 'assistant' ? assistant(from, kept) : results(from, to);
 }
 
-function schema(value: Json): JSONSchema7 {
-  return isschema(value) ? value : {};
-}
-
 type Tools = Pick<LanguageModelV4CallOptions, 'tools' | 'toolChoice'>;
 
 function isid(kind: string): kind is LanguageModelV4ProviderTool['id'] {
@@ -183,14 +173,14 @@ function toolbox({ tools, hosted = [], choice }: ModelRequest, { runs }: Vendor)
  * @returns The options of the call.
  */
 export function options(req: ModelRequest, from: Vendor, to: Sight): LanguageModelV4CallOptions {
-  const { settings, format, signal } = req;
+  const { settings, signal } = req;
   const { temperature, tokens, stop, seed, reasoning } = settings;
-  const kept = readable(req.messages, from.by);
+  const messages = tidy(req.messages, from.by);
+  const kept = readable(messages, from.by);
   return {
-    prompt: req.messages.flatMap((item) => message(item, { kept, to })),
+    prompt: messages.flatMap((item) => message(item, { kept, to })),
     abortSignal: signal,
     ...toolbox(req, from),
-    ...(format && { responseFormat: { type: 'json', schema: schema(format) } }),
     ...(temperature !== undefined && { temperature }),
     ...(tokens !== undefined && { maxOutputTokens: tokens }),
     ...(stop && { stopSequences: [...stop] }),

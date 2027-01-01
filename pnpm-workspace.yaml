@@ -8,6 +8,10 @@ catalogMode: strict
 # `typescript` is an alias of `tsrs`, for tools that look for that name.
 # Always upgrade both together, on the same exact version.
 catalog:
+  '@ai-sdk/anthropic': ^4.0.129
+  '@ai-sdk/google': ^4.0.150
+  '@ai-sdk/openai': ^4.0.145
+  '@ai-sdk/openai-compatible': ^3.0.112
   '@ai-sdk/provider': ^4.0.43
   '@changesets/cli': ^3.2.0
   '@modelcontextprotocol/client': ^2.6.0

@@ -15,7 +15,8 @@ export type Options = {
   /**
    * Runs again after an error, up to `max` more times, waiting `delay` milliseconds before each.
    * Finished steps of the tool, agent or workflow are kept, so only the rest is repeated.
-   * An error whose `isRetryable` is false is not retried.
+   * An error whose `isRetryable` is false is not retried. If the server of a model asks to wait
+   * longer than `delay`, with a `retry-after` header, that counts, up to one minute.
    */
   readonly retry?: { readonly max: number; readonly delay?: number };
   /** Milliseconds after which a run is aborted and rejects. */

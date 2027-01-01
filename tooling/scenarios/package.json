@@ -1,0 +1,33 @@
+{
+  "name": "@lyen/scenarios",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "imports": {
+    "#src/*": "./src/*.ts",
+    "#test/*": "./test/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsrs --noEmit",
+    "test": "vitest run",
+    "lint": "oxlint --deny-warnings --no-error-on-unmatched-pattern ."
+  },
+  "devDependencies": {
+    "@lyen/ai-sdk": "workspace:*",
+    "@lyen/core": "workspace:*",
+    "@lyen/providers": "workspace:*",
+    "@lyen/sqlite": "workspace:*",
+    "@lyen/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "oxlint": "catalog:",
+    "pino": "catalog:",
+    "tsrs": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "zod": "catalog:"
+  },
+  "engines": {
+    "node": ">=26"
+  }
+}

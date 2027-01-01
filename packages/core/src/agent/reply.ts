@@ -57,6 +57,10 @@ export async function answer(job: Job, state: State): Promise<Reply<unknown> | S
     if (!(error instanceof ValidationError) || why === 'length') {
       throw error;
     }
+    // It would only be filtered again.
+    if (why === 'filter') {
+      throw new Error('The provider of the model filtered the answer', { cause: error });
+    }
     // Telling the model what is wrong usually fixes it in one more step.
     const content = `${error.message}. Answer again with only valid JSON.`;
     return append(state, [{ role: 'user', content }]);

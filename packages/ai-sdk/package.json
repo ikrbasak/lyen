@@ -51,6 +51,7 @@
   },
   "devDependencies": {
     "@lyen/core": "workspace:*",
+    "@lyen/providers": "workspace:*",
     "@lyen/tsconfig": "workspace:*",
     "@types/json-schema": "catalog:",
     "@types/node": "catalog:",

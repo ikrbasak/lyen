@@ -104,13 +104,13 @@ export default defineConfig({
       },
     },
     {
-      // Test cases that are shared by several packages.
-      files: ['tooling/contract/**'],
+      // Test cases that are shared by several packages, and servers for tests.
+      files: ['tooling/{contract,providers}/**'],
       rules: {
         'import/no-nodejs-modules': 'off',
         'no-magic-numbers': 'off',
         'typescript/explicit-function-return-type': 'off',
-        // A store has to keep null.
+        // A store has to keep null, and providers send it.
         'unicorn/no-null': 'off',
       },
     },
@@ -130,7 +130,7 @@ export default defineConfig({
     },
     {
       // Programs that run on Node and print, unlike the packages.
-      files: ['examples/**', 'scripts/**'],
+      files: ['examples/**', 'scripts/**', 'tooling/scenarios/**'],
       rules: {
         'import/no-nodejs-modules': 'off',
         'no-console': 'off',

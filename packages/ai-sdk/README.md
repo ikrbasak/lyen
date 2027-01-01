@@ -31,7 +31,9 @@ const chat = agent({
 });
 ```
 
-A retry repeats only the model call that failed. Errors that would only happen again, such as a wrong key, are not retried.
+A retry repeats only the model call that failed. Errors that would only happen again, such as a wrong key, are not retried. If the provider asks to wait longer than `delay`, the retry does, up to one minute. An answer that broke off in the middle counts as failed, even if its connection ended without an error.
+
+The next model gets the whole conversation, also what another provider wrote. Ids of calls that Anthropic or OpenAI would refuse are changed for them, arguments that are not valid JSON are sent as `{ "invalid": "..." }`, and empty lines are left out.
 
 ## One model
 
@@ -40,6 +42,14 @@ import { adapt } from '@lyen/ai-sdk';
 
 const model = adapt(openai('gpt-5'));
 ```
+
+## Answers with data
+
+The `output` of an agent is sent as a JSON Schema, in the way each provider takes it:
+
+- OpenAI only enforces a schema in which every property is required and has a type. Use `.nullable()` in place of `.optional()` for that. Any other schema is sent without `strict`, so the model can miss it, and then it gets another try.
+- `createOpenAICompatible` only asks for some JSON by default. The schema is then part of the instructions. Set `supportsStructuredOutputs: true` if your server enforces schemas.
+- To choose yourself, set `settings: { extra: { openai: { strictJsonSchema: true } } }`, or `openaiCompatible` in place of `openai`.
 
 ## Pictures in the results of tools
 

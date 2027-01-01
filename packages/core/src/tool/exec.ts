@@ -9,6 +9,7 @@ import {
   SuspendedError,
   ValidationError,
 } from '#src/run/error';
+import { pause } from '#src/tool/pause';
 import { parse } from '#src/tool/schema';
 import type { Schema } from '#src/tool/schema';
 import { nest } from '#src/run/nest';
@@ -116,7 +117,7 @@ async function attempt(job: Job, input: unknown): Promise<unknown> {
         { tool: job.tool.id, run: job.scope.id, err: error },
         'Tool failed, retrying',
       );
-      await wait(delay, job.scope.signal);
+      await wait(pause(error, delay), job.scope.signal);
     }
   }
 }

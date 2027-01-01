@@ -43,6 +43,7 @@ Hanken Grotesk for text, and JetBrains Mono for code and keys. Both come with th
 - **Version** (`SiteTitle.astro`): beside the logo. It leads to the release, else the tag, else the pull request, else the commit.
 - **Mosaic** (`mosaic.ts`): the piece as a sun over hills, in squares of 13 px. Only on the first page. It is dim behind words, which `data-words` marks, and stands still for people who want less motion.
 - **Previews** (`card.ts`): one picture for each page, made at build time.
+- **Drawings of workflows and graphs** (`scripts/draw.ts`, `flow.css`): made from `.graph` of the code on the page, never by hand. Steps have the shape of the piece, small boxes are what runs between them, cards behind a box mean once for each item, and broken lines are ways that may not be taken. A rose light goes along in the order of the run, and is off for people who want less motion. From left to right where that fits, else from top to bottom.
 - **Notes**: a quiet panel. Only `caution` and `danger` have a rose edge.
 - **Buttons**: at most one filled button on a page. The others are links.
 

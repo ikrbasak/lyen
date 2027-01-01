@@ -26,6 +26,7 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 - `examples/*`: private programs that use the packages as a consumer would. Those with a model need `OPENAI_API_KEY`. `tooling/scenarios` runs each of them against a local server.
 - `site/`: the documentation, made with Astro and Starlight. Its pages come from `site/guides`, READMEs, examples and TSDoc. GitHub Pages shows the newest stable release.
 - `docs/design.md`: how everything of Lyen looks.
+- `.github/workflows/preview.yml`: puts the packages of each pull request on `pkg.pr.new`. It may fail without failing a check, so never make it required.
 - `scripts/pack.ts`: installs the packed packages outside the workspace and tests it.
 - `.claude/skills/`: agent skills. `.agents/skills` is a symlink to it.
 - `docs/adr/`: why larger decisions were made. `docs/scope.md`: what Lyen does not do, and the rules behind its API. Read both before proposing a feature or changing something that looks odd.

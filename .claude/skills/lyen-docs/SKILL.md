@@ -29,6 +29,7 @@ Assume that the reader has an API key. Keys come from the environment, and no ex
 - Mark code that cannot stand alone as `ts loose`, or `|loose` after an include. Prefer to fix the code.
 - `title="src/main.ts"` names a file.
 - The code of the first page is the last block of `site/snippets/home.md`. It is compiled too, and `src/socket.ts` shows it with its types.
+- `{{flow checkout}}` on a line of its own draws the workflow or graph `checkout` of that page. `scripts/flows.ts` runs the code of the page with clients that do nothing, and draws its `.graph`. Add one below each new flow. A new client in the fixture that is only declared goes into `idle` there.
 
 ## Run
 

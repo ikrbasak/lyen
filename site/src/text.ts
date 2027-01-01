@@ -25,6 +25,12 @@ export function address(page: Page): string {
 export function text(page: Page): string {
   const { data, body = '' } = page;
   const whole = body
+    // A drawing in words.
+    .replaceAll(
+      /<figure class="flow.*? data-words="(?<words>[^"]*)".*?<\/figure>/gu,
+      (_all, words: string) =>
+        `Its shape: ${words.replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&')}.`,
+    )
     .replaceAll(
       /\]\(\/lyen\/(?<to>[^)#]*?)\/?(?<hash>#[^)]*)?\)/gu,
       (_all, to: string, hash = '') => `](${site}/lyen/${to}.md${hash})`,

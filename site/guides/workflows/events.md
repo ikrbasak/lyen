@@ -28,6 +28,8 @@ const payment = workflow({
   .map(({ data: { event } }) => (event ? `Paid $${event.total}` : 'Canceled'));
 ```
 
+{{flow payment}}
+
 `match` picks the right event. After `timeout` milliseconds, `event` is `undefined` and the workflow goes on. A queued run that waits holds no process.
 
 ## From a webhook

@@ -55,6 +55,8 @@ const office = start({ workflows: { thanks }, deps: { db, mail }, log });
 await office.run('thanks', { id: '7', to: 'ada@shop.example' });
 ```
 
+{{flow thanks}}
+
 A step gets what the one before it returned. If the types do not fit, it does not compile. `map` changes the data between two steps, and `input` is always what the workflow began with.
 
 ## Stages
@@ -98,6 +100,10 @@ const answer = workflow({
 }).branch(({ data }) => (data.includes('risk') ? 'risks' : 'short'), { short, risks });
 ```
 
+{{flow review}}
+
+{{flow answer}}
+
 ## For each item
 
 ```ts
@@ -111,6 +117,8 @@ const all = workflow({
   .each(load, { limit: 5 })
   .map(({ data }) => data.reduce((sum, { total }) => sum + total, 0));
 ```
+
+{{flow all}}
 
 ## Ask a person
 
@@ -128,6 +136,8 @@ const release = workflow({
   )
   .map(({ data }) => `Released ${data.data.version}`);
 ```
+
+{{flow release}}
 
 ## Go back to a step
 

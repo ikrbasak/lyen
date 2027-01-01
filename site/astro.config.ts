@@ -90,7 +90,7 @@ export default defineConfig({
       },
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/ikrbasak/lyen' }],
       editLink: { baseUrl: 'https://github.com/ikrbasak/lyen/edit/alpha/site/' },
-      customCss: ['#src/styles/theme.css'],
+      customCss: ['#src/styles/theme.css', '#src/styles/flow.css'],
       components: {
         Head: '#src/components/Head.astro',
         Header: '#src/components/Header.astro',

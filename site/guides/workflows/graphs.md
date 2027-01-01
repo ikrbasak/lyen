@@ -57,6 +57,8 @@ const checkout = graph({
   .end(({ results }) => ({ total: results.price }));
 ```
 
+{{flow checkout}}
+
 `stock` and `price` start at once. `accept` waits for both, and `refuse` only for the stock.
 
 | Option  | What it says                                                                            |

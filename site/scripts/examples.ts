@@ -20,6 +20,9 @@ const examples: Readonly<Record<string, readonly string[]>> = {
   recovery: ['app.ts', 'worker.ts', 'main.ts'],
 };
 
+// What `flows.ts` draws of those that have workflows.
+const flows = new Map([['orders', ['order', 'payment']]]);
+
 // Those without a model.
 const offline = new Set(['orders', 'recovery']);
 
@@ -40,6 +43,7 @@ async function write(name: string, files: readonly string[], order: number): Pro
   const page = [
     `---\ntitle: ${JSON.stringify(title)}\ndescription: ${JSON.stringify(about)}\neditUrl: ${JSON.stringify(`${cfg.link}/${name}`)}\nsidebar:\n  order: ${order}\n---`,
     intro,
+    ...(flows.get(name) ?? []).map((flow) => `{{flow ${flow}}}`),
     '## Code',
     ...codes,
     '## Output',

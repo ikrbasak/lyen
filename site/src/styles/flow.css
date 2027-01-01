@@ -1,0 +1,146 @@
+/* The drawings of workflows and graphs, which `scripts/draw.ts` makes. */
+@layer lyen {
+  .flow {
+    --beat: 0.55s;
+    container-type: inline-size;
+    margin: 1.5rem 0;
+    border: 1px solid var(--line);
+    border-end-start-radius: 1.25rem;
+    background:
+      radial-gradient(ellipse at center, transparent 30%, var(--panel) 85%),
+      repeating-linear-gradient(90deg, transparent 0 11px, var(--panel) 11px 13px),
+      repeating-linear-gradient(transparent 0 11px, var(--panel) 11px 13px), #181d21;
+  }
+  .flow figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0.625rem 1rem;
+    border-block-end: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+  .flow b {
+    color: var(--sl-color-white);
+    font-weight: 620;
+  }
+  .flow code {
+    font-size: var(--sl-text-xs);
+  }
+  .flow svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0.75rem auto;
+    overflow: visible;
+  }
+  .flow .defs {
+    position: absolute;
+    margin: 0;
+  }
+  .flow.both .right {
+    display: none;
+  }
+  @container (min-width: 43rem) {
+    .flow.both .right {
+      display: block;
+    }
+    .flow.both .down {
+      display: none;
+    }
+  }
+  .flow marker path {
+    fill: var(--sl-color-gray-4);
+  }
+  .flow .line,
+  .flow .light {
+    fill: none;
+    stroke: var(--sl-color-gray-4);
+    stroke-width: 1.5;
+  }
+  .flow .maybe .line {
+    stroke-dasharray: 4 4;
+  }
+  .flow .light {
+    stroke: var(--sl-color-accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 0.35 2;
+    stroke-dashoffset: 0.36;
+    opacity: 0;
+  }
+  .flow text {
+    fill: var(--sl-color-gray-3);
+    font: 500 12px var(--sl-font-mono);
+  }
+  /* The name of a way stays readable where it crosses a line. */
+  .flow .why {
+    stroke: var(--panel);
+    stroke-width: 5;
+    paint-order: stroke;
+  }
+  .flow .body,
+  .flow .behind {
+    fill: var(--sl-color-gray-6);
+    stroke: var(--sl-color-gray-5);
+  }
+  .flow .icon {
+    fill: none;
+    stroke: var(--sl-color-gray-3);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .flow :is(.step, .each, .loop, .wait, .ask) text {
+    fill: var(--sl-color-white);
+    font: 560 14px var(--sl-font);
+  }
+  .flow .start .body {
+    fill: var(--sl-color-accent);
+    stroke: var(--sl-color-accent);
+  }
+  .flow .end .body {
+    fill: var(--sl-color-white);
+    stroke: var(--sl-color-white);
+  }
+
+  /* A light goes through the steps in the order in which they run. */
+  @media (prefers-reduced-motion: no-preference) {
+    .flow .light {
+      animation: flow-go calc(var(--beat) * (var(--beats) + 3)) linear calc(var(--beat) * var(--at))
+        infinite;
+    }
+    .flow .node:not(.start, .end) .body {
+      animation: flow-on calc(var(--beat) * (var(--beats) + 3)) linear calc(var(--beat) * var(--at))
+        infinite;
+    }
+  }
+  @keyframes flow-go {
+    0% {
+      stroke-dashoffset: 0.36;
+      opacity: 1;
+    }
+    14% {
+      stroke-dashoffset: -1;
+      opacity: 1;
+    }
+    14.1%,
+    100% {
+      stroke-dashoffset: -1;
+      opacity: 0;
+    }
+  }
+  @keyframes flow-on {
+    0%,
+    35%,
+    100% {
+      stroke: var(--sl-color-gray-5);
+    }
+    8% {
+      stroke: var(--sl-color-accent);
+    }
+  }
+}

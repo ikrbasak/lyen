@@ -12,7 +12,7 @@
     "#src/*": "./src/*.ts"
   },
   "scripts": {
-    "prepare:pages": "node scripts/reference.ts && node scripts/examples.ts && node scripts/guides.ts && node scripts/snippets.ts",
+    "prepare:pages": "node scripts/reference.ts && node scripts/examples.ts && node scripts/guides.ts && node scripts/snippets.ts && node scripts/flows.ts",
     "dev": "pnpm prepare:pages && astro dev",
     "build": "pnpm prepare:pages && astro build --force && node scripts/links.ts",
     "preview": "node scripts/preview.ts",

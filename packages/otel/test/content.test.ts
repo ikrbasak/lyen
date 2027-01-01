@@ -43,9 +43,10 @@ const find = tool({
 
 const file = { type: 'file', data: 'c2VjcmV0', media: 'image/png', name: 'me.png' } as const;
 const input = {
-  messages: [{ role: 'user', content: [{ type: 'text', text: 'I am ada@x.io' }, file] }],
+  messages: [{ role: 'user', content: [{ type: 'text', text: 'I am zoe@x.io' }, file] }],
   thread: 'one',
-  user: 'ada',
+  // Not a word of only hex digits, because the random ids in a trace can have those.
+  user: 'zoe',
 } as const;
 
 // Runs an agent that calls one tool.
@@ -55,7 +56,7 @@ async function traced(opts: OtelOptions): Promise<readonly ReadableSpan[]> {
     name: 'Chat',
     description: 'Chats',
     instructions: 'Help.',
-    model: mockModel([[{ name: 'find', input: { mail: 'ada@x.io' } }], 'Sent to ada@x.io']),
+    model: mockModel([[{ name: 'find', input: { mail: 'zoe@x.io' } }], 'Sent to zoe@x.io']),
     tools: { find },
   });
   const { trace, spans } = record(opts);
@@ -73,7 +74,7 @@ describe('content in traces', () => {
     const list = await traced({});
     const text = JSON.stringify(list.map((span) => span.attributes));
 
-    expect(text).not.toMatch(/ada|Help|gen_ai\.(?:input|output|conversation|tool\.call)/u);
+    expect(text).not.toMatch(/zoe|Help|gen_ai\.(?:input|output|conversation|tool\.call)/u);
   });
 
   test('has the prompts, answers and calls in the form of OpenTelemetry', async () => {
@@ -81,7 +82,7 @@ describe('content in traces', () => {
     const user = {
       role: 'user',
       parts: [
-        { type: 'text', content: 'I am ada@x.io' },
+        { type: 'text', content: 'I am zoe@x.io' },
         { type: 'file', mime_type: 'image/png', name: 'me.png' },
       ],
     };
@@ -89,7 +90,7 @@ describe('content in traces', () => {
       type: 'tool_call',
       id: '1-0',
       name: 'find',
-      arguments: { mail: 'ada@x.io' },
+      arguments: { mail: 'zoe@x.io' },
     };
 
     expect(ask?.attributes['gen_ai.system_instructions']).toBe(
@@ -100,11 +101,11 @@ describe('content in traces', () => {
       { role: 'assistant', parts: [asked], finish_reason: 'tool_call' },
     ]);
     expect(parsed(call?.attributes['gen_ai.tool.call.arguments'])).toStrictEqual({
-      mail: 'ada@x.io',
+      mail: 'zoe@x.io',
     });
     expect(parsed(call?.attributes['gen_ai.tool.call.result'])).toStrictEqual({
       order: 7,
-      mail: 'ada@x.io',
+      mail: 'zoe@x.io',
     });
     expect(parsed(answer?.attributes['gen_ai.input.messages'])).toStrictEqual([
       user,
@@ -112,7 +113,7 @@ describe('content in traces', () => {
       {
         role: 'tool',
         parts: [
-          { type: 'tool_call_response', id: '1-0', response: { order: 7, mail: 'ada@x.io' } },
+          { type: 'tool_call_response', id: '1-0', response: { order: 7, mail: 'zoe@x.io' } },
         ],
       },
     ]);
@@ -120,7 +121,7 @@ describe('content in traces', () => {
     expect(parsed(whole?.attributes['gen_ai.output.messages'])).toStrictEqual([
       {
         role: 'assistant',
-        parts: [{ type: 'text', content: 'Sent to ada@x.io' }],
+        parts: [{ type: 'text', content: 'Sent to zoe@x.io' }],
         finish_reason: 'stop',
       },
     ]);
@@ -165,7 +166,7 @@ describe('content in traces', () => {
     const text = JSON.stringify(list.map((span) => span.attributes));
 
     expect(text).toContain('***');
-    expect(text).not.toContain('ada@x.io');
+    expect(text).not.toContain('zoe@x.io');
 
     const lose = tool({
       id: 'lose',
@@ -180,12 +181,12 @@ describe('content in traces', () => {
     const { trace, spans } = record({ content: hide });
     const app = start({ tools: { lose }, trace, log });
 
-    await expect(app.run('lose', 'ada@x.io')).rejects.toThrow('ada@x.io');
+    await expect(app.run('lose', 'zoe@x.io')).rejects.toThrow('zoe@x.io');
 
     const [span] = spans();
 
     expect(span?.status.message).toBe('No order of ***');
-    expect(JSON.stringify([span?.events, span?.attributes])).not.toContain('ada@x.io');
+    expect(JSON.stringify([span?.events, span?.attributes])).not.toContain('zoe@x.io');
   });
 
   test('that cannot be cleaned or written is left out, and the run goes on', async () => {
@@ -197,7 +198,7 @@ describe('content in traces', () => {
 
     expect(list).toHaveLength(4);
     expect(list[1]?.attributes).toMatchObject({ 'lyen.content': 'failed' });
-    expect(JSON.stringify(list.map((span) => span.attributes))).not.toContain('ada');
+    expect(JSON.stringify(list.map((span) => span.attributes))).not.toContain('zoe');
 
     const count = tool({
       id: 'count',
@@ -223,7 +224,7 @@ describe('content in traces', () => {
     expect(whole?.attributes).toMatchObject({
       'gen_ai.agent.name': 'chat',
       'gen_ai.conversation.id': 'one',
-      'user.id': 'ada',
+      'user.id': 'zoe',
     });
     expect(ask?.attributes['gen_ai.input.messages']).toBeUndefined();
   });

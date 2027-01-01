@@ -18,7 +18,7 @@ export type Worker = {
   /**
    * Takes no more runs, and resolves once the active ones have ended. After
    * `wait` milliseconds it stops them, and they go on in another worker from
-   * their last saved progress.
+   * the last saved progress.
    *
    * @example
    * ```ts

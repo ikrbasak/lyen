@@ -59,7 +59,7 @@ export type AgentOptions<
    * Rules for what people send, what the agent writes and what its tools return, in order. Those that
    * only refuse run at the same time. With a guard on the output, text is streamed step by step
    * instead of word by word, unless all of them are `live`. With `hosted` tools and a guard on
-   * results it always is. Their results have already been read
+   * results it always is. The results have already been read
    * by the model, so one that is blocked fails the run.
    */
   readonly guards?: TGuards;
@@ -91,8 +91,8 @@ export type AgentOptions<
   readonly settings?: Settings;
   /**
    * When to give up. 20 steps by default. `cost` needs models with a price, see `priced`. Tokens and
-   * cost are checked before each call of a model, so the last one can go over. Subagents have limits
-   * of their own.
+   * cost are checked before each call of a model, so the last one can go over. Subagents have
+   * separate limits.
    */
   readonly limit?: { readonly steps?: number; readonly tokens?: number; readonly cost?: number };
   /** Runs before each step, and can change the messages, model or tools for it. */

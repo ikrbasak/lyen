@@ -96,7 +96,7 @@ export function sort(nodes: readonly Node[]): Order {
 
 type Work = { readonly deps: Bag; readonly scope: Scope } & Omit<Spot, 'results'>;
 
-// Runs all nodes, and returns their results by name.
+// Runs all nodes, and returns the results by name.
 export async function walk({ nodes, place, after }: Order, work: Work): Promise<Bag> {
   const { input, run, deps, scope } = work;
   const all = await many(scope, { count: nodes.length, after }, async (at, own, result) => {

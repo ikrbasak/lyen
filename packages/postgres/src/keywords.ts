@@ -51,7 +51,7 @@ function search(from: string): string {
 }
 
 /**
- * Finds texts by their words with the full-text search of Postgres. Creates the
+ * Finds texts by the words with the full-text search of Postgres. Creates the
  * table and its indexes. Every text with one of the words is read to sort them,
  * so a query with words that are in most of a million texts is slow.
  *

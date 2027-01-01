@@ -28,7 +28,7 @@ export type SearchOptions<TName extends string = string> = {
   /** The most tools that one search shows. 5 by default. */
   readonly top?: number;
   /**
-   * Finds tools by what they mean instead of by their words. The tools are embedded at the first
+   * Finds tools by what they mean instead of by the words. The tools are embedded at the first
    * search of each process. If it fails, that is logged and words are used.
    */
   readonly embedder?: Embedder;
@@ -75,7 +75,7 @@ const input: Schema<{ query: string }> = {
   },
 };
 
-/** The vectors of tools by their text, for sets of tools that change. */
+/** The vectors of tools by the text, for sets of tools that change. */
 export type Known = Map<string, readonly number[]>;
 
 function ranker(

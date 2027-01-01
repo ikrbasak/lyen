@@ -34,7 +34,7 @@ const large = 'ä😀"'.repeat(20_000);
 /** What all events must do. */
 export const events: readonly Case<Events>[] = [
   {
-    name: 'messages reach the subscribers of their topic, in order',
+    name: 'messages reach the subscribers of the topic, in order',
     run: async (own) =>
       collect(own, ['a/1', 'b'], async () => {
         await own.publish('a/1', { value: [1, null] });

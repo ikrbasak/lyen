@@ -4,7 +4,7 @@
 
 ### Minor Changes
 
-- [`666129d`](https://github.com/ikrbasak/lyen/commit/666129d82d6470fb7c8d38af2a91d908e22431fff8a1ee3812bc6e3dd7bbb37d) - Use the speech and transcription models of AI SDK providers. `speaker` turns text into sound, and `listener` turns a recording into text, also while the person still talks. Their types, `Speaker` and `Listener`, are in `@lyen/core`, so you can also write your own.
+- [`666129d`](https://github.com/ikrbasak/lyen/commit/666129d82d6470fb7c8d38af2a91d908e22431fff8a1ee3812bc6e3dd7bbb37d) - Use the speech and transcription models of AI SDK providers. `speaker` turns text into sound, and `listener` turns a recording into text, also while the person still talks. The types, `Speaker` and `Listener`, are in `@lyen/core`, so you can also write your own.
 
 ### Patch Changes
 
@@ -32,7 +32,7 @@
 
 ### Minor Changes
 
-- [`885db1e`](https://github.com/ikrbasak/lyen/commit/885db1ec29dc2e09142b8734e79c0f410462ebb721182b552d06e32b0cec44fc) - First release: use any AI SDK provider or gateway as the model of an agent. `router` picks models by name from several providers, with names checked at compile time, and `adapt` turns a single model into a Lyen one. `embedder` does the same for embedding models, and its `id` names the `dimensions` you chose. `respond` turns a run into the stream that `useChat` reads, and `history` checks the messages it sends. `hosted` lets an agent use the tools that a provider runs itself, such as a web search, and their sources and files are in the reply and in the chat. Pictures in the results of tools reach the model in the way its provider takes them. A request that is too long for a model rejects with a `ContextError`, whatever words its provider uses.
+- [`885db1e`](https://github.com/ikrbasak/lyen/commit/885db1ec29dc2e09142b8734e79c0f410462ebb721182b552d06e32b0cec44fc) - First release: use any AI SDK provider or gateway as the model of an agent. `router` picks models by name from several providers, with names checked at compile time, and `adapt` turns a single model into a Lyen one. `embedder` does the same for embedding models, and its `id` names the `dimensions` you chose. `respond` turns a run into the stream that `useChat` reads, and `history` checks the messages it sends. `hosted` lets an agent use the tools that a provider runs itself, such as a web search, and the sources and files are in the reply and in the chat. Pictures in the results of tools reach the model in the way its provider takes them. A request that is too long for a model rejects with a `ContextError`, whatever words its provider uses.
 
 ### Patch Changes
 

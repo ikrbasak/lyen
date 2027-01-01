@@ -6,7 +6,7 @@ import { createKit } from '#src/index';
 const { tool, start } = createKit();
 
 describe('logging with Pino', () => {
-  test('lines carry the tool and the run, and errors keep their stack', async () => {
+  test('lines carry the tool and the run, and errors keep the stack', async () => {
     const lines: unknown[] = [];
     const log = pino(
       { level: 'debug', timestamp: false },

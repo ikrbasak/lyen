@@ -89,7 +89,7 @@ export async function slips(store: Store, thread: string): Promise<readonly Slip
 export async function post(store: Store, thread: string, note: Note): Promise<void> {
   const { id, own } = note;
   const box = boxof(thread);
-  // Taken at once, so that calls that were not awaited keep their order too.
+  // Taken at once, so that calls that were not awaited keep the order too.
   const turn = turnof();
   const [last] = await store.list(box, { last: 1 });
   // After every message that is there, even if another process has a faster clock.
@@ -168,7 +168,7 @@ export async function look(store: Store, part: Part, known: ReadonlySet<string>)
   };
 }
 
-// Leaves messages to a run of their own, for example because a guard refused them.
+// Leaves messages to a separate run, for example because a guard refused them.
 export async function defer(store: Store, list: readonly Slip[]): Promise<void> {
   for (const { key, ...note } of list) {
     await store.set(key, { ...note, busy: 'wait' } satisfies Note);

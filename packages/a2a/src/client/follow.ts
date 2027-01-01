@@ -61,7 +61,7 @@ export type Wait = {
   readonly old: string | undefined;
 };
 
-// Whether there is something new to do for us.
+// Whether there is something new to do on this side.
 export function fits(snap: Snap | undefined, old: string | undefined): snap is Snap {
   return snap !== undefined && rests(snap) && (old === undefined || snap.mark !== old);
 }

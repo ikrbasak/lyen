@@ -12,7 +12,7 @@ export const image =
 
 export const limits = { memory: 64, disk: 8, cpus: 1, processes: 64, life: 120_000 };
 
-// Runs Docker directly, to check what is there without our own code.
+// Runs Docker directly, to check what is there without the code of this package.
 export async function ask(...args: readonly string[]): Promise<string> {
   const child = spawn('docker', args, { stdio: ['ignore', 'pipe', 'pipe'] });
   const done = once(child, 'close');

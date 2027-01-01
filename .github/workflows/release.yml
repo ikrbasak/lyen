@@ -31,7 +31,7 @@ env:
 
 jobs:
   check:
-    # A new branch has nothing that is not released yet. And our app pushes the commit with the
+    # A new branch has nothing that is not released yet. And the GitHub App pushes the commit with the
     # versions, whose release is already on its way.
     if: >-
       github.event_name == 'push' && !github.event.created && !github.event.deleted &&

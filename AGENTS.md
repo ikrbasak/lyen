@@ -59,7 +59,7 @@ The general ones are `codebase-design`, `domain-modeling`, `pnpm`, `turborepo` a
 
 ## Not part of Lyen
 
-A server or REST API, auth, deployers, a studio, a logger of our own, and workflows made from data at runtime. Users build their own API on Lyen, handle auth there, and pass their own Pino logger as `log`.
+A server or REST API, auth, deployers, a studio, a logger, and workflows made from data at runtime. Users build an API on Lyen, handle auth there, and pass a Pino logger as `log`.
 
 ## Add a package
 
@@ -80,7 +80,7 @@ Split the work into targets that each fit in one reviewable commit. Start one on
 5. **Review:** reread the diff against the checklist at the end of `lyen-style`.
 6. **Record:** update `PROGRESS.md`, and this file in the same commit if a package, command, rule or decision in it changed. Then commit the work.
 
-Subagents that write code work in a git worktree of their own. Review their diff, rebase it onto `alpha`, merge it with `--ff-only`, and run every check again before the next one.
+Subagents that write code work in a separate git worktree. Review the diff, rebase it onto `alpha`, merge it with `--ff-only`, and run every check again before the next one.
 
 After three failed attempts at the same problem, stop and report what you tried, the exact error and the likely cause. When resuming, read `PROGRESS.md` and rerun the last proof first.
 

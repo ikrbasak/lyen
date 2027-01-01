@@ -71,7 +71,7 @@ export type StoredMemory = {
   readonly threads: Threads;
   /**
    * Forgets the conversations of all users that were last used more than `age` milliseconds ago, with
-   * their notes and what `recall` keeps of them. Returns how many. A conversation in use is kept as a
+   * the notes and what `recall` keeps of them. Returns how many. A conversation in use is kept as a
    * whole, however old its first turns are. Notes about a user have no age, and stay until `delete`.
    *
    * @example

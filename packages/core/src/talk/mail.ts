@@ -11,7 +11,7 @@ export type News = {
   readonly messages: readonly Message[];
   /** Whether it interrupts the open tool calls. */
   readonly cut: boolean;
-  /** Leaves the messages to a run of their own. */
+  /** Leaves the messages to a separate run. */
   readonly refuse: () => Promise<void>;
 };
 

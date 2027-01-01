@@ -27,7 +27,7 @@ Each skill is a folder with a `SKILL.md`, whose header has a `name` and a `descr
 ```md
 ---
 name: refunds
-description: How to refund an order. Use when a customer wants their money back.
+description: How to refund an order. Use when a customer wants the money back.
 ---
 
 Be fair. Read `docs/limits.md` before you promise anything.

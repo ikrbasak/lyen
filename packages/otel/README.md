@@ -42,7 +42,7 @@ const trace = otel();
 const feedback = createFeedback({ ...rest, store, trace });
 ```
 
-Each feedback is a short span with the score and `lyen.run`, the id of the run it is about. It belongs to the request that sent it, not to the trace of the run. Its comment is only sent with `content`, and who wrote it only with `owner`. Someone who changes their mind is counted again.
+Each feedback is a short span with the score and `lyen.run`, the id of the run it is about. It belongs to the request that sent it, not to the trace of the run. Its comment is only sent with `content`, and who wrote it only with `owner`. Someone who changes an opinion is counted again.
 
 ## Prompts and answers
 
@@ -58,5 +58,5 @@ const trace = otel({
 - `content` sends the instructions, messages and answers of models and agents, and what tools get and return. `true` sends them as they are. A function changes every text first, also those of errors, but not the names of fields. If it throws, nothing of them is sent, and the span has `lyen.content: "failed"`.
 - `owner` sends the `thread` and `user` of a prompt as `gen_ai.conversation.id` and `user.id`, and who gave feedback as `user.id`.
 - Guards do not change what a trace shows, so an answer that a guard blocked is in it.
-- Files are only named, also in what a tool returns if they have the form of a message file. A picture in another field of a result is sent whole. Also only named is long encoded data in what tools of the provider found. Their calls are in the answer of the model and have no span of their own; the span of the model counts them in `lyen.hosted`.
+- Files are only named, also in what a tool returns if they have the form of a message file. A picture in another field of a result is sent whole. Also only named is long encoded data in what tools of the provider found. The calls are in the answer of the model and have no separate span; the span of the model counts them in `lyen.hosted`.
 - Each step of an agent sends the whole conversation again, so long ones make large spans. The OpenTelemetry SDK can limit the length of attributes, which cuts them off.

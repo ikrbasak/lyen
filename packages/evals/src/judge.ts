@@ -155,7 +155,7 @@ export function reached(model: Model): Scorer<JudgeSample & { readonly goal: str
   return {
     id: 'reached',
     name: 'Reached',
-    description: 'The user reached their goal',
+    description: 'The user reached the goal',
     score: async ({ input, data, goal, signal }) =>
       rate(model, system, { input, answer: textof(data), goal }, signal),
   };

@@ -45,8 +45,8 @@ function upload(all: readonly Body[], parents: readonly string[]): void {
 }
 
 /**
- * Commits what is staged, or the merge that has begun. GitHub makes the commit for our app and signs
- * it, so there is no key of ours. It refuses if somebody has pushed in the meantime: the release of
+ * Commits what is staged, or the merge that has begun. GitHub makes the commit for the GitHub App and signs
+ * it, so no key is needed. It refuses if somebody has pushed in the meantime: the release of
  * that push then takes these changes along.
  *
  * @param branch - Where the commit goes.
@@ -63,7 +63,7 @@ export function commit(branch: string, title: string, other?: string): string {
   upload(all, parents);
   const tree = idof(ask('POST', 'trees', { tree: all }));
   if (tree !== wanted) {
-    throw new Error(`GitHub has other files than we: ${tree} is not ${wanted}`);
+    throw new Error(`GitHub has other files: ${tree} is not ${wanted}`);
   }
   const { BOT: author = '' } = process.env;
   const made = ask('POST', 'commits', {

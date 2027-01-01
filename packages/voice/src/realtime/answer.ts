@@ -10,7 +10,7 @@ const cfg = { media: 'audio/pcm;rate=24000', bytes: 48 } as const;
 /** What a finished answer consists of. */
 export type Done = {
   readonly parts: readonly LivePart[];
-  /** What the items in it say, by their id. */
+  /** What the items in it say, by the id. */
   readonly keys: readonly (readonly [id: string, key: string])[];
   /** Why it is no whole answer. */
   readonly error?: Error;

@@ -21,7 +21,7 @@ export type Line = {
   readonly prompt: string | readonly (TextBlock | FileBlock)[];
   /**
    * Who says it, if several people talk in the conversation. `user` is then what they share, such
-   * as their channel. The model reads the id and the name.
+   * as the channel. The model reads the id and the name.
    */
   readonly author?: Author;
 } & Talking;

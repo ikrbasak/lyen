@@ -33,7 +33,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @lyen/browser exec playwright-core install --with-deps --only-shell chromium
       # Vitest would write one summary for each package, without its name. Each suite uses all cores
-      # by itself, so more of them at once run into their time limits.
+      # by itself, so more of them at once run into time limits.
       - run: >-
           env -u GITHUB_STEP_SUMMARY pnpm turbo run build typecheck test test:types lint
           format:check --continue=dependencies-successful --concurrency=2

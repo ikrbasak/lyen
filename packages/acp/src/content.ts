@@ -70,7 +70,7 @@ export function textblock(words: string): Data {
   return { type: 'text', text: words };
 }
 
-// Only pictures have a place in the protocol. An editor learns of others by their type.
+// Only pictures have a place in the protocol. An editor learns of others by the type.
 export function fileblock({ data, media }: Pick<FileBlock, 'data' | 'media'>): Data {
   return media.startsWith('image/') && base64.test(data)
     ? { type: 'image', data, mimeType: media }

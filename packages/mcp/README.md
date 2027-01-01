@@ -56,7 +56,7 @@ If you know the input of a tool, make a tool of your own. The model then reads y
 const report = tool({
   id: 'report-bug',
   name: 'Report a bug',
-  description: 'Opens an issue in our repository',
+  description: 'Opens an issue in the repository',
   input: z.object({ title: z.string() }),
   needs: ['github'],
   run: async ({ input, deps, ...ctx }) =>
@@ -84,7 +84,7 @@ A server can ask the user something in the middle of a call. The run pauses with
 await app.resume('helper', id, { action: 'accept', content: { sure: true } });
 ```
 
-The other actions are `decline` and `cancel`. This works with servers of the protocol version `2026-07-28`. Older ones ask while the call is open, which cannot be saved, so their questions are cancelled. A server can also refuse an answer that comes late.
+The other actions are `decline` and `cancel`. This works with servers of the protocol version `2026-07-28`. Older ones ask while the call is open, which cannot be saved, so the questions are cancelled. A server can also refuse an answer that comes late.
 
 ## Sign in
 
@@ -153,7 +153,7 @@ await server.stdio({ context: { user } });
 - Clients get what a model would see of a result, so `show` also protects this way out. Pictures and files that it adds with `attach` arrive as such, but not from a resource or a prompt.
 - An agent takes only a `prompt`. A client cannot choose a `thread` or a `user`, or send old messages. For an agent with memory, offer a tool of your own that takes the thread from `context`.
 - A resource gives its tool the parts of the address as texts. The input of a prompt can also have only texts, and its tool returns the text. Neither can ask for approval.
-- Clients learn what is wrong with their input. Every other error is only "The tool failed" and the id of the run, and the log has the rest. Return a text from `explain` to say more.
+- Clients learn what is wrong with the input. Every other error is only "The tool failed" and the id of the run, and the log has the rest. Return a text from `explain` to say more.
 - Progress is a count without words, unless `progress` returns a text for an event.
 - A run stops when the client cancels it or goes away.
 - `fetch` keeps no sessions and works with many processes. Older clients are served too, but cannot be asked anything over HTTP.

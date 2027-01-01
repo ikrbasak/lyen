@@ -16,7 +16,7 @@ export async function begin(job: Job): Promise<State> {
     return made ? { ...scope.state, made } : scope.state;
   }
   const empty: State = {
-    // Finer than `Date.now`, so that runs that follow at once keep their order.
+    // Finer than `Date.now`, so that runs that follow at once keep the order.
     time: performance.timeOrigin + performance.now(),
     messages: [],
     usage: nothing,

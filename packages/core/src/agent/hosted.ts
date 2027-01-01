@@ -11,7 +11,7 @@ import type { Event, Scope } from '#src/run/scope';
  * @param id - The agent.
  * @param hosted - The tools by name.
  * @param taken - The names of all other tools.
- * @returns The tools with their names.
+ * @returns The tools with the names.
  */
 export function host(
   id: string,

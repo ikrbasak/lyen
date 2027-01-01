@@ -1,7 +1,7 @@
 // What providers say when a request is longer than the context of the model.
 // There is no shared code for it, and a gateway passes on what others wrote.
 const signs = [
-  // OpenAI, Azure, Groq and most that copy their API
+  // OpenAI, Azure, Groq and most that copy the API
   /context_length_exceeded/iu,
   // Anthropic
   /prompt is too long/iu,

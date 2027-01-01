@@ -27,7 +27,7 @@ async function record(job: Queue<Piece>, text: string, { speaker, signal }: Work
   }
 }
 
-// Makes sound of texts, in their order. The next ones are made while one is played.
+// Makes sound of texts, in the order. The next ones are made while one is played.
 export async function* ahead(texts: AsyncIterable<string>, work: Work): AsyncGenerator<Piece> {
   const over = aborted(work.signal);
   const jobs = queue<Queue<Piece>>(over);

@@ -63,7 +63,7 @@ export type Kept = Readonly<Record<string, string | undefined>>;
 /** What a server remembers from its own answers, to check what comes back. */
 export type Seen = {
   readonly id: (prefix: string) => string;
-  /** Thoughts and items by their signature or id. */
+  /** Thoughts and items by the signature or id. */
   readonly kept: Map<string, Kept>;
 };
 

@@ -39,7 +39,7 @@ describe('sessions', () => {
     await expect(bob.read(other.page)).resolves.toMatchObject({ page: other.page });
   });
 
-  test('begin with the look and the login of their key', async () => {
+  test('begin with the look and the login of the key', async () => {
     await using browser = await launch();
     await using site = await serve({ '/': login });
     const cookie = { domain: 'localhost', path: '/', expires: -1, secure: false } as const;

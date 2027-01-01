@@ -1,6 +1,6 @@
 ---
 name: lyen-merge
-description: How to hand Lyen work to subagents, review what they built and merge it into local alpha. Use when starting subagents in worktrees, when one reports that it is done, when rebasing or resolving conflicts between their branches, and when cleaning up worktrees.
+description: How to hand Lyen work to subagents, review what they built and merge it into local alpha. Use when starting subagents in worktrees, when one reports that it is done, when rebasing or resolving conflicts between the branches, and when cleaning up worktrees.
 ---
 
 # Hand out, review and merge
@@ -13,7 +13,7 @@ Subagents start with no memory of the conversation. A report says what someone b
 - Run at most three at once. The tests start Docker containers, and memory runs out first.
 - The brief needs: `lyen-work` and `lyen-style` to read first, the goal, the targets in order, the features it must work together with, the decisions of the owner that apply, and what is out of scope.
 - State open design questions as questions. Ask for a decision and its reason.
-- They may commit on their own branch. They never push, publish, merge or start more agents.
+- They may commit on the branch of the worktree. They never push, publish, merge or start more agents.
 
 ## Review
 

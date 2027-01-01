@@ -21,11 +21,11 @@ function versionat(at: string): string {
 function join(file: string, sides: readonly string[], version: string): void {
   const texts = sides.map((at) => show(at, file)?.replace(cfg.version, cfg.none));
   const full = path.join(root, file);
-  const [ours, base, theirs] = texts;
-  let text = ours ?? theirs;
-  if (ours !== undefined && theirs !== undefined) {
+  const [mine, base, other] = texts;
+  let text = mine ?? other;
+  if (mine !== undefined && other !== undefined) {
     const folder = mkdtempSync(path.join(tmpdir(), 'lyen-merge-'));
-    const files = [ours, base ?? '', theirs].map((side, at) => {
+    const files = [mine, base ?? '', other].map((side, at) => {
       const name = path.join(folder, String(at));
       writeFileSync(name, side);
       return name;
@@ -57,17 +57,17 @@ function take(at: string, file: string): void {
 }
 
 type Sides = {
-  readonly theirs: string;
+  readonly incoming: string;
   readonly base: string;
   /** The side whose versions and changelogs stay. */
   readonly owner: string;
 };
 
-function settle({ theirs, base, owner }: Sides): void {
+function settle({ incoming, base, owner }: Sides): void {
   const version = versionat(owner);
   take(owner, '.changeset/pre.json');
   for (const folder of readdirSync(path.join(root, 'packages'))) {
-    join(`packages/${folder}/package.json`, ['HEAD', base, theirs], version);
+    join(`packages/${folder}/package.json`, ['HEAD', base, incoming], version);
     const log = `packages/${folder}/CHANGELOG.md`;
     if (show(owner, log) !== undefined) {
       take(owner, log);
@@ -96,16 +96,16 @@ function sort(mine: ReadonlySet<string>, stable: boolean): void {
  * @returns Whether there was anything to merge.
  */
 export function merge(from: string): boolean {
-  const theirs = read('git', 'rev-parse', from).trim();
-  const base = read('git', 'merge-base', 'HEAD', theirs).trim();
-  if (base === theirs) {
+  const incoming = read('git', 'rev-parse', from).trim();
+  const base = read('git', 'merge-base', 'HEAD', incoming).trim();
+  if (base === incoming) {
     return false;
   }
-  const stable = show(theirs, '.changeset/pre.json') === undefined;
+  const stable = show(incoming, '.changeset/pre.json') === undefined;
   const mine = new Set(Object.values(folders).flatMap((folder) => changesets(folder)));
-  const args = ['-c', 'merge.directoryRenames=false', 'merge', '--no-commit', '--no-ff', theirs];
+  const args = ['-c', 'merge.directoryRenames=false', 'merge', '--no-commit', '--no-ff', incoming];
   spawnSync('git', args, { cwd: root, stdio: 'inherit' });
-  settle({ theirs, base, owner: stable ? theirs : 'HEAD' });
+  settle({ incoming, base, owner: stable ? incoming : 'HEAD' });
   sort(mine, stable);
   const open = lines('git', 'diff', '--name-only', '--diff-filter=U');
   if (open.length > 0) {

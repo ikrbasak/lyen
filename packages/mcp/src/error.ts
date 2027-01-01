@@ -7,7 +7,7 @@ import type { Result } from '#src/content';
  *   cut off may still have been carried out.
  * - `timeout`: it took too long.
  * - `unauthorized`: it wants other credentials. `cause` is the SDK's error.
- * - `invalid`: it does not speak a protocol that we know, or sent too much.
+ * - `invalid`: it does not speak a known protocol, or sent too much.
  * - `closed`: `close` was called on the client.
  */
 export type Reason = 'offline' | 'timeout' | 'unauthorized' | 'invalid' | 'closed';

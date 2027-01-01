@@ -8,7 +8,7 @@ export type Result = {
   readonly text: string;
   /** The first data that is not text, if there is any. Not checked: use a schema. */
   readonly data?: unknown;
-  /** Texts, files, data and links, in their order. Links are not opened. */
+  /** Texts, files, data and links, in the order. Links are not opened. */
   readonly content: readonly Content[];
   /** The conversation, to go on with it. */
   readonly context?: string;

@@ -7,7 +7,7 @@ import { text } from 'node:stream/consumers';
 /** The label of every container of the tests. Its value is how the name of the container begins. */
 export const label = 'dev.lyen.test';
 
-// Sandboxes have a label of their own, with the same value.
+// Sandboxes have a separate label, with the same value.
 const labels = [label, 'dev.lyen.sandbox'] as const;
 const start = 'lyen-test-';
 
@@ -49,8 +49,8 @@ export function leftovers(
   return all
     .filter(({ name, marks }) => {
       const owner = /^lyen-test-(?<owner>\d+)-/u.exec(name)?.groups?.owner;
-      const ours = marks.some((mark) => mark.startsWith(start) && name.startsWith(`${mark}-`));
-      return owner !== undefined && ours && !lives(Number(owner));
+      const known = marks.some((mark) => mark.startsWith(start) && name.startsWith(`${mark}-`));
+      return owner !== undefined && known && !lives(Number(owner));
     })
     .map(({ name }) => name);
 }

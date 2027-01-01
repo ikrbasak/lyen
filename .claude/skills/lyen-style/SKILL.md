@@ -86,7 +86,7 @@ export const retryDelay = 200;
 - Write the type test before the implementation.
 - For every public API, test what must compile and what must not. Type tests go in `*.test-d.ts` and use `expectTypeOf`. Expected failures use `@ts-expect-error`, one per case, with a short reason.
 - Runtime tests go through the public API, with fake deps instead of module mocks.
-- Pure config files and constants need no tests of their own.
+- Pure config files and constants need no tests.
 - The type checker is `tsrs`, not `tsc`, including in Vitest's `typecheck.checker`.
 
 ## Documentation
@@ -94,6 +94,7 @@ export const retryDelay = 200;
 - Every public export has a TSDoc comment: what it is for, what can go wrong, and one short example.
 - Longer examples live in `examples/` and are typechecked in CI, so they cannot go stale.
 - Comments explain why, not what.
+- Write impersonally, also in comments, error messages and changesets. Name the thing, such as "this package" or "the app", and avoid the first person plural and its possessives.
 - Record a decision in `docs/adr/` when it is hard to reverse, would surprise a reader and had real alternatives.
 
 ## Before you finish

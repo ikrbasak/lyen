@@ -164,7 +164,7 @@ describe('guards on live text', () => {
     await expect(stream.result).rejects.toThrow('Rude');
   });
 
-  test('blocks stay apart, and sources and calls come after their check', async () => {
+  test('blocks stay apart, and sources and calls come after the check', async () => {
     const model = parts(
       { type: 'reasoning', text: 'secret' },
       words('Mail a@b.de. ', '1'),

@@ -97,7 +97,7 @@ export type ToolsOptions = {
         readonly run: Run;
         readonly signal: AbortSignal;
       }) => boolean | Promise<boolean>);
-  /** The tools to take, by their names on the server or by a function. All by default. */
+  /** The tools to take, by the names on the server or by a function. All by default. */
   readonly only?: readonly string[] | ((tool: ToolInfo) => boolean);
   /** Gives no tools, and logs why, when the server gives no answer. Without it, that is an error. */
   readonly optional?: boolean;
@@ -163,7 +163,7 @@ export type Client = {
   readonly name: string;
   readonly description: string;
   /**
-   * Gives the tools of the server, for `tools` or `extra` of an agent. Their
+   * Gives the tools of the server, for `tools` or `extra` of an agent. The
    * names begin with the id of the client. Rejects with a {@link ConnectionError}
    * if the server gives no answer.
    *

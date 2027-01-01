@@ -5,12 +5,12 @@
 ### Minor Changes
 
 - [`eda30ac`](https://github.com/ikrbasak/lyen/commit/eda30ac20c851cccb4eb9d02e722fd9543868c1a378e7ef91b30395efe5031b1) - Keep in a conversation only what a person got of an answer. Abort a run with a `CutError` that has this text, or call `memory.threads.cut` after the run.
-- [`d85f153`](https://github.com/ikrbasak/lyen/commit/d85f15333c46e9bcd4fafddda080b8113d5dbe759f1ceb76a466a4f42d7aa439) - Graphs, lists and tools can have thousands of parts. Each save now writes only what is new, and not all results so far, so the time and the size grow with the number of parts and no longer with its square. A graph of 4,000 nodes in a row takes 0.1 seconds instead of 7, and 4,000 parallel parts that save their own progress no longer run out of memory. Building long graphs and workflows is as fast.
+- [`d85f153`](https://github.com/ikrbasak/lyen/commit/d85f15333c46e9bcd4fafddda080b8113d5dbe759f1ceb76a466a4f42d7aa439) - Graphs, lists and tools can have thousands of parts. Each save now writes only what is new, and not all results so far, so the time and the size grow with the number of parts and no longer with its square. A graph of 4,000 nodes in a row takes 0.1 seconds instead of 7, and 4,000 parallel parts that save progress no longer run out of memory. Building long graphs and workflows is as fast.
 
   Progress that an earlier version saved still works. The other way around it does not: a process with an earlier version cannot go on with a run that this version has saved. It reports that the progress is incomplete and leaves the run alone, so update all workers that share a store.
 
 - [`3fbe34f`](https://github.com/ikrbasak/lyen/commit/3fbe34f6e2c13ee4cbeec2b52f1fb48674ca6736aa9026d90127bd789b0e3ca6) - `app.peek` says how one run is doing, without waiting for it and without reading all others. When a run goes on in another process, its `signal` now aborts with a `MovedError`, so a tool can tell that from being stopped.
-- [`666129d`](https://github.com/ikrbasak/lyen/commit/666129d82d6470fb7c8d38af2a91d908e22431fff8a1ee3812bc6e3dd7bbb37d) - Use the speech and transcription models of AI SDK providers. `speaker` turns text into sound, and `listener` turns a recording into text, also while the person still talks. Their types, `Speaker` and `Listener`, are in `@lyen/core`, so you can also write your own.
+- [`666129d`](https://github.com/ikrbasak/lyen/commit/666129d82d6470fb7c8d38af2a91d908e22431fff8a1ee3812bc6e3dd7bbb37d) - Use the speech and transcription models of AI SDK providers. `speaker` turns text into sound, and `listener` turns a recording into text, also while the person still talks. The types, `Speaker` and `Listener`, are in `@lyen/core`, so you can also write your own.
 - [`b635425`](https://github.com/ikrbasak/lyen/commit/b6354255a514bea8d2d57c970629c6a5ef20cd6b1525b12da68e4eca20ac9e09) - `app.stop` also stops a queued run whose process crashed. Before, it rejected with a `NotFoundError`, and a run with tries left started again later. It now waits until no process can be working on the run, at most as long as the `lease` of its worker. A worker that takes the run over in the meantime stops it, and so does a process that is alive but cannot be reached, for example without `events`. Over A2A, such a task can now be canceled.
 
 ### Patch Changes
@@ -42,7 +42,7 @@
   - **Agents.** Structured output that can be shown while it is written, streaming, model fallback, and limits on steps and tokens. An agent is a tool, so a subagent is an agent in another agent's `tools`.
   - **Background tools.** Mark a tool, agent or workflow with `background`, and the agent goes on while it runs and reads the result when it is there. Calls survive a crash, can ask a person, and end with the run.
   - **Goals.** Give an agent a `goal`, and a model or a function of yours judges each answer. The agent goes on with what is missing, and the result says whether the goal was reached.
-  - **Skills.** Instructions with their own tools, which an agent loads only when it needs them. Until then the model sees one line per skill, so prompts stay small.
+  - **Skills.** Instructions with tools, which an agent loads only when it needs them. Until then the model sees one line per skill, so prompts stay small.
   - **Tool search.** With `search`, an agent with very many tools shows the model only a few and lets it find the others by what they do, by words or by meaning.
   - **Tools of the provider.** With `hosted`, an agent uses what the provider of its model runs, such as a web search. The reply has the `sources` and the `files` that the model made.
   - **Pictures in results.** With `attach`, a tool shows a model pictures and other files next to its text.
@@ -53,13 +53,13 @@
   - **Long runs.** With `compact`, an agent replaces old, long results by short notes in what the model gets, and the model can read them again. If a model says that its context is full, the agent shortens more and asks again. With a `model`, older messages are summed up in the background before the limit is reached. What is saved stays whole.
   - **Memory.** Conversations, notes about a user, recall by meaning, and summaries of long conversations that are written after an answer, on top of any store and any vectors. `memory.threads` lists, names and branches conversations.
   - **Conversations.** `app.say` sends a message to a conversation instead of a run: it starts a run, joins the active one, interrupts it or waits, and there is never more than one at a time, in any number of processes. `app.listen` follows a conversation over all of its runs.
-  - **Keywords.** `Keywords` finds texts by their words, in any language and next to `Vectors`, with an in-memory `createKeywords`.
-  - **Workflows.** Steps, parallel work, branches, loops, lists, waits, questions and early exits, with the data typed from one stage to the next. `graph` is their shape as plain data. A workflow is a tool too.
+  - **Keywords.** `Keywords` finds texts by the words, in any language and next to `Vectors`, with an in-memory `createKeywords`.
+  - **Workflows.** Steps, parallel work, branches, loops, lists, waits, questions and early exits, with the data typed from one stage to the next. `graph` is the shape of a workflow as plain data. A workflow is a tool too.
   - **Graphs.** `graph` runs named tools, each as soon as the ones it waits for are done, with fan-out and conditions. Waiting for a node that does not exist, or reading a result you did not wait for, is a compile error.
   - **Per-run context.** List a dependency such as the signed-in user in `context`, and each run that needs it must pass it. Instructions, model choice, approval and every tool see the input, the dependencies and the run's id and path.
   - **People in the loop.** `ask` pauses a run until someone answers, and `approve` asks before a tool runs, always or depending on the input. `app.resume` continues the run, even in another process that shares the store, and `app.restart` goes back to an earlier step. Each save writes only what is new, however long the run is.
   - **Control over running work.** `app.nudge` sends a message to an agent while it works, `app.stop` ends a run and keeps its progress, and `app.continue` goes on after a stop, a failure, a limit or a crash without repeating what finished.
-  - **Several processes.** With `events`, `app.stop` and `app.nudge` reach a run wherever it is active. `createStore`, `createCache` and `createEvents` live in memory, and any backend can take their place.
+  - **Several processes.** With `events`, `app.stop` and `app.nudge` reach a run wherever it is active. `createStore`, `createCache` and `createEvents` live in memory, and any backend can take the place of these.
   - **Streams you can rejoin.** `app.follow` joins a run from any process, first with what has happened so far and then live, and stays through waits and new tries of a queued run.
   - **Background work, built in.** `app.queue` leaves a run to a worker, and `app.work` starts one, in any process that shares the store. `app.result` waits for what a queued run returns. It has delays, schedules that `app.crons` can change at any time, limits per tool, per customer and per minute that hold for all workers, retries with growing waits, sleeps that hold no process, and takes over from a process that is gone. No extra service is needed.
   - **Events.** `topic` defines a typed event and `app.send` sends it. `app.on` runs a tool for each one, and `wait` pauses a tool or workflow until the right one comes.
@@ -69,7 +69,7 @@
   - **Cached answers.** `cached` wraps any model, so that the same request gets the same answer without asking the provider again. `key` keeps the answers of customers apart.
   - **One clear start.** `start` takes `agents`, `workflows`, `tools`, `deps` and your own Pino logger as `log`, and every line carries the tool and the run. Names and ids are unique, and `name` and `description` tell people what a thing is.
   - **Watch results.** `app.watch` calls a function with each finished run, for example to score it or to count tokens.
-  - **Old data goes when you say so.** `prune` removes runs that failed or were stopped, results, events and cache entries by age, and `memory.prune` conversations with their vectors, in small steps, from a schedule or by hand.
+  - **Old data goes when you say so.** `prune` removes runs that failed or were stopped, results, events and cache entries by age, and `memory.prune` conversations with the vectors, in small steps, from a schedule or by hand.
   - **Ready and healthy.** `app.ready` says whether the app can take work, and `app.health` checks the store, cache, events, the memory of every agent and your own connections.
   - **Easy to test.** Call `run` with fake clients, and script an agent's model with `mockModel`.
   - **Your choice of validator.** Works with Zod and ArkType, and depends on neither.

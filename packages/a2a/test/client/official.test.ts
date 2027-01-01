@@ -79,8 +79,8 @@ describe('a client, used with an agent of the official SDK', () => {
         },
       ],
     ]);
-    // The agent only goes on once we have its first words.
-    // The agent only goes on once we have its first words.
+    // The agent only goes on once its first words have arrived.
+    // The agent only goes on once its first words have arrived.
     function emit(data: unknown): void {
       seen.push(data);
       gates.get(JSON.stringify(data))?.();

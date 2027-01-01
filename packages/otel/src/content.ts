@@ -17,7 +17,7 @@ function list(value: unknown): readonly unknown[] {
 
 const cfg = { long: 1000 } as const;
 
-// Providers put encrypted pages and whole images into what their tools return.
+// Providers put encrypted pages and whole images into what the tools return.
 function brief(value: unknown): unknown {
   if (typeof value === 'string') {
     return value.length > cfg.long && !/\s/u.test(value) ? `[${value.length} characters]` : value;
@@ -122,7 +122,7 @@ function light(value: unknown): unknown {
  * Writes content as attributes. What cannot be cleaned or written is left out,
  * because a trace must neither leak nor fail the run.
  *
- * @param data - The values by the name of their attribute.
+ * @param data - The values by the name of the attribute.
  * @param clean - Changes every text in them, but not the names of fields.
  * @returns The attributes, or a mark that it failed.
  */

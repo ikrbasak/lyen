@@ -117,7 +117,7 @@ function check(self: string, name: string, text: SkillText, tools: Tools<Bag>): 
  * these tools it is offered. Check who may call `save` and `activate`, and give
  * tools that can do harm an `approve`.
  *
- * It keeps instructions of agents too, with `text`. Use a library of their own
+ * It keeps instructions of agents too, with `text`. Use a separate library
  * for them, or the agent also gets them as skills.
  *
  * @param opts - Where the skills are kept, and the tools they can name.

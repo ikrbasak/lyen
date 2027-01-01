@@ -23,7 +23,7 @@ const kit = createKit<Deps>();
 const web = createBrowser({
   id: 'web',
   name: 'Web',
-  description: 'The shop of our supplier',
+  description: 'The shop of a supplier',
   browser: () => chromium.launch(),
   hosts: ['shop.example', '*.shop.example'],
   assets: ['cdn.example'],
@@ -37,7 +37,7 @@ const setup = {
   approve: ({ sends }) => sends,
 } satisfies Setup<Deps, 'web' | 'user'>;
 
-const pages = browserTools(kit, { ...setup, description: 'The shop of our supplier' });
+const pages = browserTools(kit, { ...setup, description: 'The shop of a supplier' });
 const buyer = kit.agent({ ...rest, tools: { ...pages } });
 const app = kit.start({ agents: { buyer }, deps: { web }, context: ['user'], log });
 ```
@@ -69,7 +69,7 @@ const app = kit.start({ agents: { buyer }, deps: { web }, context: ['user'], log
 
 ## Pauses, crashes and errors
 
-Pages live in this process and in the browser. They are gone when nobody has used them for `limit.idle`, when the browser ends, or when your program restarts. A run that goes on after that gets a `PageError` with the reason `gone`, which tells the model that logins and typed text are lost, and that it has to open the address again. **A run that waits longer than `idle` for an approval finds its page gone.** Raise `idle` if people take their time.
+Pages live in this process and in the browser. They are gone when nobody has used them for `limit.idle`, when the browser ends, or when your program restarts. A run that goes on after that gets a `PageError` with the reason `gone`, which tells the model that logins and typed text are lost, and that it has to open the address again. **A run that waits longer than `idle` for an approval finds its page gone.** Raise `idle` if people need longer.
 
 An action that was cut off by a crash, or that took too long, is never repeated by itself. The model hears that it may have been carried out or not (`unsure`), and should look first.
 
@@ -147,4 +147,4 @@ Only Chromium is tested, started by Playwright and over CDP. Browsers that are n
 
 ## Tests
 
-The tests of this package need the Chromium from above. They serve their pages on this machine and never use your own browser.
+The tests of this package need the Chromium from above. They serve the pages on this machine and never use your own browser.

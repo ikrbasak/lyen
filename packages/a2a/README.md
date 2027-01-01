@@ -94,7 +94,7 @@ It starts no web server and checks nobody. `describe` returns the card, the publ
 - A task goes on when its caller goes away, and after a crash. `store` is the one of your app, and all processes share it.
 - A message that comes twice begins one task.
 - An agent with a memory remembers the conversation of the caller. Without one, each task begins anew.
-- Callers can stream, read, list, follow and cancel their tasks. `keep` says for how long, 7 days by default. `server.prune({ age })` forgets old ones, so call it now and then.
+- Callers can stream, read, list, follow and cancel the tasks. `keep` says for how long, 7 days by default. `server.prune({ age })` forgets old ones, so call it now and then.
 - Callers see the text of the agent and nothing of its tools. A text from `progress` says more while it works.
 - The caller only learns that a task failed, and the log has the rest. Return a text from `explain` to say why.
 - The agent takes texts, data, pictures and PDF files. Change that with `files`. An address of a file is refused, because opening it would send a request out of your network.
@@ -122,7 +122,7 @@ Without `hosts`, a stranger could send your server anywhere. Requests need HTTPS
 
 ### What you must check yourself
 
-- **Who asks.** Take `caller` from your sign-in and never from the request. Callers with the same value share their tasks and conversations. `security` only writes into the card how to sign in.
+- **Who asks.** Take `caller` from your sign-in and never from the request. Callers with the same value share the tasks and conversations. `security` only writes into the card how to sign in.
 - **How much.** Limit the requests of each caller, and set a `limit` on the agent. A body can have at most 4 MB, or `max`.
 - **Secrets.** The store keeps `context`, and the tokens with which callers want to be told. Keep secrets out of `context`.
 - **What it says.** All of a message comes from a stranger. Use the `injection` guard, and `approve` on tools that matter.

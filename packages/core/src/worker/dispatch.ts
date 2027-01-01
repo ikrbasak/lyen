@@ -39,7 +39,7 @@ type Sent = {
   readonly id: string;
   readonly topic: string;
   readonly data?: unknown;
-  /** Whether the triggers have queued their runs. */
+  /** Whether the triggers have queued the runs. */
   readonly queued: boolean;
 };
 

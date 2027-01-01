@@ -31,7 +31,7 @@ function reasonof({ status }: Response): 'offline' | 'unauthorized' | 'invalid' 
   if (status >= cfg.server || status === cfg.many) {
     return 'offline';
   }
-  // Refused requests can have an error of JSON-RPC in their body. A redirect is never followed,
+  // Refused requests can have an error of JSON-RPC in the body. A redirect is never followed,
   // because it would take the credentials along.
   const fine = (status >= cfg.ok.from && status < cfg.ok.to) || status >= cfg.client;
   return fine ? undefined : 'invalid';

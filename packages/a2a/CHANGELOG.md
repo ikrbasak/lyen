@@ -4,7 +4,7 @@
 
 ### Minor Changes
 
-- [`81276bc`](https://github.com/ikrbasak/lyen/commit/81276bce8855236c119d9eea9644fd82a59fa02390219a035759bbd3e9dd62d5) - Use agents of other frameworks over version 1.0 of the Agent2Agent protocol, and offer your own to them. `createClient` makes a remote agent a tool: it streams, pauses the run with the questions of the agent, cancels its task when the run stops, and finds the task again after a crash. `createServer` answers web requests and describes the agent. Tasks stream, go on after a restart, ask the caller or wait for your side, and can be cancelled. Callers can be told at an address of theirs when a task changes.
+- [`81276bc`](https://github.com/ikrbasak/lyen/commit/81276bce8855236c119d9eea9644fd82a59fa02390219a035759bbd3e9dd62d5) - Use agents of other frameworks over version 1.0 of the Agent2Agent protocol, and offer your own to them. `createClient` makes a remote agent a tool: it streams, pauses the run with the questions of the agent, cancels its task when the run stops, and finds the task again after a crash. `createServer` answers web requests and describes the agent. Tasks stream, go on after a restart, ask the caller or wait for your side, and can be cancelled. Callers can be told at an address when a task changes.
 
 ### Patch Changes
 

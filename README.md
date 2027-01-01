@@ -41,13 +41,13 @@ const data = await app.run('user', { id: '1' });
 - [`@lyen/skills`](packages/skills) loads skills from `SKILL.md` files.
 - [`@lyen/mcp`](packages/mcp) uses the tools of MCP servers, and offers an app as one.
 - [`@lyen/a2a`](packages/a2a) uses agents of other frameworks over the A2A protocol, and offers your own to them.
-- [`@lyen/acp`](packages/acp) lets people use an agent in their editor over the Agent Client Protocol.
+- [`@lyen/acp`](packages/acp) lets people use an agent in the editor over the Agent Client Protocol.
 - [`@lyen/voice`](packages/voice) lets people talk to agents and hear them.
 - [`@lyen/otel`](packages/otel) sends traces to OpenTelemetry.
 - [`@lyen/evals`](packages/evals) measures how good the answers are.
 - [Zod](https://zod.dev) and [ArkType](https://arktype.io) are the supported validators.
 
-Agents and workflows are tools too, so they nest freely, and their needs add up:
+Agents and workflows are tools too, so they nest freely, and the needs add up:
 
 ```ts
 const { agent, workflow, graph } = createKit<Deps>();
@@ -84,13 +84,13 @@ Guards check what goes in and out of an agent, before anyone sees it:
 const support = agent({ ...rest, guards: [visible(), pii(), injection({ model: small })] });
 ```
 
-When work does not follow one line, use a `graph`. Each node runs as soon as the ones it waits for are done, and sees only their results:
+When work does not follow one line, use a `graph`. Each node runs as soon as the ones it waits for are done, and sees only the results:
 
 ```ts
 const report = graph({
   id: 'report',
   name: 'Report',
-  description: 'Mails a user about their items',
+  description: 'Mails a user about the items',
   input: z.object({ id: z.string() }),
 })
   .node('user', user, { with: ({ input }) => input })

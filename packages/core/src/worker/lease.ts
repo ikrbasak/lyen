@@ -30,7 +30,7 @@ function isholder(value: unknown): value is Holder {
  * Tries to get the sole right to work on something, among all processes that
  * share a store, and renews it until it is released. Each holder writes a key
  * with the next number, and a store lets only one process add it, so a lease
- * that has run out can have only one new holder. Runs use it with their ids, so
+ * that has run out can have only one new holder. Runs use it with the ids, so
  * begin yours with a word of your own.
  *
  * @param store - Shared by all processes.

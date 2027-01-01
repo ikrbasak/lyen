@@ -122,7 +122,7 @@ function bodyof({ text: source, buttons = [] }: Post): Data {
       { type: 'markdown', text: calm(source) },
       ...(elements.length > 0 ? [{ type: 'actions', elements }] : []),
     ],
-    // Slack would open the links, and so tell their servers what a model wrote into them.
+    // Slack would open the links, and so tell the servers behind them what a model wrote into them.
     unfurl_links: false,
     unfurl_media: false,
   };

@@ -93,7 +93,7 @@ function instruct(
     : [{ role: 'system', content: text }, ...prompt];
 }
 
-// The names under which the packages for OpenAI and its copies read their options.
+// The names under which the packages for OpenAI and its copies read the options.
 function relaxed(extra: SharedV4ProviderOptions): SharedV4ProviderOptions {
   const names = ['openai', 'openaiCompatible', ...('azure' in extra ? ['azure'] : [])];
   const more = new Map(names.map((name) => [name, { strictJsonSchema: false, ...extra[name] }]));

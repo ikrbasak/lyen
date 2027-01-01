@@ -59,7 +59,7 @@ export const keywords: readonly Case<Keywords>[] = [
     expected: ['often', 'once'],
   },
   {
-    name: 'words of any language are found, whatever their case, accents and form',
+    name: 'words of any language are found, whatever the case, accents and form',
     run: async (own) => {
       await own.set([
         { id: 'fr', text: 'Un CAFÉ crème', data: {} },

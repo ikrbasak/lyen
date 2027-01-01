@@ -189,7 +189,7 @@ export type Preview = {
 type Sending = { readonly signal?: AbortSignal };
 
 /**
- * The pages of one customer or conversation, with their own cookies and logins.
+ * The pages of one customer or conversation, with separate cookies and logins.
  * Actions are done one after the other. Each rejects with a `PageError`.
  */
 export type Session = {

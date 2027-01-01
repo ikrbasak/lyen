@@ -18,7 +18,7 @@ export async function open(site: Site): Promise<Host> {
   return listen(route(site));
 }
 
-// The client of the official SDK, which knows nothing of ours.
+// The client of the official SDK, which knows nothing of Lyen.
 export async function dial(host: Host, { server }: Site): Promise<Client> {
   // The card names the public address, and only the test knows the port.
   const card = JSON.stringify(server.card).replace('http://127.0.0.1/a2a', host.url);

@@ -38,7 +38,7 @@ function tell({ opts }: Desk, error: unknown): string {
   return 'The tool failed';
 }
 
-// Clients of tools expect a failure as a result, which their model can read.
+// Clients of tools expect a failure as a result, which the model can read.
 async function call(desk: Desk, job: Job): Promise<CallToolResult | InputRequiredResult> {
   try {
     const state = job.ctx.mcpReq.requestState();

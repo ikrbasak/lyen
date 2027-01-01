@@ -35,7 +35,7 @@ export type Desk = {
   readonly user: Settings['user'] | undefined;
 };
 
-/** The options of `createChat`, once their types no longer matter. */
+/** The options of `createChat`, once the types no longer matter. */
 export type LooseChat = Settings & {
   readonly context?: (message: Incoming) => Readonly<Record<string, unknown>>;
 };

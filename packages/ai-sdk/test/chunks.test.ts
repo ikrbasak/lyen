@@ -131,6 +131,8 @@ describe('streams for useChat', () => {
     const run = chat([{ name: 'sure', input: {} }], 'Done');
     const message = await show(run);
 
+    // `useChat` passes a tool in this state to `onToolCall`, so the browser can do the work.
+    expect(message?.parts[0]).toMatchObject({ type: 'tool-sure', state: 'input-available' });
     expect(message?.parts.at(-1)).toMatchObject({
       type: 'data-question',
       data: { run: 'one', question: 'Sure?' },

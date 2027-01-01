@@ -2,6 +2,7 @@ import type { Turns } from '#src/agent/prompt';
 import { turnof } from '#src/run/progress';
 import type { Store } from '#src/service/store';
 import type { Busy } from '#src/talk/types';
+import type { Tags } from '#src/service/trace';
 import type { Bag } from '#src/tool/exec';
 
 const cfg = { digits: 15 } as const;
@@ -23,6 +24,8 @@ export type Note = {
   readonly name: string;
   readonly input: Turns;
   readonly context: Bag | undefined;
+  /** Labels for the traces of the run that it starts. */
+  readonly tags?: Tags | undefined;
   readonly busy: Busy;
   /** When a run for it may start. */
   readonly from: number;

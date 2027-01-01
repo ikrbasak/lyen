@@ -1,5 +1,8 @@
 import type { ModelRequest } from '#src/agent/model';
 
+/** Labels of a run, by name. */
+export type Tags = Readonly<Record<string, string>>;
+
 /** A timed piece of work. Exactly one of `end` and `fail` is called. */
 export type Span = {
   /**
@@ -65,6 +68,8 @@ export type Tracer = {
       readonly run: string;
       readonly parent: Span | undefined;
       readonly data: Readonly<Record<string, unknown>>;
+      /** The labels of the run. Every span of it gets them. */
+      readonly tags?: Tags | undefined;
     },
   ): Span;
   /** Hears of the feedback on a run, usually long after the run. */

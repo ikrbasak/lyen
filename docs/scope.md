@@ -24,14 +24,17 @@ These are settled. A change needs a new reason, and not only a request.
 
 These are not ruled out, but nobody works on them.
 
-| Idea                                      | Why not now                                                                                                                            |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Wrappers for the agent SDKs of vendors    | They bring their own loop, so guards, approval and recovery would not hold. Agents that speak A2A can be connected through `@lyen/a2a` |
-| PDF files and pictures from HTML or React | Useful, but it has little to do with agents. A tool can call any library for it                                                        |
-| More databases                            | SQLite, Postgres and Redis cover most apps. The types in core are small enough to write another backend                                |
-| Vectors and keywords in Redis or SQLite   | Both would need an extension that many servers lack. Postgres and memory have them                                                     |
-| An ACP client                             | It would start coding agents that can use the files of the machine                                                                     |
-| Tests on Windows                          | CI runs on Linux, and macOS is checked before each push                                                                                |
+| Idea                                                           | Why not now                                                                                                                                                                                        |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wrappers for the agent SDKs of vendors                         | They bring their own loop, so guards, approval and recovery would not hold. Agents that speak A2A can be connected through `@lyen/a2a`                                                             |
+| PDF files and pictures from HTML or React                      | Useful, but it has little to do with agents. A tool can call any library for it                                                                                                                    |
+| Code mode, where a model writes a program that calls its tools | A call in the middle of a program would have to wait for approval and survive a crash, and no good answer to that is known yet. `search` and calls at the same time already save most of the steps |
+| Going back to a step of a run that has finished                | Only saved runs can go back with `app.restart`. Keeping all finished ones would make every store grow                                                                                              |
+| State that all steps of a workflow can change                  | The result of a step would depend on which one was faster. In a `graph`, each node reads the results of the earlier ones                                                                           |
+| More databases                                                 | SQLite, Postgres and Redis cover most apps. The types in core are small enough to write another backend                                                                                            |
+| Vectors and keywords in Redis or SQLite                        | Both would need an extension that many servers lack. Postgres and memory have them                                                                                                                 |
+| An ACP client                                                  | It would start coding agents that can use the files of the machine                                                                                                                                 |
+| Tests on Windows                                               | CI runs on Linux, and macOS is checked before each push                                                                                                                                            |
 
 ## Design decisions
 

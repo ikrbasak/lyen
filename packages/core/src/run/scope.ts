@@ -6,7 +6,7 @@ import type { Out, Schema } from '#src/tool/schema';
 import type { Cache } from '#src/service/cache';
 import type { Topic, WaitOptions } from '#src/run/topic';
 import type { Store } from '#src/service/store';
-import type { Span, Tracer } from '#src/service/trace';
+import type { Span, Tags, Tracer } from '#src/service/trace';
 import type { Mail } from '#src/talk/mail';
 
 /**
@@ -61,6 +61,8 @@ export type Scope = {
   readonly store: Store | undefined;
   readonly cache: Cache | undefined;
   readonly trace: Tracer | undefined;
+  /** Labels for traces. */
+  readonly tags: Tags | undefined;
   readonly span: Span | undefined;
   readonly emit: ((event: Event) => void) | undefined;
   /** The id that a model gave to the call of the next tool. */
@@ -157,6 +159,7 @@ export function root(opts: Partial<Scope> = {}): Scope {
     store: undefined,
     cache: undefined,
     trace: undefined,
+    tags: undefined,
     span: undefined,
     emit: undefined,
     call: undefined,

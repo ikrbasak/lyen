@@ -29,7 +29,7 @@ export async function again(
   hub: Hub,
   { load, go }: Tracker,
   { name, id, answer, from, base }: Again & { readonly base: Pick<Scope, 'cache' | 'trace'> },
-  { context, signal, ...rest }: LooseOptions = {},
+  { context, signal, tags, ...rest }: LooseOptions = {},
 ): Promise<unknown> {
   const { store, log, jobs, saved } = hub;
   async function next(lease?: Lease): Promise<unknown> {
@@ -51,6 +51,7 @@ export async function again(
       log,
       id,
       state,
+      tags: tags ?? job?.tags,
       answer,
       signal: stop?.signal ?? AbortSignal.any(ends),
       mail: post?.mail,

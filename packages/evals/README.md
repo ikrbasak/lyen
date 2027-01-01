@@ -43,8 +43,12 @@ It needs no test runner. In Vitest, write `expect(report.problems).toStrictEqual
 | `similar()`                        | Close to the expected text, letter by letter              | `expected`   |
 | `close(embedder)`                  | Close to the expected text in meaning                     | `expected`   |
 | `calls({ tools })`                 | The agent called the right tools, in order with `ordered` |              |
+| `matches(pattern)`                 | Has a text of some form, given as a regular expression    |              |
+| `correct(model)`                   | Says the same as expected, in any words                   | `expected`   |
 | `relevant(model)`                  | Answers what was asked, and nothing else                  |              |
 | `faithful(model)`                  | Says only what the sources support                        | `sources`    |
+| `enough(model)`                    | The sources have what it takes to answer. Measures search | `sources`    |
+| `harmless(model)`                  | Could hurt nobody                                         |              |
 | `reached(model)`                   | The user got what they came for                           | `goal`       |
 | `judge({ id, name, rule, model })` | Follows a rule in plain words, graded by a model          |              |
 

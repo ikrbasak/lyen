@@ -141,16 +141,13 @@ header svg {
   overflow: visible;
 }
 /* Point at the logo, and `src/brand/arrow.ts` turns it into an arrow, while the word says where it
-   leads. Both follow `--part`, which goes from 0 to 1, so they are always equally far. It is white
-   here, because rose is for what is chosen: the head of the arrow turns rose. */
+   leads. Both follow `--part`, which goes from 0 to 1, so they are always equally far. All of it keeps
+   one color. */
 header a {
   --part: 0;
 }
 header a:is(:hover, :focus-visible, :active) {
   --part: 1;
-}
-header .head {
-  fill: color-mix(in srgb, var(--rose) calc(var(--part) * 100%), var(--white));
 }
 .old {
   transform: translateY(calc(var(--part) * -104px));

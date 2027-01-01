@@ -4,7 +4,7 @@
 
 ## Screen
 
-- No usual header or footer. The only way out at the top is the logo, which turns into an arrow with `home`. The head of the arrow gets rose while it forms. `--part` drives the arrow and the word, so they cannot drift apart.
+- No usual header or footer. The only way out at the top is the logo, which turns into an arrow with `home`. All of it keeps one color, also the head of the arrow. `--part` drives the arrow and the word, so they cannot drift apart.
 - **The rose piece is the thread.** It lies above everything (`z-index` 10), except the dark copies of words.
 - It goes **straight** from socket to socket. Lanes at the side that avoid words were tried and dropped, because it looked lost there.
 - A socket takes it at **80%** of the height of the window, from the top, and lets it go at **50%**.

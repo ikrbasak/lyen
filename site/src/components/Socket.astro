@@ -2,22 +2,30 @@
 import { socket } from '#src/socket';
 
 // A tool that needs `db`, and an app that gives it or not. The error is what the compiler says.
+const { tool, app } = socket();
 ---
 
 <socket-demo>
-  <figure>
-    <pre tabindex="0"><code set:html={socket()} /></pre>
-    <figcaption aria-live="polite">
-      <span class="good">
-        Compiles. Point at a name for its type. Click the <code>db</code> of <code>start</code> to
-        take it away.
-      </span>
-      <span class="bad">
-        Property 'db' is missing in type '{'{}'}' but required in type 'Pick&lt;Deps, "db"&gt;'.{' '}
-        <small>ts(2741)</small>
-      </span>
-    </figcaption>
-  </figure>
+  <div class="two">
+    <figure>
+      <figcaption>A tool says what it needs</figcaption>
+      <pre tabindex="0"><code set:html={tool} /></pre>
+    </figure>
+    <figure>
+      <figcaption>The app passes it in</figcaption>
+      <pre tabindex="0"><code set:html={app} /></pre>
+    </figure>
+  </div>
+  <p class="says" aria-live="polite">
+    <span class="good">
+      It compiles. Point at a name for its type. Click the <code>db</code> of <code>start</code> to
+      take it away.
+    </span>
+    <span class="bad">
+      Property 'db' is missing in type '{'{}'}' but required in type 'Pick&lt;Deps, "db"&gt;'.{' '}
+      <small>ts(2741)</small>
+    </span>
+  </p>
 </socket-demo>
 
 <script>
@@ -35,22 +43,30 @@ import { socket } from '#src/socket';
 </script>
 
 <style>
+  /* Code on the page itself, without a frame. */
   socket-demo {
     display: block;
     min-width: 0;
   }
+  .two {
+    display: grid;
+    gap: 2.75rem 4vw;
+  }
   figure {
+    min-width: 0;
     margin: 0;
-    border: 1px solid var(--line);
-    border-radius: 0.625rem;
-    background: var(--panel);
-    overflow: hidden;
+  }
+  figcaption {
+    padding-bottom: 0.875rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.9688rem;
+    color: var(--sl-color-gray-3);
   }
   pre {
     margin: 0;
-    padding: 1.5rem 1.5rem 1.25rem;
+    padding-block: 1.25rem;
     overflow-x: auto;
-    font-size: clamp(0.75rem, 0.68rem + 0.3vw, 0.8438rem);
+    font-size: clamp(0.72rem, 0.5rem + 0.95vw, 1.0625rem);
     line-height: 1.85;
     color: var(--sl-color-gray-1);
   }
@@ -76,17 +92,16 @@ import { socket } from '#src/socket';
   }
   pre :global(button) {
     position: relative;
-    display: inline-block;
-    padding: 0.05rem 0.45rem;
-    border: 1px dashed transparent;
-    border-radius: 0 0 0 0.5rem;
-    background: var(--sl-color-accent);
-    color: var(--sl-color-text-invert);
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid var(--sl-color-accent);
+    background: none;
+    color: var(--sl-color-text-accent);
     font: inherit;
     font-weight: 650;
-    line-height: 1.45;
+    line-height: 1.3;
     cursor: pointer;
-    transition: background 0.15s;
+    transition: color 0.15s;
   }
   /* What a finger can hit is larger than what it sees. */
   pre :global(button)::after {
@@ -95,11 +110,10 @@ import { socket } from '#src/socket';
     inset: -0.75rem;
   }
   pre :global(button:hover) {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sl-color-accent) 30%, transparent);
+    color: var(--sl-color-accent-high);
   }
   [data-empty] :global(button) {
-    border-color: var(--sl-color-accent);
-    background: none;
+    border-bottom-style: dashed;
   }
   [data-empty] :global(button span) {
     visibility: hidden;
@@ -108,22 +122,26 @@ import { socket } from '#src/socket';
     text-decoration: underline wavy var(--wrong);
     text-underline-offset: 0.35em;
   }
-  figcaption {
+  .says {
     display: grid;
-    padding: 0.85rem 1.5rem;
+    padding-top: 1rem;
     border-top: 1px solid var(--line);
-    font-size: var(--sl-text-sm);
+    font-size: 1rem;
     line-height: 1.5;
     color: var(--sl-color-gray-3);
   }
   /* Both texts take the same place, so nothing moves. */
-  figcaption > span {
+  .says > span {
     grid-area: 1 / 1;
+  }
+  .says code {
+    font-size: 0.9em;
+    color: var(--sl-color-white);
   }
   .bad {
     visibility: hidden;
     font-family: var(--__sl-font-mono);
-    font-size: 0.7813rem;
+    font-size: 0.875rem;
     color: var(--wrong);
   }
   [data-empty] .bad {
@@ -134,5 +152,10 @@ import { socket } from '#src/socket';
   }
   small {
     opacity: 0.7;
+  }
+  @media (min-width: 62rem) {
+    .two {
+      grid-template-columns: 1fr 1fr;
+    }
   }
 </style>

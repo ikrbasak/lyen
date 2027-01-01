@@ -32,9 +32,9 @@ const button =
 /**
  * Writes the code of the first page, with the types that the compiler found.
  *
- * @returns HTML for the inside of a `<code>`.
+ * @returns HTML for the inside of two `<code>`: the tool, and the app that it is a part of.
  */
-export function socket(): string {
+export function socket(): { readonly tool: string; readonly app: string } {
   const blocks = [...readFileSync(file, 'utf8').matchAll(/^```ts\n(?<code>[\s\S]*?)\n```$/gmu)];
   const code = blocks.at(-1)?.groups?.code ?? '';
   const names = known()[code] ?? [];
@@ -49,5 +49,7 @@ export function socket(): string {
     // What `start` gets can be taken away. It shows no type, because a click is for that.
     return line.startsWith('  deps: {') ? `  <span class="deps">deps: { ${button} }</span>,` : html;
   });
-  return lines.join('\n');
+  // The tool ends at the first empty line.
+  const end = lines.indexOf('');
+  return { tool: lines.slice(0, end).join('\n'), app: lines.slice(end + 1).join('\n') };
 }

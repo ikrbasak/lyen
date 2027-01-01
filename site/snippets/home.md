@@ -16,10 +16,15 @@ const order = tool({
   description: 'Finds an order',
   input: z.object({ id: z.string() }),
   needs: ['db'],
-  run: async ({ input, deps }) => deps.db.find(input.id),
+  run: async ({ input, deps }) => {
+    return deps.db.find(input.id);
+  },
 });
 
-const support = agent({ ...rest, tools: { order } });
+const support = agent({
+  ...rest,
+  tools: { order },
+});
 
 const app = start({
   agents: { support },

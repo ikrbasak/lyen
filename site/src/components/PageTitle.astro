@@ -17,11 +17,23 @@ const isCode = title.endsWith('()') || title.startsWith('@');
   <div class="top">
     {parent && parent.label !== title && (
       <p class="eyebrow">
-        {npm(parent.label) ? <a href={npm(parent.label)}>{parent.label}</a> : parent.label}
+        {npm(parent.label) ? (
+          <a href={npm(parent.label)} target="_blank" rel="noreferrer">
+            {parent.label}
+          </a>
+        ) : (
+          parent.label
+        )}
       </p>
     )}
     <h1 id="_top" class:list={{ code: isCode }}>
-      {npm(title) ? <a href={npm(title)}>{title}</a> : title}
+      {npm(title) ? (
+        <a href={npm(title)} target="_blank" rel="noreferrer">
+          {title}
+        </a>
+      ) : (
+        title
+      )}
     </h1>
     {description && (
       <p class="about" set:html={description.replaceAll(/`([^`]+)`/g, '<code>$1</code>')} />

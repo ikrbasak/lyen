@@ -1,4 +1,5 @@
 ---
+// The story of one run. Each line has a column of squares above it, or beside it on a phone.
 const lines = [
   ['09:00:00', 'worker 1', 'starts the run of a refund'],
   ['09:00:02', 'saved', 'the order was found'],
@@ -11,36 +12,69 @@ const lines = [
 ];
 ---
 
-<ol>
-  {lines.map(([time, what, text]) => (
-    <li class={what?.split(' ')[0]}>
-      <time>{time}</time>
-      <b>{what}</b>
-      <span>{text}</span>
-    </li>
-  ))}
-</ol>
+<div class="run">
+  <canvas data-steps aria-hidden="true"></canvas>
+  <ol>
+    {lines.map(([time, what, text]) => (
+      <li class={what?.split(' ')[0]} data-near>
+        <time>{time}</time>
+        <b>{what}</b>
+        <span>{text}</span>
+      </li>
+    ))}
+  </ol>
+</div>
+
+<script>
+  import { shine } from '#src/light';
+  import { steps } from '#src/scenes';
+
+  const kinds = ['lost', 'waits'] as const;
+
+  for (const canvas of document.querySelectorAll<HTMLCanvasElement>('[data-steps]')) {
+    const lines = [...(canvas.parentElement?.querySelectorAll('li') ?? [])];
+    const all = lines.map((line) => kinds.find((kind) => line.classList.contains(kind)) ?? 'done');
+    shine(canvas, steps(all));
+  }
+</script>
 
 <style>
+  .run {
+    --room: 4.5rem;
+    position: relative;
+    padding-left: var(--room);
+  }
+  canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 3.375rem;
+    height: 100%;
+  }
   ol {
     margin: 0;
     padding: 0;
     list-style: none;
     font-size: 0.9375rem;
+    line-height: 1.4;
   }
   li {
-    display: grid;
-    grid-template-columns: 5.25rem 5.5rem 1fr;
-    gap: 0.75rem;
-    padding-block: 0.55rem;
-    border-bottom: 1px solid var(--line);
+    min-height: 5.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line);
+  }
+  li > * {
+    display: block;
   }
   time {
+    min-height: 1.4em;
+    font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
     color: var(--sl-color-gray-3);
   }
   b {
-    font-weight: 600;
+    margin-block: 0.25rem;
+    font-weight: 620;
     color: var(--sl-color-white);
   }
   .saved b {
@@ -53,12 +87,27 @@ const lines = [
   .lost :is(b, span) {
     color: var(--wrong);
   }
-  @media (max-width: 30rem) {
-    li {
-      grid-template-columns: 4.75rem 1fr;
+  @media (min-width: 62rem) {
+    .run {
+      --room: clamp(13rem, 20vw, 18rem);
+      padding: var(--room) 0 0;
     }
-    span {
-      grid-column: 2;
+    canvas {
+      width: 100%;
+      height: var(--room);
+    }
+    ol {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+    }
+    li {
+      min-height: 0;
+      padding-right: 1rem;
+    }
+  }
+  @media (scripting: none) {
+    .run {
+      padding: 0;
     }
   }
 </style>

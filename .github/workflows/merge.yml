@@ -53,7 +53,10 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           FROM: ${{ inputs.from }}
           TO: ${{ inputs.to }}
+        # The checkout sets the branch back to the commit that started this run. The release of that
+        # branch has added a commit since then.
         run: |
+          git fetch --quiet origin '+refs/heads/*:refs/remotes/origin/*'
           if ! git rev-parse --verify --quiet "origin/$TO" > /dev/null; then
             echo "::notice::There is no branch $TO"
             exit

@@ -7,14 +7,21 @@ const { title, description, words } = entry.data;
 const parent = sidebar.find(
   (group) => group.type === 'group' && JSON.stringify(group.entries).includes(`"isCurrent":true`),
 );
+// The sidebar leads to the page of a package, and its name on the page to the registry.
+const npm = (name: string): string | undefined =>
+  name.startsWith('@lyen/') ? `https://npmx.dev/package/${name}` : undefined;
 const isCode = title.endsWith('()') || title.startsWith('@');
 ---
 
 {id !== '' && (
   <div class="top">
-    {parent && <p class="eyebrow">{parent.label}</p>}
+    {parent && parent.label !== title && (
+      <p class="eyebrow">
+        {npm(parent.label) ? <a href={npm(parent.label)}>{parent.label}</a> : parent.label}
+      </p>
+    )}
     <h1 id="_top" class:list={{ code: isCode }}>
-      {title}
+      {npm(title) ? <a href={npm(title)}>{title}</a> : title}
     </h1>
     {description && (
       <p class="about" set:html={description.replaceAll(/`([^`]+)`/g, '<code>$1</code>')} />
@@ -48,6 +55,16 @@ const isCode = title.endsWith('()') || title.startsWith('@');
     font-weight: 600;
     letter-spacing: -0.04em;
     overflow-wrap: anywhere;
+  }
+  .eyebrow a,
+  h1 a {
+    color: inherit;
+    text-decoration: underline transparent 1px;
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color 0.15s;
+  }
+  :is(.eyebrow, h1) a:is(:hover, :focus-visible) {
+    text-decoration-color: var(--sl-color-text-accent);
   }
   .about {
     font-size: var(--sl-text-lg);

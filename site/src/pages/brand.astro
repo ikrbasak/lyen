@@ -1,5 +1,6 @@
 ---
 import { Font } from 'astro:assets';
+import { room } from '#src/brand/board';
 import { palette, paper, wall } from '#src/brand/palette';
 import { packages } from '#src/brand/weight';
 import { mark } from '#src/mark';
@@ -583,7 +584,8 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
             Run
           </button>
           <p aria-live="polite" data-answer>
-            Nothing is loaded or measured until Run is pressed. It takes about two seconds.
+            Nothing is loaded or measured until Run is pressed. It takes about two seconds. Below is
+            room for {room.toLocaleString('en')} runs.
           </p>
         </div>
         <canvas aria-hidden="true"></canvas>

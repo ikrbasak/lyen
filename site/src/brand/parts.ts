@@ -1,6 +1,7 @@
 // The parts of the brand page that answer: the piece that comes out, the colors, the weight of the
 // type, the run, and how much this page has shifted.
-import { squares } from '#src/brand/squares';
+import { board, room } from '#src/brand/board';
+import type { Show } from '#src/brand/board';
 
 const cfg = {
   frame: 16.67,
@@ -73,7 +74,8 @@ function weigh(): void {
   });
 }
 
-function run(done: () => void): void {
+function run(show: Show | undefined, done: () => void): void {
+  show?.start();
   text('[data-answer]', 'Running on your device, in a thread of its own. The page stays free.');
   const worker = new Worker(new URL('bench.ts', import.meta.url), { type: 'module' });
   const end = (words: string): void => {
@@ -83,45 +85,33 @@ function run(done: () => void): void {
   };
   worker.addEventListener('message', ({ data }: MessageEvent<{ time: number }>) => {
     const runs = Math.floor(cfg.frame / data.time);
-    squares(runs);
+    show?.end(runs);
     end(
-      `${runs.toLocaleString('en')} runs fit in one frame here. One takes ${data.time.toFixed(cfg.places)} ms, the median of five rounds. Each square below is a run.`,
+      `${runs.toLocaleString('en')} runs fit in one frame here. One takes ${data.time.toFixed(cfg.places)} ms, the median of five rounds. ${runs > room ? 'That is more than the boxes below have room for.' : 'Each white box below is one of them.'}`,
     );
   });
   worker.addEventListener('error', () => {
+    show?.end();
     end('This browser could not run it.');
   });
 }
 
-// It runs on a click, one at a time, and only while the piece is in the square. For less motion the
-// piece does not travel, and each square is always full.
+// It runs on each click, one at a time. A click while it runs does nothing.
 function race(): void {
   const button = document.querySelector<HTMLElement>('[data-run]');
-  if (!button) {
-    return;
-  }
-  const root = document.documentElement;
-  const state = { isBusy: false };
-  const isReady = (): boolean =>
-    !state.isBusy && ('full' in button.dataset || !('live' in root.dataset));
-  const tell = (): void => {
-    button.ariaDisabled = String(!isReady());
+  const show = board();
+  const turn = (isBusy: boolean): void => {
+    button?.setAttribute('aria-disabled', String(isBusy));
   };
-  button.addEventListener('click', () => {
-    if (!isReady()) {
+  button?.addEventListener('click', () => {
+    if (button.ariaDisabled === 'true') {
       return;
     }
-    state.isBusy = true;
-    tell();
-    run(() => {
-      state.isBusy = false;
-      tell();
+    turn(true);
+    run(show, () => {
+      turn(false);
     });
   });
-  const watch = new MutationObserver(tell);
-  watch.observe(button, { attributeFilter: ['data-full'] });
-  watch.observe(root, { attributeFilter: ['data-live'] });
-  tell();
 }
 
 function shift(): void {

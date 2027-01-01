@@ -805,7 +805,7 @@ s {
   font: 500 var(--big) var(--font-code);
 }
 .run[aria-disabled='true'] {
-  cursor: default;
+  cursor: not-allowed;
 }
 .race p {
   min-height: 9.5rem;
@@ -813,13 +813,22 @@ s {
   align-content: center;
   color: var(--white);
 }
+/* 2,000 boxes in 40, 25 or 20 rows, see `board.ts`. */
 .speed canvas {
   display: block;
   width: 100%;
-  height: clamp(10rem, 24vw, 20rem);
+  aspect-ratio: 50 / 40;
   margin-top: 2rem;
-  border-block: var(--edge);
-  color: var(--text);
+}
+@media (min-width: 40rem) {
+  .speed canvas {
+    aspect-ratio: 80 / 25;
+  }
+}
+@media (min-width: 70rem) {
+  .speed canvas {
+    aspect-ratio: 100 / 20;
+  }
 }
 
 /* The packages, as large as they are. */

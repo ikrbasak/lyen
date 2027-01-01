@@ -33,6 +33,8 @@ Hanken Grotesk for text, and JetBrains Mono for code and keys. Both come with th
 
 ## Logo
 
+The mark fills a square of 56, with a stroke of 20, a gap of 4 and a piece of 32. Its corners are circles of 12, 16 and 36 around one point, so the gap is the same in the bend. The letters have a stroke of 11. `site/src/mark.ts` has the paths, and `/brand/` the files to download.
+
 - `site/src/assets/logo-dark.svg` is the logo, and `site/public/favicon.svg` the mark alone.
 - Never turn, outline or stretch it, and never give the body a color.
 - In a large picture the mark may be cut off at the edge, as in the previews.
@@ -44,6 +46,8 @@ Hanken Grotesk for text, and JetBrains Mono for code and keys. Both come with th
 - **Mosaic** (`mosaic.ts`): the piece as a sun over hills, in squares of 13 px. Only on the first page. It is dim behind words, which `data-words` marks, and stands still for people who want less motion.
 - **Previews** (`card.ts`): one picture for each page, made at build time.
 - **Drawings of workflows and graphs** (`scripts/draw.ts`, `flow.css`): made from `.graph` of the code on the page, never by hand. Steps have the shape of the piece, small boxes are what runs between them, cards behind a box mean once for each item, and broken lines are ways that may not be taken. A rose light goes along in the order of the run, and is off for people who want less motion. From left to right where that fits, else from top to bottom.
+- **Brand page** (`brand.astro`, `brand.css`, `src/brand`): this document as a story, at `/brand/`. It has no header or footer, only a link home. Exactly one thing on it is rose: the piece, which goes from socket to socket and waits at the side in between, so that it covers no words. Without the script, or for less motion, each socket is full. Its colors, sizes and contrasts are read from the code when it is built, and its speed is measured on the device of the reader. Never write a number there by hand.
+- **Footer** (`Footer.astro`): where to learn, the project, and security. Quiet, and the same on each page.
 - **Notes**: a quiet panel. Only `caution` and `danger` have a rose edge.
 - **Buttons**: at most one filled button on a page. The others are links.
 

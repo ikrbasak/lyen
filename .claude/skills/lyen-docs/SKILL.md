@@ -43,6 +43,10 @@ Astro keeps rendered Markdown, so the build uses `--force`. Without it, types on
 
 Inside of the site, write `/lyen/agents/tools/` with the slash at the end: GitHub Pages redirects without it. When a page moves, add its old address to `redirects` in `sections.ts`.
 
+## Found by search engines and agents
+
+`src/seo.ts` gives each page a title of its own, JSON-LD and the address of its Markdown. A page needs a `description` that says what one can do with it, in 40 to 160 letters. `llms.txt` lists all pages. Crawlers do not read a `robots.txt` below `/lyen/`, so the sitemap has to be sent to them by hand.
+
 ## Publish
 
 `.github/workflows/docs.yml` publishes only stable releases, from their tag, after `release` is done on `main`. It sets `DOCS_RELEASED`, which turns links to GitHub into links to that release. Every other build is a preview and says so. `robots.txt` and `security.txt` are in `site/src/pages`. Crawlers read them only at the root of a domain, so they count once the site has a domain of its own.

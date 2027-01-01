@@ -1,0 +1,759 @@
+/* The brand page. It has a layout of its own, and its colors come from `theme.css` through
+   `src/brand/palette.ts`. */
+:root {
+  --side: clamp(1.25rem, 6vw, 7rem);
+  --gap: clamp(7rem, 20vh, 14rem);
+  --edge: 1px solid var(--line);
+  --round: 37.5%;
+  color-scheme: dark;
+  scrollbar-gutter: stable;
+  background: var(--ground);
+  color: var(--text);
+  font: 400 clamp(1.0625rem, 1rem + 0.3vw, 1.25rem) / 1.55 var(--font-text);
+  -webkit-text-size-adjust: 100%;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+body {
+  position: relative;
+  overflow-x: clip;
+}
+main {
+  padding-inline: var(--side);
+}
+section {
+  padding-block: calc(var(--gap) / 2);
+}
+h1,
+h2 {
+  color: var(--white);
+  font-weight: 660;
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+h1 {
+  max-width: 11ch;
+  font-size: clamp(2.75rem, 1rem + 7vw, 7rem);
+}
+h2 {
+  max-width: 16ch;
+  margin-bottom: clamp(1.5rem, 4vw, 3rem);
+  font-size: clamp(2.25rem, 1rem + 5vw, 5rem);
+}
+h3 {
+  margin-top: clamp(3rem, 8vw, 6rem);
+  color: var(--white);
+  font-size: 1.25em;
+  font-weight: 620;
+  letter-spacing: -0.015em;
+}
+p {
+  max-width: 34rem;
+  text-wrap: pretty;
+}
+p + p {
+  margin-top: 1em;
+}
+.wide {
+  max-width: 42rem;
+}
+b {
+  color: var(--white);
+  font-weight: 620;
+}
+code,
+pre,
+kbd,
+.mono,
+output {
+  font-family: var(--font-code);
+}
+code,
+output {
+  color: var(--white);
+  font-size: 0.9em;
+}
+small,
+.note {
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+.note {
+  margin-top: 1.5rem;
+}
+ul {
+  padding: 0;
+  list-style: none;
+}
+a {
+  color: var(--white);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 4px;
+}
+:is(h1, h2):focus {
+  outline: none;
+}
+svg {
+  display: block;
+  fill: var(--white);
+}
+header {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: var(--side);
+}
+header a {
+  display: inline-flex;
+  gap: 0.5em;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-top: 1rem;
+  font-size: 1rem;
+  font-weight: 560;
+  text-decoration: none;
+}
+header a:hover {
+  text-decoration: underline;
+}
+
+/* The piece and its sockets. Without the script, and for less motion, each socket is full. */
+[data-slot] {
+  position: relative;
+  z-index: 2;
+  display: block;
+  border-end-start-radius: var(--round);
+  background: var(--rose);
+  color: var(--ground);
+}
+[data-slot='paper'] {
+  background: #c2484c;
+}
+.piece {
+  display: none;
+}
+:root[data-live] {
+  & .piece {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 0;
+    display: block;
+    background: var(--rose);
+    pointer-events: none;
+    transition:
+      background 0.3s,
+      transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+  & .piece[data-deep] {
+    background: #c2484c;
+  }
+  & .piece[data-gone] {
+    transform: translate(38%, -38%);
+  }
+  & [data-slot] {
+    background: none;
+    color: var(--white);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentcolor 28%, transparent);
+    transition: color 0.2s;
+  }
+  & [data-full]:not([data-gone]) {
+    box-shadow: none;
+    color: var(--ground);
+  }
+}
+/* A piece that was taken out of a socket, without motion. */
+:root:not([data-live]) [data-gone] {
+  background: none;
+  color: var(--white);
+  box-shadow: inset 0 0 0 1px var(--quiet);
+}
+
+/* The first picture: the mark, larger than the window. */
+.hero {
+  position: relative;
+  display: grid;
+  align-content: end;
+  min-height: 100svh;
+  padding-block: 6rem clamp(2rem, 7vh, 5rem);
+}
+.giant {
+  position: relative;
+  display: block;
+}
+.giant > svg {
+  width: 100%;
+}
+.giant > [data-slot] {
+  position: absolute;
+  top: 0;
+  left: 42.857%;
+  width: 57.143%;
+  height: 57.143%;
+}
+.hero .giant {
+  position: absolute;
+  top: max(-4vh, -3rem);
+  right: calc(var(--side) * -0.4);
+  width: min(88vh, 62vw);
+}
+.hero .giant > svg {
+  fill: var(--panel);
+}
+.hero .say {
+  position: relative;
+  z-index: 3;
+  pointer-events: none;
+}
+.hero p {
+  max-width: 27rem;
+  margin-top: 1.5rem;
+}
+
+.split > * {
+  min-width: 0;
+}
+.split {
+  display: grid;
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: start;
+}
+figure + figure {
+  margin-top: 2.5rem;
+}
+figcaption {
+  margin-bottom: 0.75rem;
+  color: var(--quiet);
+  font-size: 1rem;
+}
+pre {
+  overflow-x: auto;
+  color: var(--quiet);
+  font-size: clamp(0.7rem, 0.45rem + 1.1vw, 0.9375rem);
+  line-height: 1.9;
+}
+pre code {
+  color: inherit;
+  font-size: 1em;
+}
+.after pre {
+  color: var(--white);
+}
+pre [data-slot] {
+  display: inline-block;
+  padding: 0 0.55em;
+  border-radius: 0 0 0 0.55em;
+  font-weight: 650;
+  line-height: 1.6;
+}
+pre [data-slot]::after,
+.stop::after {
+  content: '';
+  position: absolute;
+  inset: -0.85rem;
+}
+.check {
+  display: grid;
+  max-width: none;
+  margin-top: 0.75rem;
+  font-size: 0.9375rem;
+}
+.check > span {
+  grid-area: 1 / 1;
+}
+.bad {
+  visibility: hidden;
+  color: var(--amber);
+  font-family: var(--font-code);
+  font-size: 0.8125rem;
+}
+.after:has([data-gone]) {
+  & .bad {
+    visibility: visible;
+  }
+  & .good {
+    visibility: hidden;
+  }
+}
+
+/* The drawing of the mark. */
+.plan {
+  display: grid;
+  gap: clamp(2rem, 6vw, 6rem);
+  align-items: center;
+}
+.sheet {
+  position: relative;
+}
+.sheet > svg {
+  width: 100%;
+  overflow: visible;
+}
+.sheet .spot {
+  position: absolute;
+  top: calc(10 / 84 * 100%);
+  left: calc(34 / 84 * 100%);
+  width: calc(32 / 84 * 100%);
+  height: calc(32 / 84 * 100%);
+}
+.sheet .body {
+  fill: var(--panel);
+  stroke: var(--quiet);
+  stroke-width: 0.25;
+}
+.grid path,
+.rings circle {
+  fill: none;
+  stroke: var(--quiet);
+  stroke-width: 0.15;
+}
+.grid path {
+  stroke-dasharray: 0.8 0.8;
+  opacity: 0.6;
+}
+.dot {
+  stroke: var(--white);
+  stroke-width: 0.3;
+}
+.sizes text {
+  fill: var(--text);
+  font: 500 2.4px var(--font-code);
+  text-anchor: middle;
+}
+.scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem clamp(1rem, 3vw, 2rem);
+  align-items: end;
+  margin-top: 2.5rem;
+}
+.scale li {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+}
+.scale span,
+.wrong span {
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+.word {
+  display: grid;
+  gap: 1.5rem clamp(2rem, 6vw, 6rem);
+  align-items: end;
+  margin-top: 1.5rem;
+}
+.word svg {
+  width: min(100%, 34rem);
+}
+.wrong {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 1px;
+  margin-top: 1.5rem;
+  background: var(--line);
+  border-block: var(--edge);
+}
+.wrong li {
+  padding: 1.5rem 1rem 1rem;
+  background: var(--ground);
+}
+.wrong svg {
+  width: min(100%, 9rem);
+  margin-bottom: 1rem;
+  fill: var(--quiet);
+}
+.wrong .line {
+  fill: none;
+  stroke: var(--quiet);
+  stroke-width: 2;
+}
+.wrong .shut {
+  stroke: var(--quiet);
+  stroke-width: 4.5;
+}
+
+/* The one light place. */
+.paper {
+  display: grid;
+  gap: clamp(2rem, 6vw, 6rem);
+  align-items: center;
+  margin-inline: calc(var(--side) * -1);
+  padding: var(--side);
+  background: var(--white);
+  color: #3a4247;
+}
+.paper :is(h2, code) {
+  color: #14171a;
+}
+.sheet-light {
+  position: relative;
+  width: min(100%, 26rem);
+  margin: clamp(0rem, 4vw, 3rem) auto;
+}
+.sheet-light svg {
+  fill: #14171a;
+}
+.in {
+  position: absolute;
+  top: 0;
+  left: 42.857%;
+  width: 57.143%;
+  height: 57.143%;
+}
+:root[data-live] .in[data-slot] {
+  color: #14171a;
+}
+
+/* Two hundred squares. */
+.wall {
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  gap: clamp(3px, 0.6vw, 8px);
+  margin-block: clamp(2rem, 5vw, 4rem);
+}
+.wall span {
+  aspect-ratio: 1;
+  transition: opacity 0.2s;
+}
+.wall [data-of='Ground'] {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.wall[data-some] span:not([data-lit], [data-slot]) {
+  opacity: 0.25;
+}
+.list li {
+  border-top: var(--edge);
+}
+.list button {
+  display: grid;
+  grid-template-columns: 7rem 7rem 1fr auto;
+  gap: 0.25rem 1rem;
+  align-items: baseline;
+  width: 100%;
+  min-height: 3.25rem;
+  padding-block: 0.75rem;
+  text-align: start;
+}
+.list button:hover {
+  background: var(--panel);
+}
+
+/* The two faces. The piece is the dot of an i. */
+.specimen {
+  max-width: none;
+  color: var(--white);
+  font-size: clamp(5rem, 27vw, 24rem);
+  font-weight: 660;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.i {
+  position: relative;
+}
+.i [data-slot] {
+  position: absolute;
+  top: 0.205em;
+  left: 50%;
+  width: 0.14em;
+  height: 0.14em;
+  margin-left: -0.07em;
+}
+.weight {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 26rem;
+  margin-block: 2rem 4rem;
+}
+.weight input {
+  width: 100%;
+  height: 2.75rem;
+  margin: 0;
+  accent-color: var(--white);
+}
+.faces {
+  display: grid;
+  gap: 2rem clamp(2rem, 6vw, 6rem);
+  margin-bottom: 2rem;
+}
+.mono {
+  font-size: 0.9em;
+}
+
+.stop {
+  display: inline-block;
+  width: 0.19em;
+  height: 0.19em;
+  margin-inline-start: 0.07em;
+}
+.voice [data-slot].stop {
+  display: inline-block;
+}
+table {
+  width: 100%;
+  margin-top: clamp(2rem, 5vw, 4rem);
+  border-collapse: collapse;
+}
+th {
+  padding-bottom: 0.75rem;
+  color: var(--quiet);
+  font-size: 1rem;
+  font-weight: 400;
+  text-align: start;
+}
+td {
+  width: 50%;
+  padding: 1.25rem 1.5rem 1.25rem 0;
+  border-top: var(--edge);
+  vertical-align: top;
+}
+td:last-child {
+  color: var(--white);
+  font-size: 1.15em;
+  font-weight: 560;
+  line-height: 1.35;
+}
+s {
+  color: var(--quiet);
+  text-decoration-thickness: 1px;
+}
+
+/* Keys. */
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(0.75rem, 4vw, 3rem);
+}
+.keys div {
+  width: min-content;
+  min-width: clamp(4.5rem, 18vw, 11rem);
+  display: grid;
+  gap: 0.75rem;
+  color: var(--quiet);
+  font-size: 1rem;
+}
+.key.key {
+  display: grid;
+  place-items: center;
+  width: clamp(4.5rem, 18vw, 11rem);
+  aspect-ratio: 1;
+  border-radius: 0;
+  border-end-start-radius: var(--round);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--white);
+  font: 500 clamp(1.5rem, 5vw, 3.5rem) var(--font-code);
+  transition: background 0.15s;
+}
+button.key[data-full],
+:root:not([data-live]) button.key {
+  color: var(--ground);
+}
+kbd.key[data-down] {
+  background: var(--line);
+}
+.facts {
+  display: grid;
+  gap: 2rem clamp(2rem, 6vw, 6rem);
+  margin-top: clamp(3rem, 7vw, 5rem);
+}
+:is(.faces, .facts) p + p {
+  margin: 0;
+}
+
+/* The run. */
+.race {
+  display: flex;
+  gap: clamp(1.25rem, 4vw, 3rem);
+  align-items: center;
+  margin-top: clamp(2rem, 5vw, 4rem);
+}
+.race button {
+  flex: none;
+  width: clamp(6rem, 20vw, 12rem);
+  aspect-ratio: 1;
+  font-size: 1.5em;
+  font-weight: 650;
+}
+.race button:disabled {
+  cursor: progress;
+}
+.race p {
+  min-height: 9.5rem;
+  display: grid;
+  align-content: center;
+  color: var(--white);
+}
+.speed canvas {
+  display: block;
+  width: 100%;
+  height: clamp(10rem, 24vw, 20rem);
+  margin-top: 2rem;
+  border-block: var(--edge);
+  color: var(--text);
+}
+
+/* The packages, as large as they are. */
+.boxes {
+  --whole: clamp(9rem, 24vw, 18rem);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem clamp(1rem, 2.5vw, 2.25rem);
+  align-items: end;
+  margin-top: clamp(2rem, 5vw, 4rem);
+}
+.boxes li {
+  display: grid;
+  min-width: 4.25rem;
+  line-height: 1.3;
+}
+.box {
+  width: calc(var(--whole) * var(--size));
+  aspect-ratio: 1;
+  margin-bottom: 0.6rem;
+  border-end-start-radius: var(--round);
+}
+.box:not([data-slot]) {
+  display: block;
+  background: var(--line);
+}
+.name {
+  color: var(--white);
+  font: 500 0.875rem var(--font-code);
+}
+
+.files {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  column-gap: clamp(2rem, 6vw, 6rem);
+  margin-top: 2.5rem;
+}
+.files :is(a, button) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 3.5rem;
+  border-top: var(--edge);
+  color: var(--white);
+  text-decoration: none;
+}
+.files :is(a, button):hover {
+  border-color: var(--white);
+}
+
+.end {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+}
+.end a {
+  display: grid;
+  gap: 2.5rem;
+  justify-items: center;
+  text-decoration: none;
+}
+.end .giant {
+  width: min(52vh, 70vw);
+}
+.go.go {
+  max-width: none;
+  margin: 0;
+  font-size: clamp(1.5rem, 1rem + 2.5vw, 3rem);
+  font-weight: 660;
+  letter-spacing: -0.03em;
+  text-align: center;
+}
+.end a:hover .go {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.said {
+  position: fixed;
+  z-index: 4;
+  bottom: 1.25rem;
+  left: 50%;
+  translate: -50%;
+  padding: 0.6rem 1.1rem;
+  background: var(--white);
+  color: var(--ground);
+  font-size: 1rem;
+  font-weight: 560;
+}
+.said:empty {
+  display: none;
+}
+
+@media (min-width: 56rem) {
+  .split {
+    grid-template-columns: 1fr 1.15fr;
+  }
+  .word {
+    grid-template-columns: 1.2fr 1fr;
+  }
+  .plan {
+    grid-template-columns: 1.2fr 1fr;
+  }
+  .paper {
+    grid-template-columns: 1fr 1.2fr;
+  }
+  :is(.faces, .facts) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 40rem) {
+  .hero .giant {
+    top: 5rem;
+    right: 0;
+    width: min(100%, 50vh);
+  }
+  .list button {
+    grid-template-columns: 1fr auto;
+  }
+  .list span {
+    grid-row: 2;
+  }
+  .list small {
+    grid-row: 2;
+  }
+  .wall {
+    grid-template-columns: repeat(10, 1fr);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  /* The circles are drawn while the drawing comes into view. */
+  @supports (animation-timeline: view()) {
+    .rings circle {
+      stroke-dasharray: 1;
+      animation: draw linear both;
+      animation-timeline: view();
+      animation-range: entry 40% cover 45%;
+    }
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}

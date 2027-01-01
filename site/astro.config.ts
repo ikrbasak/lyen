@@ -1,7 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import path from 'node:path';
 import starlight from '@astrojs/starlight';
 import { defineConfig, fontProviders } from 'astro/config';
-import type { AstroIntegration } from 'astro';
+import type { AstroIntegration, ViteUserConfig } from 'astro';
 import { types } from '#scripts/types';
 import { redirects, sections } from '#src/sections';
 
@@ -41,6 +42,18 @@ function home(): AstroIntegration {
   };
 }
 
+// The brand page runs `@lyen/core` in the browser, which has no `node:crypto`.
+type Plugin = NonNullable<ViteUserConfig['plugins']>[number];
+
+function browser(): Plugin {
+  const file = path.resolve('src/brand/crypto.ts');
+  return {
+    name: 'browser',
+    enforce: 'pre',
+    resolveId: (id, _from, { ssr }) => (id === 'node:crypto' && ssr !== true ? file : undefined),
+  };
+}
+
 type Variant = { readonly weight: string; readonly style: 'normal'; readonly src: [string] };
 
 // A variable font from `node_modules`, so that no page asks another host for one.
@@ -75,6 +88,7 @@ export default defineConfig({
       options: { variants: variants('jetbrains-mono') },
     },
   ],
+  vite: { worker: { format: 'es', plugins: () => [browser()] } },
   integrations: [
     home(),
     starlight({
@@ -92,6 +106,7 @@ export default defineConfig({
       editLink: { baseUrl: 'https://github.com/ikrbasak/lyen/edit/alpha/site/' },
       customCss: ['#src/styles/theme.css', '#src/styles/flow.css'],
       components: {
+        Footer: '#src/components/Footer.astro',
         Head: '#src/components/Head.astro',
         Header: '#src/components/Header.astro',
         MobileMenuFooter: '#src/components/MobileMenuFooter.astro',

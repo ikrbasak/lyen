@@ -11,6 +11,7 @@ Read `docs/design.md` first. It has the values and the reasons, and it changes t
 
 - `site/src/styles/theme.css`: all values, and what overrides Starlight. Everything is in `@layer lyen`, which wins over the layers of Starlight.
 - `site/src/components`: what replaces a component of Starlight (`astro.config.ts` lists them), and parts of the first page.
+- `site/src/pages/brand.astro` with `src/brand`: the brand page. It is the only one without Starlight, so nothing of `theme.css` applies there.
 - `site/src/mosaic.ts` and `site/src/card.ts` have the colors a second time, because a canvas and a PNG cannot read CSS. So do the two SVG files. Search for the old value in `site/` after changing one.
 
 ## What goes wrong

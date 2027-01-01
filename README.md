@@ -135,7 +135,7 @@ await user.run({ input: { id: '1' }, deps: { db: fake } });
 
 ## Status
 
-Early development. All packages are on npm with one shared version. See [`examples/basic`](examples/basic) for a program that runs, [`docs/scope.md`](docs/scope.md) for what Lyen does not do, and [`docs/adr`](docs/adr) for the reasons behind it.
+Early development. All packages are on npm with one shared version. The tests use local servers that speak the formats of model providers and chat platforms, and none of these has been tried for real yet. See [`examples/basic`](examples/basic) for a program that runs, [`docs/scope.md`](docs/scope.md) for what Lyen does not do, and [`docs/adr`](docs/adr) for the reasons behind it.
 
 ## Development
 

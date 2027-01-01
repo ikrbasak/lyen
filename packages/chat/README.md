@@ -35,6 +35,8 @@ The agent needs a `memory`, because each thread, direct chat or channel is a con
 
 People see an answer while it is written. A long one is split into several messages, and blocks of code stay whole. If a run fails, people only see `words.failed`, and the log has the error.
 
+**No platform has been tried with a real account yet.** The tests use local servers that were written from the official docs. Try yours in a test workspace first. For Teams, the docs leave three things open: whether pictures need another host in `files`, whether the buttons of a question go away after the answer (an old button does nothing either way), and whether a message comes again after an error.
+
 ## Which messages
 
 - By default the agent answers direct messages, and in a group only those that name it. `when` decides otherwise. The bot never gets its own messages, and by default none of other bots.

@@ -98,19 +98,27 @@ So `0.2.0` lists `one` and `fix`, `0.2.1` lists `hot`, and nothing is listed twi
 6. **Promote:** the packages are installed from npm, compiled and run. Only then does the tag of the channel move, for all packages.
 7. **Tag:** a Git tag and a GitHub release that lists what is new in all packages.
 
-A newer stable version replaces one that still waits for its approval. Reject the older one on npm.
+## Several merges in a row
+
+There is no need to wait for a release before the next merge. Nothing is lost or released twice:
+
+- **The next merge comes before the version of the last one.** One version has both. The older run ends with the notice that the branch has moved. If the checks of the newer one fail, nothing is released until a fix is pushed.
+- **It comes after that version.** It gets the next version. If the older one is not live yet, its run is canceled, and only the newer one gets the tag of the channel and a GitHub release.
+- **A stable version still waits for its approval.** The newer one has everything that is in it. Approve only the newer one, and reject the older one on npm.
+- **A merge back is being checked.** If its branch moves, it is made and checked again, up to three times.
 
 ## When something goes wrong
 
-| What happened                    | What to do                                                                                |
-| -------------------------------- | ----------------------------------------------------------------------------------------- |
-| A check failed                   | Fix it and push. Nothing has left GitHub yet.                                             |
-| The approval came too late       | Choose "Re-run failed jobs" in the run, never "Re-run all jobs".                          |
-| You do not want a staged version | Reject it on npm and cancel the run. Then push a fix with a changeset.                    |
-| A bad version reached users      | Go back, as described below.                                                              |
-| A bug in `latest` cannot wait    | Put the fix and a changeset on `main`. It becomes a patch, and comes back to the others.  |
-| A merge back found a conflict    | Merge by hand as above, such as `origin/main` on `beta`. Settle the files it names first. |
-| "Not on npm yet"                 | Add the new package, as described below.                                                  |
+| What happened                      | What to do                                                                                |
+| ---------------------------------- | ----------------------------------------------------------------------------------------- |
+| A check failed                     | Fix it and push. Nothing has left GitHub yet.                                             |
+| The approval came too late         | Choose "Re-run failed jobs" in the run, never "Re-run all jobs".                          |
+| You do not want a staged version   | Reject it on npm and cancel the run. Then push a fix with a changeset.                    |
+| A bad version reached users        | Go back, as described below.                                                              |
+| A bug in `latest` cannot wait      | Put the fix and a changeset on `main`. It becomes a patch, and comes back to the others.  |
+| A merge back found a conflict      | Merge by hand as above, such as `origin/main` on `beta`. Settle the files it names first. |
+| A merge back came too late 3 times | Choose "Re-run all jobs" in the run.                                                      |
+| "Not on npm yet"                   | Add the new package, as described below.                                                  |
 
 To move a channel back to a version that is on npm:
 

@@ -1,6 +1,6 @@
 ---
 import { Font } from 'astro:assets';
-import { room } from '#src/brand/board';
+import { inks } from '#src/brand/inks';
 import { palette, paper, wall } from '#src/brand/palette';
 import { mark } from '#src/mark';
 import { sections } from '#src/sections';
@@ -10,7 +10,7 @@ import '#src/styles/brand-print.css';
 
 const title = 'Lyen brand guide: logo, colors, type and voice';
 const description =
-  'How Lyen looks, sounds and behaves, and why: the logo and its construction, colors with their contrast, type, voice, keys and speed. With files to download.';
+  'How Lyen looks and sounds, and why: the logo and its construction, colors with their contrast, type and voice. With files to download.';
 const url = new URL('/lyen/brand/', Astro.site).href;
 const image = new URL('/lyen/social/brand.png', Astro.site).href;
 
@@ -40,23 +40,29 @@ const words = [
   ['Trusted by teams everywhere', 'Lyen is in early alpha, and not proven in production yet.'],
 ];
 
-const files = [
-  ['lyen-logo-dark', 'Logo for dark places'],
-  ['lyen-logo-light', 'Logo for light places'],
-  ['lyen-logo-white', 'Logo in white'],
-  ['lyen-logo-black', 'Logo in black'],
-  ['lyen-mark-dark', 'Mark for dark places'],
-  ['lyen-mark-light', 'Mark for light places'],
-  ['lyen-mark-white', 'Mark in white'],
-  ['lyen-mark-black', 'Mark in black'],
-];
+// Each file on a ground that it is for.
+const grounds = { dark: '#0e1113', light: '#ffffff', white: '#566067', black: '#95a0a6' } as const;
+const tiles = (['dark', 'light', 'white', 'black'] as const).map((name) => ({
+  name,
+  body: inks[name].body,
+  piece: inks[name].piece,
+  ground: grounds[name],
+}));
+const places = {
+  dark: 'for dark places',
+  light: 'for light places',
+  white: 'in white',
+  black: 'in black',
+} as const;
 
 const [, examples, reference] = sections;
-const rows = [
-  ['g', 'Get started', '/lyen/start/quickstart/'],
-  ['e', 'Examples', `/lyen/${examples?.home}/`],
-  ['r', 'Reference', `/lyen/${reference?.home}/`],
-] as const;
+// Where `g` and a second key lead, see `keys.ts`.
+const pages = [
+  'h /lyen/',
+  'g /lyen/start/quickstart/',
+  `e /lyen/${examples?.home}/`,
+  `r /lyen/${reference?.home}/`,
+].join(',');
 
 const hexes = new Map(palette.map(({ name, hex }) => [name, hex]));
 
@@ -102,7 +108,7 @@ const data = {
 ---
 
 <!doctype html>
-<html lang="en" style={vars}>
+<html lang="en" style={vars} data-pages={pages}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -159,7 +165,7 @@ const data = {
             </g>
           </svg>
           <p class="title">A socket, and the piece that fits.</p>
-          <p>This is how Lyen looks, sounds and behaves, and why.</p>
+          <p>This is how Lyen looks and sounds, and why.</p>
         </div>
         <dl class="facts-of">
           <div>
@@ -197,46 +203,17 @@ const data = {
       </section>
 
       <section class="split">
+        <h2>
+          One idea, in two&nbsp;parts<span class="stop" data-slot></span>
+        </h2>
         <div>
-          <h2>It began with a hidden client</h2>
           <p>
-            A tool that reads a database needs a client for it. Often it gets one from a factory
-            around it. That works, and hides the most important fact about the tool: what it needs.
+            Lyen connects each part of an app with what it needs. So the mark has two parts as well:
+            a socket, and the piece that fits into it. Neither is complete without the other.
           </p>
           <p>
-            Lyen turns this around. The tool names its clients, <code>start</code> has to pass them,
-            and the compiler checks that both fit. Every part of the brand is a drawing of that one
-            idea. The name is one too: <i lang="fr">lien</i> is French for a link.
+            The name says the same: <i lang="fr">lien</i> is French for a link.
           </p>
-        </div>
-        <div class="code">
-          <figure>
-            <figcaption>Before</figcaption>
-            <pre><code>{`const user = (db: Pool) => tool({
-  run: ({ input }) => find(db, input.id),
-});
-
-start({ tools: { user: user(db) } });`}</code></pre>
-          </figure>
-          <figure class="after">
-            <figcaption>With Lyen</figcaption>
-            <pre><code>{`const user = tool({
-  needs: ['db'],
-  run: ({ input, deps }) =>
-    find(deps.db, input.id),
-});
-
-start({ tools: { user }, deps: { `}<button type="button" data-slot data-take aria-pressed="true" aria-label="db. Press to take it away.">db</button>{` } });`}</code></pre>
-            <p class="check" aria-live="polite">
-              <span class="good">
-                Compiles. Take <code>db</code> away.
-              </span>
-              <span class="bad">
-                Property 'db' is missing in type '{'{}'}' but required in type 'Pick&lt;Deps,
-                "db"&gt;'.
-              </span>
-            </p>
-          </figure>
         </div>
       </section>
 
@@ -398,6 +375,70 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
         </p>
       </section>
 
+      <section class="take" id="take">
+        <h2>Take the logo</h2>
+        <p class="wide">
+          Use it to say that something is made with Lyen or works with it. All files are under the{' '}
+          <a href={`${about.home}/blob/${about.ref}/LICENSE`}>MIT license</a>.
+        </p>
+        <ul class="tiles">
+          {tiles.map(({ name, body, piece, ground }) => (
+            <li class="logo">
+              <a href={`/lyen/brand/lyen-logo-${name}.svg`} download>
+                <span class="tile" style={`--tile:${ground}`}>
+                  <svg viewBox="4 4 280 98" aria-hidden="true">
+                    <g transform="translate(-1.143 -1.143) scale(1.2857)">
+                      <path fill={body} d={mark.body} />
+                      <path fill={piece} d={mark.piece} />
+                    </g>
+                    <path fill={body} d={mark.word} />
+                  </svg>
+                </span>
+                <span>Logo {places[name]}</span> <small>SVG</small>
+              </a>
+            </li>
+          ))}
+          {tiles.map(({ name, body, piece, ground }) => (
+            <li>
+              <a href={`/lyen/brand/lyen-mark-${name}.svg`} download>
+                <span class="tile" style={`--tile:${ground}`}>
+                  <span class="fit">
+                    <svg viewBox="4 4 56 56" aria-hidden="true">
+                      <path fill={body} d={mark.body} />
+                      {name !== 'dark' && <path fill={piece} d={mark.piece} />}
+                    </svg>
+                    {name === 'dark' && <span data-slot />}
+                  </span>
+                </span>
+                <span>Mark {places[name]}</span> <small>SVG</small>
+              </a>
+            </li>
+          ))}
+          <li>
+            <a href="/lyen/favicon.svg" download="lyen-favicon.svg">
+              <span class="tile" style="--tile: #0e1113">
+                <svg viewBox="4 4 56 56" width="32" height="32" aria-hidden="true">
+                  <path fill={inks.dark.body} d={mark.body} />
+                  <path fill={inks.dark.piece} d={mark.piece} />
+                </svg>
+              </span>
+              <span>Icon for a tab</span> <small>SVG</small>
+            </a>
+          </li>
+          <li>
+            <a href="/lyen/apple-touch-icon.png" download="lyen-icon.png">
+              <span class="tile" style="--tile: #566067">
+                <img class="app" src="/lyen/apple-touch-icon.png" alt="" width="180" height="180" />
+              </span>
+              <span>Icon for a phone</span> <small>PNG</small>
+            </a>
+          </li>
+        </ul>
+        <button type="button" class="act" data-print>
+          Print this guide
+        </button>
+      </section>
+
       <section class="colors">
         <h2>One square in two hundred</h2>
         <p class="wide">
@@ -463,6 +504,9 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
           <span class="screen">Press a color to copy it.</span> The last number is its contrast on
           the ground: text needs 4.5.
         </p>
+        <button type="button" class="act" data-copy={css} data-name="The colors">
+          Copy all colors as CSS
+        </button>
       </section>
 
       <section class="type">
@@ -480,14 +524,10 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
             text is 400. It is friendly and has no tricks.
           </p>
           <p class="mono">
-            <b>JetBrains Mono</b> is for what a compiler reads: code, names, keys and numbers that
-            stand for a value.
+            <b>JetBrains Mono</b> is for code, names and values.
           </p>
         </div>
-        <p class="wide">
-          Both come with the site and load before the first line is drawn. Until then, a font of the
-          system with the same measures holds their place, so no line moves.
-        </p>
+        <p class="wide">Both are free for everyone, under the SIL Open Font License.</p>
       </section>
 
       <section class="voice">
@@ -521,87 +561,6 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
           It is Lyen, with one capital letter. It is lowercase only in the logo and in code, such as{' '}
           <code>@lyen/core</code>, and never LYEN.
         </p>
-      </section>
-
-      <section class="calm">
-        <h2>Nothing jumps</h2>
-        <div class="keys">
-          {rows.map(([key, name, page]) => (
-            <a href={page} data-key={key}>
-              <kbd class="key" data-slot={key === 'g' ? '' : undefined}>
-                {key.toUpperCase()}
-              </kbd>
-              <span>{name}</span>
-            </a>
-          ))}
-        </div>
-        <div class="facts">
-          <p>
-            <b>A page never jumps.</b> A menu lies above the text and does not push it.{' '}
-            <span class="screen">
-              So far, this page has shifted by <output data-shift>0</output>.
-            </span>
-          </p>
-          <p>
-            <b>One key for one action.</b> Each control can be reached without a mouse. Press G and
-            then one of the letters above.
-          </p>
-          <p>
-            <b>A finger gets 44 pixels.</b> And no page scrolls sideways, down to a window of 320.
-          </p>
-          <p>
-            <b>Less motion is a setting.</b> With it, the piece does not travel. It is already in
-            each socket.
-          </p>
-        </div>
-      </section>
-
-      <section class="speed">
-        <h2>How many runs fit in one frame?</h2>
-        <p class="wide">
-          A screen with 60 frames a second draws one in 16.7 ms. The square below loads the real{' '}
-          <code>@lyen/core</code> and runs a workflow with three steps on your device. Each run
-          checks its input, hands over a client and saves its progress in memory.
-        </p>
-        <div class="race">
-          <button type="button" class="run" data-slot data-run>
-            Run
-          </button>
-          <p aria-live="polite" data-answer>
-            Nothing is loaded or measured until Run is pressed. It takes about two seconds. Below is
-            room for {room.toLocaleString('en')} runs.
-          </p>
-        </div>
-        <canvas aria-hidden="true"></canvas>
-      </section>
-
-      <section class="take" id="take">
-        <h2>Take it with you</h2>
-        <p class="wide">
-          Use the logo to say that something is made with Lyen or works with it. The files are in
-          the repository, under the{' '}
-          <a href={`${about.home}/blob/${about.ref}/LICENSE`}>MIT license</a>.
-        </p>
-        <ul class="files">
-          {files.map(([file, name]) => (
-            <li>
-              <a href={`/lyen/brand/${file}.svg`} download>
-                {name} <small>SVG</small>
-              </a>
-            </li>
-          ))}
-          <li>
-            <button type="button" data-copy={css} data-name="The colors">
-              Copy the colors as CSS
-            </button>
-          </li>
-          <li>
-            <button type="button" data-print>
-              Print this guide <small>PDF or paper</small>
-            </button>
-          </li>
-        </ul>
-        <p class="paper-only">All files are at {url}</p>
       </section>
 
       <section class="finale paper-only">
@@ -653,10 +612,7 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
       if (home) {
         arrow(home);
       }
-      const pages = [...document.querySelectorAll<HTMLAnchorElement>('[data-key]')].map(
-        (one): [string, string] => [one.dataset.key ?? '', one.href],
-      );
-      keys(new Map([['h', '/lyen/'], ...pages]));
+      keys();
       parts();
       print();
     </script>

@@ -15,12 +15,15 @@ function chapter(step: 1 | -1): void {
   }
 }
 
-/**
- * Makes `j` and `k` work, and `g` with a second key, which leads to another page.
- *
- * @param pages - Where each second key leads.
- */
-export function keys(pages: ReadonlyMap<string, string>): void {
+/** Makes `j` and `k` work, and `g` with a second key, which leads to another page. */
+export function keys(): void {
+  // Where each second key leads, such as `h /lyen/`.
+  const pages = new Map(
+    (document.documentElement.dataset.pages ?? '').split(',').map((one): [string, string] => {
+      const [key = '', page = ''] = one.split(' ');
+      return [key, page];
+    }),
+  );
   let first = Number.NEGATIVE_INFINITY;
   document.addEventListener('keydown', (event) => {
     const { key, metaKey, ctrlKey, altKey, timeStamp, target } = event;

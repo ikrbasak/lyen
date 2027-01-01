@@ -1,14 +1,8 @@
 import type { APIRoute, GetStaticPaths, GetStaticPathsItem } from 'astro';
+import { inks } from '#src/brand/inks';
 import { mark } from '#src/mark';
 
 type Ink = { readonly body: string; readonly piece: string };
-
-const inks = {
-  dark: { body: '#f2f4f5', piece: '#e87578' },
-  light: { body: '#14171a', piece: '#c2484c' },
-  white: { body: '#ffffff', piece: '#ffffff' },
-  black: { body: '#000000', piece: '#000000' },
-} as const;
 
 function logo({ body, piece }: Ink): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 288 104" role="img"><title>Lyen</title><path fill="${body}" d="${mark.body}" ${mark.fit}/><path fill="${piece}" d="${mark.piece}" ${mark.fit}/><path fill="${body}" d="${mark.word}"/></svg>\n`;

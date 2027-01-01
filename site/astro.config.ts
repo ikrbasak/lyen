@@ -1,8 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import path from 'node:path';
+import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 import { defineConfig, fontProviders } from 'astro/config';
-import type { AstroIntegration, ViteUserConfig } from 'astro';
+import type { AstroIntegration } from 'astro';
 import { types } from '#scripts/types';
 import { redirects, sections } from '#src/sections';
 
@@ -42,18 +42,6 @@ function home(): AstroIntegration {
   };
 }
 
-// The brand page runs `@lyen/core` in the browser, which has no `node:crypto`.
-type Plugin = NonNullable<ViteUserConfig['plugins']>[number];
-
-function browser(): Plugin {
-  const file = path.resolve('src/brand/crypto.ts');
-  return {
-    name: 'browser',
-    enforce: 'pre',
-    resolveId: (id, _from, { ssr }) => (id === 'node:crypto' && ssr !== true ? file : undefined),
-  };
-}
-
 type Variant = { readonly weight: string; readonly style: 'normal'; readonly src: [string] };
 
 // A variable font from `node_modules`, so that no page asks another host for one.
@@ -89,9 +77,10 @@ export default defineConfig({
     },
   ],
   // The server for writing does not read the plugins of workers, and the build reads only those.
-  vite: { plugins: [browser()], worker: { format: 'es', plugins: () => [browser()] } },
   integrations: [
     home(),
+    // Nothing leads to the brand page for now, so the map for search engines leaves it out as well.
+    sitemap({ filter: (page) => !page.endsWith('/brand/') }),
     starlight({
       title: 'Lyen',
       description:

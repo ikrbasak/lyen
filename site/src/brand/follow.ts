@@ -4,8 +4,6 @@
 // The whole way is worked out once, and the browser moves the piece together with the page. No script
 // runs while it scrolls, so the two can never be a frame apart.
 
-import { cut, inks } from '#src/brand/ink';
-import type { Area } from '#src/brand/ink';
 import type { Seat } from '#src/brand/seat';
 
 const cfg = {
@@ -28,6 +26,8 @@ const cfg = {
   time: 1000,
 } as const;
 
+/** A place on the page or in the window. */
+export type Area = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
 /** A place in the window: the middle of the piece from the top left, and its size. */
 type Box = {
   readonly left: number;
@@ -41,7 +41,6 @@ type Point = { readonly scroll: number; readonly box: Box };
 type Spot = { readonly scroll: number; readonly area: Area };
 type Parts = {
   readonly piece: HTMLElement;
-  readonly words: readonly HTMLElement[];
   readonly ways: Map<HTMLElement, Animation>;
 };
 type Hold = { readonly stop: Stop; readonly from: number; readonly to: number };
@@ -173,9 +172,9 @@ function play(piece: HTMLElement, list: Keyframe[], way: Animation | undefined):
   return made;
 }
 
-// Ties the piece, and the cut of each word, to how far the page is scrolled.
+// Ties the piece to how far the page is scrolled.
 function lay(
-  { piece, words, ways }: Parts,
+  { piece, ways }: Parts,
   { holds, end, base }: { holds: readonly Hold[]; end: number; base: number },
 ): void {
   const part = (scroll: number): number => Math.min(Math.max(scroll / end, 0), 1);
@@ -200,14 +199,6 @@ function lay(
     );
     ways.set(skin, play(skin, colors, ways.get(skin)));
   }
-  for (const { one: word, box } of measure(words)) {
-    const own = area(box);
-    const cuts = way.map(({ offset, one }) => ({
-      offset,
-      clipPath: cut(own, one),
-    }));
-    ways.set(word, play(word, cuts, ways.get(word)));
-  }
 }
 
 /**
@@ -227,7 +218,6 @@ export function follow(piece: HTMLElement, seat?: Seat): void {
   // How much is left to scroll from where the last socket lets go.
   const rest = (stop: Stop): number =>
     Math.max(view.end - stop.box.top + innerHeight * (cfg.rest - cfg.reach), 1);
-  const words = inks();
   const ways = new Map<HTMLElement, Animation>();
   const held = (): Stop | undefined =>
     view.holds.find(({ from, to }) => scrollY >= from && scrollY <= to)?.stop;
@@ -249,7 +239,6 @@ export function follow(piece: HTMLElement, seat?: Seat): void {
       one.toggleAttribute('data-full', one === near);
     }
     piece.toggleAttribute('data-blink', near?.dataset.slot === 'blink');
-    piece.toggleAttribute('data-gone', near?.dataset.gone !== undefined);
   };
   const fit = (): void => {
     root.toggleAttribute('data-live', !calm.matches);
@@ -267,7 +256,7 @@ export function follow(piece: HTMLElement, seat?: Seat): void {
     view.base = Math.max(...stops.map(({ box }) => box.width));
     view.holds = plan(stops, view.end);
     piece.style.setProperty('--base', `${view.base}px`);
-    lay({ piece, words, ways }, view);
+    lay({ piece, ways }, view);
     mark();
   };
   addEventListener('scroll', mark, { passive: true });

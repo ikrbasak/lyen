@@ -16,6 +16,7 @@ catalog:
   '@ai-sdk/openai': ^4.0.145
   '@ai-sdk/openai-compatible': ^3.0.112
   '@ai-sdk/provider': ^4.0.43
+  '@astrojs/sitemap': 3.7.8
   '@astrojs/starlight': ^0.43.4
   '@changesets/changelog-github': ^2.0.1
   '@changesets/cli': ^3.2.0

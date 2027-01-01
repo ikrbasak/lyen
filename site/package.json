@@ -31,6 +31,7 @@
     "@ai-sdk/anthropic": "catalog:",
     "@ai-sdk/openai": "catalog:",
     "@ai-sdk/openai-compatible": "catalog:",
+    "@astrojs/sitemap": "catalog:",
     "@lyen/a2a": "workspace:*",
     "@lyen/acp": "workspace:*",
     "@lyen/ai-sdk": "workspace:*",

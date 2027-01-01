@@ -9,7 +9,6 @@ Lyen is in early alpha. Packages are named \`@lyen/<name>\`, and \`@lyen/core\` 
 
 - [All guides in one file](https://ikrbasak.github.io/lyen/llms-full.txt)
 - [The whole reference in one file](https://ikrbasak.github.io/lyen/llms-reference.txt)
-- [How Lyen looks and sounds](https://ikrbasak.github.io/lyen/brand.md)
 `;
 
 // A list of all pages, as described at https://llmstxt.org.

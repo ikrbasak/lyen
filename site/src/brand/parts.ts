@@ -1,26 +1,8 @@
-// The parts of the brand page that answer: the piece that comes out, the colors, the weight of the
-// type, the run, and how much this page has shifted.
-import { board, room } from '#src/brand/board';
-import type { Show } from '#src/brand/board';
-
-const cfg = {
-  frame: 16.67,
-  said: 1800,
-  places: 3,
-} as const;
+// The parts of the brand page that answer: the colors, and the weight of the type.
+const cfg = { said: 1800 } as const;
 
 function text(place: string, words: string): void {
   document.querySelector(place)?.replaceChildren(words);
-}
-
-function take(): void {
-  for (const button of document.querySelectorAll<HTMLElement>('[data-take]')) {
-    button.addEventListener('click', () => {
-      const isOut = button.toggleAttribute('data-gone');
-      button.setAttribute('aria-pressed', String(!isOut));
-      document.dispatchEvent(new Event('slot'));
-    });
-  }
 }
 
 const shown: { timer?: ReturnType<typeof setTimeout> } = {};
@@ -76,69 +58,8 @@ function weigh(): void {
   });
 }
 
-function run(show: Show | undefined, done: () => void): void {
-  show?.start();
-  text('[data-answer]', 'Running on your device, in a thread of its own. The page stays free.');
-  const worker = new Worker(new URL('bench.ts', import.meta.url), { type: 'module' });
-  const end = (words: string): void => {
-    text('[data-answer]', words);
-    worker.terminate();
-    done();
-  };
-  worker.addEventListener('message', ({ data }: MessageEvent<{ time: number }>) => {
-    const runs = Math.floor(cfg.frame / data.time);
-    show?.end(runs);
-    end(
-      `${runs.toLocaleString('en')} runs fit in one frame here. One takes ${data.time.toFixed(cfg.places)} ms, the median of five rounds. ${runs > room ? 'That is more than the boxes below have room for.' : 'Each white box below is one of them.'}`,
-    );
-  });
-  worker.addEventListener('error', () => {
-    show?.end();
-    end('This browser could not run it.');
-  });
-}
-
-// It runs on each click, one at a time. A click while it runs does nothing.
-function race(): void {
-  const button = document.querySelector<HTMLElement>('[data-run]');
-  const show = board();
-  const turn = (isBusy: boolean): void => {
-    button?.setAttribute('aria-disabled', String(isBusy));
-  };
-  button?.addEventListener('click', () => {
-    if (button.ariaDisabled === 'true') {
-      return;
-    }
-    turn(true);
-    run(show, () => {
-      turn(false);
-    });
-  });
-}
-
-function shift(): void {
-  let sum = 0;
-  new PerformanceObserver((list) => {
-    for (const entry of list.getEntries()) {
-      // What a reader causes, such as with the weight of the type, does not count.
-      const isOwn = 'hadRecentInput' in entry && entry.hadRecentInput === true;
-      if (!isOwn && 'value' in entry && typeof entry.value === 'number') {
-        sum += entry.value;
-      }
-    }
-    text('[data-shift]', sum === 0 ? '0' : sum.toFixed(cfg.places));
-  }).observe({ type: 'layout-shift', buffered: true });
-}
-
 /** Makes all of it work. Call it once. */
 export function parts(): void {
-  take();
   copy();
   weigh();
-  race();
-  if (PerformanceObserver.supportedEntryTypes.includes('layout-shift')) {
-    shift();
-  } else {
-    text('[data-shift]', 'an amount that this browser does not tell');
-  }
 }

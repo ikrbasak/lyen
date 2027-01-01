@@ -36,14 +36,12 @@
     /* The rose for a light ground. */
     --rose: #c2484c !important;
     --side: 0px;
-    --big: 1.75rem;
     color-scheme: light;
     font-size: 10pt;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
-  :is(.screen, .piece, .ink, .weight, .check, .speed, .files, .said, .end, .sky),
-  .after .check {
+  :is(.screen, .piece, .weight, .act, .said, .end, .sky) {
     display: none !important;
   }
   .paper-only {
@@ -52,10 +50,10 @@
   section {
     padding-block: 0 11mm;
   }
-  :is(h2, h3, figcaption) {
+  :is(h2, h3) {
     break-after: avoid;
   }
-  :is(p, li, tr, figure, .sheet, .logo, .wall, .keys, .wrong, .plan, .split, .rules, .roles li) {
+  :is(p, li, tr, .sheet, .wall, .wrong, .plan, .split, .rules, .roles li) {
     break-inside: avoid;
   }
   p {
@@ -147,12 +145,9 @@
     color: var(--white);
   }
 
-  :is(.split, .plan, .faces, .facts) {
+  :is(.split, .plan, .faces) {
     grid-template-columns: 1fr 1fr;
     gap: 6mm 10mm;
-  }
-  pre {
-    font-size: 7.5pt;
   }
   .tiny {
     width: 5mm;
@@ -163,7 +158,7 @@
   .scale {
     flex-wrap: nowrap;
     gap: 2mm;
-    margin-top: 5mm;
+    margin-top: 3mm;
   }
 
   /* The colors stay those of the screen, and all of them show. */
@@ -246,28 +241,50 @@
   .faces {
     margin-top: 6mm;
   }
-  .facts {
-    gap: 3mm 10mm;
-    margin-top: 6mm;
-  }
   .colors h3 {
     margin-top: 5mm;
   }
   .colors .note {
     margin-top: 3mm;
   }
-  .key.key {
-    width: 18mm;
+  /* The files fill a page, and keep the colors of the screen. */
+  .tiles {
+    gap: 4mm;
+    margin-top: 6mm;
+  }
+  .tiles .logo {
+    grid-column: span 6;
+  }
+  .tiles li:not(.logo) {
+    grid-column: span 4;
+  }
+  .tile {
+    aspect-ratio: 1.8;
+  }
+  .logo .tile {
+    aspect-ratio: 2.4;
+  }
+  .logo .tile svg {
+    width: 54%;
+  }
+  .tile .fit {
+    width: 26%;
+  }
+  .tile .app {
+    width: 31%;
+  }
+  .tiles a {
+    font-size: 8pt;
+  }
+  .tile {
+    margin-bottom: 1.5mm;
+  }
+  :root .tile [data-slot] {
+    background: #e87578;
   }
   .take {
     padding-bottom: 0;
     break-inside: avoid;
-  }
-  .take .paper-only {
-    margin-top: 1em;
-  }
-  .keys a {
-    min-width: 18mm;
   }
 
   /* The end of the screen, with a full stop, because paper leads nowhere. */

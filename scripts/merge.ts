@@ -102,7 +102,8 @@ export function merge(from: string): boolean {
     return false;
   }
   const stable = show(incoming, '.changeset/pre.json') === undefined;
-  const mine = new Set(Object.values(folders).flatMap((folder) => changesets(folder)));
+  // What is here but not released yet stays new, also if the other branch has released it.
+  const mine = new Set(changesets(folders.told));
   const args = ['-c', 'merge.directoryRenames=false', 'merge', '--no-commit', '--no-ff', incoming];
   spawnSync('git', args, { cwd: root, stdio: 'inherit' });
   settle({ incoming, base, owner: stable ? incoming : 'HEAD' });

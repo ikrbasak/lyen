@@ -44,20 +44,8 @@ function upload(all: readonly Body[], parents: readonly string[]): void {
   }
 }
 
-/**
- * Commits what is staged, or the merge that has begun. GitHub makes the commit for the GitHub App and signs
- * it, so no key is needed. It refuses if somebody has pushed in the meantime: the release of
- * that push then takes these changes along.
- *
- * @param branch - Where the commit goes.
- * @param title - The first line of the message.
- * @param other - The commit that was merged, if any.
- * @returns The id of the commit.
- */
-export function commit(branch: string, title: string, other?: string): string {
-  execFileSync('git', ['add', '--all']);
-  const head = read('git', 'rev-parse', 'HEAD').trim();
-  const parents = other === undefined ? [head] : [head, other];
+// Makes the commit. It is on no branch yet.
+function make(title: string, parents: readonly string[]): string {
   const wanted = read('git', 'write-tree').trim();
   const all = files(wanted);
   upload(all, parents);
@@ -66,17 +54,52 @@ export function commit(branch: string, title: string, other?: string): string {
     throw new Error(`GitHub has other files: ${tree} is not ${wanted}`);
   }
   const { BOT: author = '' } = process.env;
-  const made = ask('POST', 'commits', {
-    message: `${title}\n\nSigned-off-by: ${author}`,
-    tree,
-    parents,
-  });
-  if (field(field(made, 'verification'), 'verified') !== true) {
-    throw new Error(
-      `GitHub did not sign the commit: ${JSON.stringify(field(made, 'verification'))}`,
-    );
+  const message = `${title}\n\nSigned-off-by: ${author}`;
+  const made = ask('POST', 'commits', { message, tree, parents });
+  const proof = field(made, 'verification');
+  if (field(proof, 'verified') !== true) {
+    throw new Error(`GitHub did not sign the commit: ${JSON.stringify(proof)}`);
   }
-  const sha = idof(made);
+  return idof(made);
+}
+
+function head(): string {
+  execFileSync('git', ['add', '--all']);
+  return read('git', 'rev-parse', 'HEAD').trim();
+}
+
+/**
+ * Commits all changes. GitHub makes the commit for the GitHub App and signs it, so no key is needed.
+ * It refuses if somebody has pushed in the meantime: the release of that push then takes these
+ * changes along.
+ *
+ * @param branch - Where the commit goes.
+ * @param title - The first line of the message.
+ * @returns The id of the commit.
+ */
+export function commit(branch: string, title: string): string {
+  const sha = make(title, [head()]);
   ask('PATCH', `refs/heads/${branch}`, { sha, force: false });
+  return sha;
+}
+
+/**
+ * Commits the merge that has begun to a new branch, so that it can be checked first.
+ *
+ * @param branch - The new branch. One that an earlier try has left is replaced.
+ * @param title - The first line of the message.
+ * @param other - The commit that was merged.
+ * @returns The id of the commit.
+ */
+export function propose(branch: string, title: string, other: string): string {
+  const sha = make(title, [head(), other]);
+  const ref = `refs/heads/${branch}`;
+  // GitHub gives a list of all that begin with the name.
+  const left = JSON.stringify(ask('GET', `matching-refs/heads/${branch}`)).includes(`"${ref}"`);
+  if (left) {
+    ask('PATCH', ref, { sha, force: true });
+  } else {
+    ask('POST', 'refs', { ref, sha });
+  }
   return sha;
 }

@@ -3,7 +3,7 @@ import { appendFileSync } from 'node:fs';
 import process from 'node:process';
 import { parseArgs } from 'node:util';
 import { parse } from '#scripts/channel';
-import { commit } from '#scripts/commit';
+import { commit, propose } from '#scripts/commit';
 import { merge } from '#scripts/merge';
 import { notes } from '#scripts/notes';
 import { approval, known, promote } from '#scripts/registry';
@@ -31,11 +31,13 @@ async function version(name: string | undefined): Promise<void> {
   }
 }
 
-// Brings a released branch into another one, which has to be checked out.
-function back(from: string, to: string | undefined): void {
-  if (merge(from) && actions !== undefined && to !== undefined) {
+// Brings one branch into another, which has to be checked out.
+function bring(from: string, to: string | undefined): void {
+  if (merge(from) && output !== undefined && to !== undefined) {
     const other = read('git', 'rev-parse', from).trim();
-    commit(to, `chore: merge ${from.replace('origin/', '')} into ${to}`, other);
+    const name = from.replace('origin/', '');
+    const sha = propose(`merge/${name}-into-${to}`, `chore: merge ${name} into ${to}`, other);
+    appendFileSync(output, `commit=${sha}\n`);
   }
 }
 
@@ -44,7 +46,7 @@ const [task, name, value] = positionals;
 if (task === 'version') {
   await version(name);
 } else if (task === 'merge' && name !== undefined) {
-  back(name, value);
+  bring(name, value);
 } else if (task === 'notes' && name !== undefined) {
   console.log(notes(name));
 } else if (task === 'wait' && name !== undefined) {

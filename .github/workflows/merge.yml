@@ -1,0 +1,94 @@
+# Merges one of the branches `alpha`, `beta` and `main` into another. The merge is made on a branch
+# for that, and only gets to the other one when it has passed every check. RELEASING.md describes it.
+name: merge
+
+on:
+  workflow_call:
+    inputs:
+      from:
+        type: string
+        required: true
+      to:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: merge-into-${{ inputs.to }}
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      commit: ${{ steps.merge.outputs.commit }}
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-workflows: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          version: 2026.12.5
+          install: false
+      - run: mise install --locked
+      - name: Look up who commits
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          BOT: ${{ steps.app.outputs.app-slug }}[bot]
+        run: |
+          id=$(gh api "users/$BOT" --jq .id)
+          echo "BOT=$BOT <$id+$BOT@users.noreply.github.com>" >> "$GITHUB_ENV"
+      - id: merge
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          FROM: ${{ inputs.from }}
+          TO: ${{ inputs.to }}
+        run: |
+          if ! git rev-parse --verify --quiet "origin/$TO" > /dev/null; then
+            echo "::notice::There is no branch $TO"
+            exit
+          fi
+          git config user.name "${BOT%% <*}"
+          git config user.email "$(sed 's/.*<\(.*\)>/\1/' <<< "$BOT")"
+          git checkout --quiet --detach "origin/$TO"
+          node scripts/release.ts merge "origin/$FROM" "$TO"
+
+  check:
+    needs: make
+    if: needs.make.outputs.commit != ''
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.make.outputs.commit }}
+
+  land:
+    needs: [make, check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-workflows: write
+      # GitHub refuses it if somebody has pushed in the meantime. Running all jobs again helps then.
+      - env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          COMMIT: ${{ needs.make.outputs.commit }}
+          FROM: ${{ inputs.from }}
+          TO: ${{ inputs.to }}
+        run: |
+          refs="repos/$GITHUB_REPOSITORY/git/refs/heads"
+          gh api --method PATCH "$refs/$TO" -f sha="$COMMIT" -F force=false --silent
+          gh api --method DELETE "$refs/merge/$FROM-into-$TO" --silent

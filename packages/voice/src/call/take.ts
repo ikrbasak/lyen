@@ -1,7 +1,6 @@
 import type { Piece } from '#src/ahead';
 import type { LivePart } from '#src/live';
-
-const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
+import { segments } from '#src/segments';
 
 /** A piece of sound that may be played. */
 export type Sip = {
@@ -101,7 +100,7 @@ export function heardof(take: Take): string {
   }
   const end = ms === 0 ? 0 : (said.length * time) / ms;
   let got = '';
-  for (const { segment } of segmenter.segment(said)) {
+  for (const { segment } of segments(said, 'word')) {
     if (got.length + segment.length > end) {
       break;
     }

@@ -8,10 +8,15 @@ const dense =
 // Accents are optional when people type in these scripts. In others they are letters.
 const accents = /(?<=[\p{Script=Latin}\p{Script=Greek}])[\u{300}-\u{36F}]+/gu;
 
-const segmenter = new Intl.Segmenter('en', { granularity: 'word' });
+// Made once it is needed, because it takes longer than all else when the package is loaded.
+const now: { segmenter?: Intl.Segmenter } = {};
 
 function cut(run: string): readonly string[] {
-  return dense.test(run) ? Array.from(segmenter.segment(run), ({ segment }) => segment) : [run];
+  if (!dense.test(run)) {
+    return [run];
+  }
+  now.segmenter ??= new Intl.Segmenter('en', { granularity: 'word' });
+  return Array.from(now.segmenter.segment(run), ({ segment }) => segment);
 }
 
 /**

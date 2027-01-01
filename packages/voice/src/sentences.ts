@@ -1,8 +1,9 @@
+import { segments } from '#src/segments';
+
 // `least` keeps "Yes." from being a request of its own, and `most` is well below what speech models
 // take at once.
 const cfg = { least: 12, most: 600 } as const;
 
-const segmenter = new Intl.Segmenter(undefined, { granularity: 'sentence' });
 const sound = /[\p{L}\p{N}]/u;
 
 // Whether there is anything to say, and enough of it.
@@ -16,7 +17,7 @@ type Cut = { readonly whole: readonly string[]; readonly rest: string };
 function cut(text: string): Cut {
   const whole: string[] = [];
   let open = '';
-  for (const { segment } of segmenter.segment(text)) {
+  for (const { segment } of segments(text, 'sentence')) {
     if (ready(open, cfg.least)) {
       whole.push(open);
       open = '';

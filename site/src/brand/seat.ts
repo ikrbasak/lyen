@@ -2,27 +2,24 @@
 // piece of the page comes apart, and its squares become the large one. All of it follows the scrolling,
 // so it stands still when the reader does.
 
+import { plan } from '#src/brand/band';
+import type { Part, Plan, Spot, Square } from '#src/brand/band';
 import { soft } from '#src/brand/field';
 
 const cfg = {
-  /** How many squares fit into the shorter side of the window. Each pair is for a wide and a tall one. */
-  grid: { wide: 104, tall: 78 },
-  /** Where the band begins, as a part of the height. */
-  top: { wide: 0.66, tall: 0.5 },
-  /** The piece, as a part of the height of a wide window, or of the width of a tall one. */
-  piece: { wide: 0.25, tall: 0.42 },
-  /** The same as in the mark: the gap as a part of the piece, and its corner, which is `--round`. */
-  gap: 0.125,
+  /** The round corner of a square, as `--round`, and its size when it is full, as a part of its place. */
   round: 0.375,
-  /** How large a square is, as a part of its place. */
-  size: { dim: 0.14, band: 0.3, wave: 0.64, rose: 0.6, light: 0.34, full: 1.03 },
-  wave: { across: 8, down: 3.2 },
-  /** The piece goes in one for this part of the way. Then its squares leave one after the other, over the
-      next part: first those at the bottom left. */
+  full: 1.03,
+  /** The piece goes in one until so much is left to scroll, as a part of the height of the window, but
+      at least for this part of the way. On the way it gets as small as `small`, in pixels. */
+  rest: 0.8,
   whole: 0.3,
-  late: { down: 0.55, across: 0.25, noise: 0.2, most: 0.28 },
-  /** Ready a little before the page ends. */
-  end: 0.94,
+  small: 48,
+  shrink: 4,
+  /** Then its squares leave one after the other, first those at the bottom left. All of this are parts of
+      what is left. They are ready a little before the page ends. */
+  late: { down: 0.55, across: 0.25, noise: 0.2, most: 0.4 },
+  end: 0.92,
   /** How softly each starts and stops, and how soon it goes to the side, so that it avoids the title. */
   way: { soft: 0.55, side: 0.62 },
   sway: { across: 0.16, down: 0.13 },
@@ -37,70 +34,15 @@ const cfg = {
 
 /** The square of the piece on the page. */
 export type Place = { readonly left: number; readonly top: number; readonly width: number };
-/** Shows how far the squares are on their way, from 0 to 1. Without a place, all have arrived. */
-export type Seat = (from: Place | undefined, part: number) => void;
+/** Shows how far the squares are on their way, from 0 to 1, and how much has to be scrolled for all of it.
+    Without a place, all have arrived. */
+export type Seat = (from: Place | undefined, part: number, length?: number) => void;
 
-type Spot = { readonly left: number; readonly top: number };
-/** A square: its middle, and its size. */
-export type Square = Spot & { readonly size: number };
-/** One of the large piece, and where it is in it, from 0 to 1. */
-type Part = Square & { readonly across: number; readonly down: number };
-/** All squares of the end: small dots above the band, the band, and the piece in it. */
-export type Plan = {
-  readonly step: number;
-  readonly dim: readonly Square[];
-  readonly band: readonly Square[];
-  readonly piece: readonly Part[];
-};
 type Pen = CanvasRenderingContext2D;
 
 function noise(seed: number): number {
   const value = Math.sin(seed * cfg.noise.left) * cfg.noise.scale;
   return value - Math.floor(value);
-}
-
-// From 0 to 1 and back.
-function wave(angle: number): number {
-  return cfg.half + cfg.half * Math.sin(angle);
-}
-
-// Whether a place is outside of the round corner at the bottom left of a box, seen from that corner.
-function isCut(right: number, up: number, round: number): boolean {
-  return right < round && up < round && Math.hypot(round - right, round - up) > round;
-}
-
-/**
- * Puts the squares of the end in their places.
- *
- * @param width - How wide the window or the sheet of paper is.
- * @param height - How high it is.
- * @param own - How far apart two squares are, if not as on a screen.
- * @returns The squares.
- */
-export function plan(width: number, height: number, own?: number): Plan {
-  const shape = width > height ? 'wide' : 'tall';
-  const step = own ?? Math.min(width, height) / cfg.grid[shape];
-  const [wide, high] = [Math.ceil(width / step), Math.ceil(height / step)];
-  const top = Math.round(high * cfg.top[shape]);
-  const side = Math.round((shape === 'wide' ? high : wide) * cfg.piece[shape]);
-  const gap = Math.round(side * cfg.gap);
-  const list: { dim: Square[]; band: Square[]; piece: Part[] } = { dim: [], band: [], piece: [] };
-  for (let index = 0; index < wide * high; index += 1) {
-    const [left, down] = [(index % wide) + cfg.half, Math.floor(index / wide) + cfg.half];
-    const [right, up] = [left - wide + side, top + side - down];
-    const put = (size: number): Square => ({ left: left * step, top: down * step, size });
-    if (down < top) {
-      list.dim.push(put(step * cfg.size.dim));
-    } else if (right > 0 && up > 0 && !isCut(right, up, side * cfg.round)) {
-      const size = cfg.size.rose + (cfg.size.light * (right + up)) / (side + side);
-      list.piece.push({ ...put(step * size), across: right / side, down: 1 - up / side });
-    } else if (right < -gap || up < -gap || isCut(right + gap, up + gap, side * cfg.round + gap)) {
-      const angle = (left / wide) * cfg.wave.across;
-      const light = wave(angle - ((down - top) / (high - top)) * cfg.wave.down);
-      list.band.push(put(step * (cfg.size.band + cfg.size.wave * light)));
-    }
-  }
-  return { step, ...list };
 }
 
 // Each has the round corner of the piece.
@@ -127,6 +69,8 @@ type Way = {
   readonly from: Place;
   /** The top left of the large piece. */
   readonly goal: Spot;
+  /** The part of the way on which it goes in one. */
+  readonly whole: number;
   readonly to: Place;
   readonly part: number;
   readonly step: number;
@@ -142,30 +86,35 @@ function ease(part: number): number {
 }
 
 // Where the small piece is, as long as it has squares.
-function carry({ from, goal }: Way, part: number): Spot {
+function carry({ from, goal, whole }: Way, part: number): Place {
   const go = ease(part);
-  return { left: mix(from.left, goal.left, go ** cfg.way.side), top: mix(from.top, goal.top, go) };
+  const less = soft((part * cfg.shrink) / whole);
+  return {
+    left: mix(from.left, goal.left, go ** cfg.way.side),
+    top: mix(from.top, goal.top, go),
+    width: mix(from.width, Math.min(from.width, cfg.small), less),
+  };
 }
 
 // Where a square is: first in the small piece, and then on its way from there to the large one.
 function fly(one: Part, index: number, way: Way): Square {
-  const { from, to, part, step } = way;
+  const { to, part, step, whole } = way;
   const { down, across, noise: wild, most } = cfg.late;
-  const late = (1 - one.down) * down + one.across * across + noise(index) * wild;
-  const start = cfg.whole + late * most;
-  const time = cfg.end - cfg.whole - most;
-  const own = Math.min(Math.max((part - start) / time, 0), 1);
+  const late = ((1 - one.down) * down + one.across * across + noise(index) * wild) * most;
+  const left = 1 - whole;
+  const time = ((part - whole) / left - late) / (cfg.end - most);
+  const own = Math.min(Math.max(time, 0), 1);
   const go = ease(own);
   const sway = Math.sin(Math.PI * own);
   const bend = (seed: number): number => (noise(index + seed) - cfg.half) * sway;
-  const spot = carry(way, Math.min(part, start));
-  const first = (from.width / to.width) * step * cfg.size.full;
+  const spot = carry(way, Math.min(part, whole + late * left));
+  const first = (spot.width / to.width) * step * cfg.full;
   return {
     left:
-      mix(spot.left + one.across * from.width, to.left + one.left, go) +
+      mix(spot.left + one.across * spot.width, to.left + one.left, go) +
       bend(cfg.noise.across) * innerWidth * cfg.sway.across,
     top:
-      mix(spot.top + one.down * from.width, to.top + one.top, go) +
+      mix(spot.top + one.down * spot.width, to.top + one.top, go) +
       bend(cfg.noise.down) * innerHeight * cfg.sway.down,
     size: mix(first, one.size, go),
   };
@@ -173,8 +122,7 @@ function fly(one: Part, index: number, way: Way): Square {
 
 // The small piece, as long as it goes in one.
 function small(way: Way): Square {
-  const { left, top } = carry(way, way.part);
-  const { width } = way.from;
+  const { left, top, width } = carry(way, way.part);
   return { left: left + width * cfg.half, top: top + width * cfg.half, size: width };
 }
 
@@ -220,9 +168,10 @@ export function seat(end: HTMLElement, sky: HTMLCanvasElement): Seat | undefined
   if (!canvas || !still || !moving) {
     return undefined;
   }
-  const now: { from: Place | undefined; part: number; full: number; plan: Plan } = {
+  const now: { from: Place | undefined; part: number; length: number; full: number; plan: Plan } = {
     from: undefined,
     part: 1,
+    length: 1,
     full: 0,
     plan: plan(canvas.clientWidth, canvas.clientHeight),
   };
@@ -245,16 +194,18 @@ export function seat(end: HTMLElement, sky: HTMLCanvasElement): Seat | undefined
     }
     const [{ left, top: down } = { left: 0, top: 0 }] = piece;
     const goal = { left: to.left + left, top: to.top + down };
-    const way = from && { from, to, goal, part, step };
-    const list =
-      way && part <= cfg.whole
-        ? [small(way)]
-        : piece.map((one, index) =>
-            way
-              ? fly(one, index, way)
-              : { left: to.left + one.left, top: to.top + one.top, size: one.size },
-          );
-    const most = step * cfg.size.full;
+    const whole = Math.max(1 - (innerHeight * cfg.rest) / now.length, cfg.whole);
+    const way = from && { from, to, goal, whole, part, step };
+    const isWhole = way !== undefined && part <= way.whole;
+    sky.toggleAttribute('data-whole', isWhole);
+    const list = isWhole
+      ? [small(way)]
+      : piece.map((one, index) =>
+          way
+            ? fly(one, index, way)
+            : { left: to.left + one.left, top: to.top + one.top, size: one.size },
+        );
+    const most = step * cfg.full;
     fill(
       moving,
       list.map((one) => ({
@@ -283,9 +234,8 @@ export function seat(end: HTMLElement, sky: HTMLCanvasElement): Seat | undefined
       draw();
     });
   }
-  return (from, part) => {
-    now.from = from;
-    now.part = part;
+  return (from, part, length = 1) => {
+    Object.assign(now, { from, part, length });
     draw();
   };
 }

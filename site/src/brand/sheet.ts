@@ -1,9 +1,9 @@
 // The cover and the last page of the printed guide: the same squares as on the screen, as shapes and not as
 // pixels, so that they are sharp on each printer. They fade out towards the title.
 
+import { plan } from '#src/brand/band';
+import type { Square as Middle } from '#src/brand/band';
 import { cover, soft } from '#src/brand/field';
-import { plan } from '#src/brand/seat';
-import type { Square as Middle } from '#src/brand/seat';
 import { mark } from '#src/mark';
 
 const cfg = {

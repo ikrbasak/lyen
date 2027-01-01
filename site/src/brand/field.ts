@@ -6,7 +6,7 @@ import { mark } from '#src/mark';
 
 const cfg = {
   /** The distance of two squares: a part of the shorter side of the window, and at least so much. The
-      same as at the end of the page, see `seat.ts`. */
+      same as at the end of the page, see `band.ts`. */
   cell: { wide: 104, tall: 78, least: 4.5 },
   /** The mark fills a box of 56, which starts at 4. */
   box: { size: 56, from: 4 },

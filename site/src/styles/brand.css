@@ -837,11 +837,7 @@ s {
   border-color: var(--white);
 }
 
-/* The mark once more. Here the piece comes apart, see `src/brand/seat.ts`. */
-.last {
-  width: clamp(6rem, 12vw, 10rem);
-  margin-top: clamp(3rem, 8vw, 6rem);
-}
+/* The squares on their way to the end, see `src/brand/seat.ts`. */
 .sky {
   position: absolute;
   z-index: -1;
@@ -850,6 +846,10 @@ s {
   width: 100%;
   height: 100lvh;
   pointer-events: none;
+}
+/* In one piece it lies above everything, as on all its ways. Its squares pass behind the title. */
+.sky[data-whole] {
+  z-index: 10;
 }
 .end {
   position: relative;

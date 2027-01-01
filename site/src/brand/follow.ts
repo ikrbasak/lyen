@@ -224,12 +224,9 @@ export function follow(piece: HTMLElement, seat?: Seat): void {
     end: number;
     base: number;
   } = { holds: [], end: 1, base: 1 };
-  // How far the page is scrolled from where the last socket lets go, to the end.
-  const last = (): number => {
-    const stop = view.holds.at(-1)?.stop;
-    const from = stop ? stop.box.top - innerHeight * (cfg.rest - cfg.reach) : view.end;
-    return Math.min(Math.max((scrollY - from) / Math.max(view.end - from, 1), 0), 1);
-  };
+  // How much is left to scroll from where the last socket lets go.
+  const rest = (stop: Stop): number =>
+    Math.max(view.end - stop.box.top + innerHeight * (cfg.rest - cfg.reach), 1);
   const words = inks();
   const ways = new Map<HTMLElement, Animation>();
   const held = (): Stop | undefined =>
@@ -243,8 +240,9 @@ export function follow(piece: HTMLElement, seat?: Seat): void {
       }
     }
     const stop = view.holds.at(-1)?.stop;
-    const part = seat ? last() : 0;
-    seat?.(stop && area(stop.box), part);
+    const length = stop ? rest(stop) : 1;
+    const part = seat ? Math.min(Math.max(1 - (view.end - scrollY) / length, 0), 1) : 0;
+    seat?.(stop && area(stop.box), part, length);
     const near = part > 0 ? undefined : held()?.one;
     piece.toggleAttribute('data-apart', part > 0);
     for (const one of document.querySelectorAll('[data-slot]')) {

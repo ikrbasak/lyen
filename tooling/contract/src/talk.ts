@@ -134,6 +134,11 @@ export const talking: readonly Case<Talk>[] = [
       return during([left, right], async () => {
         await Promise.all([left.say('Hi', { id: 'a' }), right.say('Hi', { id: 'a' })]);
         await until(left, 1);
+        // The message is read a moment before its run ends, and `say` names a run that is active.
+        await poll(async () => {
+          const runs = await right.app.runs();
+          return runs.length === 0 ? runs : undefined;
+        });
         const again = await right.say('Hi', { id: 'a' });
         await right.say('Bye', { id: 'b' });
         return [again, await until(right, 2)];

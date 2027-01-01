@@ -1,4 +1,7 @@
-// The brand page on paper, or as a PDF. `brand-print.css` has the looks, and this adds the date.
+// The brand page on paper, or as a PDF. `brand-print.css` has the looks, and this adds the date and the
+// picture on the cover.
+
+import { sheet } from '#src/brand/sheet';
 
 const plural = new Intl.PluralRules('en', { type: 'ordinal' });
 const ends: Readonly<Record<string, string>> = { one: 'st', two: 'nd', few: 'rd' };
@@ -29,6 +32,16 @@ function stamp(): void {
 export function print(): void {
   stamp();
   addEventListener('beforeprint', stamp);
+  addEventListener(
+    'beforeprint',
+    () => {
+      const picture = document.querySelector<SVGElement>('.cover svg');
+      if (picture) {
+        sheet(picture);
+      }
+    },
+    { once: true },
+  );
   for (const button of document.querySelectorAll('[data-print]')) {
     button.addEventListener('click', () => {
       globalThis.print();

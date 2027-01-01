@@ -45,6 +45,13 @@ type Cell = {
   readonly off: Spot;
   readonly speed: Spot;
 };
+/** So many squares next to and below each other, this far apart, with the mark in a box. */
+export type Grid = {
+  readonly wide: number;
+  readonly high: number;
+  readonly step: number;
+  readonly box: DOMRect;
+};
 /** All squares, and the numbers that are drawn. */
 export type Field = {
   readonly width: number;
@@ -93,11 +100,15 @@ function color(canvas: HTMLElement, name: string, power = 1): Color {
   );
 }
 
-// How much of each square is in the mark. The browser draws it with one pixel for each.
-function cover(
-  path: string,
-  { wide, high, step, box }: { wide: number; high: number; step: number; box: DOMRect },
-): (index: number) => number {
+/**
+ * Tells how much of each square is in a shape. The browser draws it with one pixel for each.
+ *
+ * @param path - A part of the mark.
+ * @param grid - How many squares there are, how far apart they are, and where the mark is.
+ * @returns What tells it for the number of a square, from 0 to 1.
+ */
+export function cover(path: string, grid: Grid): (index: number) => number {
+  const { wide, high, step, box } = grid;
   const sheet = new OffscreenCanvas(wide, high).getContext('2d');
   sheet?.scale(1 / step, 1 / step);
   sheet?.translate(box.left, box.top);

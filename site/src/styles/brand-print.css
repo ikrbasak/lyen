@@ -9,6 +9,8 @@
   }
 }
 @page :first {
+  margin: 0;
+
   @bottom-right {
     content: none;
   }
@@ -94,31 +96,38 @@
   .cover.cover {
     position: relative;
     display: grid;
-    align-content: end;
-    height: 250mm;
-    max-height: 96vh;
-    padding-block: 0;
+    grid-template-rows: 1fr auto;
+    height: 100vh;
+    padding: 0 16mm 20mm;
     break-after: page;
   }
-  .cover .giant {
-    position: absolute;
-    top: 26mm;
-    right: 0;
-    width: 105mm;
+  /* The picture goes from edge to edge, and down to the line. */
+  .cover .say {
+    position: relative;
+    display: grid;
+    align-content: end;
+    margin-inline: -16mm;
+    padding: 0 16mm 12mm;
   }
-  .cover .in {
+  .cover svg {
     position: absolute;
-    top: 0;
-    left: 42.857%;
-    width: 57.143%;
-    height: 57.143%;
-    border-end-start-radius: var(--round);
-    background: var(--rose);
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .cover .say > p {
+    position: relative;
+  }
+  .cover .rose {
+    fill: var(--rose);
+  }
+  .cover .dim {
+    fill: var(--line);
   }
   .title {
     max-width: 11ch;
     color: var(--white);
-    font-size: calc(1rem + 7vw);
+    font-size: 45.6pt;
     font-weight: 660;
     letter-spacing: -0.04em;
     line-height: 0.98;
@@ -132,7 +141,6 @@
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 4mm 10mm;
-    margin-top: 12mm;
     padding-top: 5mm;
     border-top: var(--edge);
     font-size: 1rem;

@@ -1,6 +1,6 @@
 {
   "name": "@lyen/rag",
-  "version": "0.1.0-alpha.4",
+  "version": "0.1.0",
   "description": "Let agents search your documents by meaning and keywords",
   "keywords": [
     "agents",

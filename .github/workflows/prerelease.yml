@@ -1,0 +1,36 @@
+# Publishes an alpha or a beta. The workflow `release` has checked it, and its commit with the new
+# versions starts this one. It is a file of its own because npm gives permissions to a file, and a
+# stable version must never get to npm without an approval. RELEASING.md describes it.
+name: prerelease
+
+on:
+  push:
+    branches: [alpha, beta]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: >-
+      github.event.sender.type == 'Bot' &&
+      startsWith(github.event.head_commit.message, 'chore: release ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Only `alpha` and `beta` may use it, and npm asks for it.
+    environment: prerelease
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          version: 2026.12.5
+          install: false
+      - run: mise install --locked
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build
+      - run: pnpm -r publish --tag candidate --access public --no-git-checks

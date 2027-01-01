@@ -8,7 +8,7 @@ A push to one of three branches releases all packages together, with the same ve
 | `beta`  | `beta`   | `0.2.0-beta.5`  | `npm install @lyen/core@beta`  |
 | `main`  | `latest` | `0.2.0`         | `npm install @lyen/core`       |
 
-An alpha or a beta goes to npm by itself. The owner approves each stable version once, on [npm](https://www.npmjs.com/settings/ikrbasak/staged-packages). Everything happens in [`release.yml`](.github/workflows/release.yml).
+An alpha or a beta goes to npm by itself. The owner approves each stable version once, on [npm](https://www.npmjs.com/settings/ikrbasak/staged-packages). Everything happens in [`release.yml`](.github/workflows/release.yml), except that [`prerelease.yml`](.github/workflows/prerelease.yml) publishes an alpha or a beta.
 
 You never write a version, edit a changelog, or move or delete a changeset. The pipeline does that and commits it to the branch.
 
@@ -122,12 +122,12 @@ pnpm turbo run build
 pnpm --filter @lyen/NAME publish --access public --tag alpha --no-git-checks
 ```
 
-Then open `https://www.npmjs.com/package/@lyen/NAME/access` and add two trusted publishers. Both are for GitHub Actions, user `ikrbasak`, repository `lyen` and workflow `release.yml`:
+Then open `https://www.npmjs.com/package/@lyen/NAME/access` and add two trusted publishers. Both are for GitHub Actions, user `ikrbasak` and repository `lyen`:
 
-| Environment  | `npm publish` | `npm dist-tag` | What it is for                                       |
-| ------------ | ------------- | -------------- | ---------------------------------------------------- |
-| none         | off           | on             | Staging stable versions, and moving the channel tags |
-| `prerelease` | on            | off            | Publishing an alpha or a beta                        |
+| Workflow         | Environment  | `npm publish` | `npm dist-tag` | What it is for                                       |
+| ---------------- | ------------ | ------------- | -------------- | ---------------------------------------------------- |
+| `release.yml`    | none         | off           | on             | Staging stable versions, and moving the channel tags |
+| `prerelease.yml` | `prerelease` | on            | off            | Publishing an alpha or a beta                        |
 
 ## Settings this depends on
 

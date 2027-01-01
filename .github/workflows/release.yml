@@ -2,8 +2,9 @@
 # or `latest`, if it brings a new changeset. RELEASING.md describes it.
 # 1. `check` runs every check. `version` commits the new versions and changelogs to the same branch,
 #    and `sync` merges them back into the branches before it.
-# 2. `publish` sends the packages to npm under the tag `candidate`. A stable version only gets to the
-#    staging area, and `live` waits until the owner has approved it there.
+# 2. The packages get to npm under the tag `candidate`. For an alpha or a beta, the commit of
+#    `version` starts `prerelease.yml`, which publishes them. Here, `stage` only sends a stable
+#    version to the staging area. `live` waits for both, and so for the approval of the owner.
 # 3. `promote` installs and runs them from npm, and moves the tag of the channel for all of them.
 # 4. `tag` makes the GitHub release.
 name: release
@@ -131,13 +132,11 @@ jobs:
           fi
           exit "$failed"
 
-  publish:
+  stage:
     needs: version
-    if: needs.version.outputs.version != ''
+    if: github.ref_name == 'main' && needs.version.outputs.version != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # npm lets only this environment publish without an approval, and `main` cannot use it.
-    environment: ${{ github.ref_name != 'main' && 'prerelease' || '' }}
     permissions:
       contents: read
       id-token: write
@@ -153,12 +152,8 @@ jobs:
       - run: mise install --locked
       - run: pnpm install --frozen-lockfile
       - run: pnpm turbo run build
-      - if: github.ref_name != 'main'
-        run: pnpm -r publish --tag candidate --access public --no-git-checks
-      - if: github.ref_name == 'main'
-        run: pnpm -r stage publish --tag candidate --access public --no-git-checks
-      - if: github.ref_name == 'main'
-        env:
+      - run: pnpm -r stage publish --tag candidate --access public --no-git-checks
+      - env:
           VERSION: ${{ needs.version.outputs.version }}
         run: >-
           echo "**$VERSION** waits for your approval on
@@ -166,9 +161,10 @@ jobs:
 
   live:
     name: live on npm
-    needs: [version, publish]
+    needs: [version, stage]
+    if: ${{ !cancelled() && needs.version.outputs.version != '' && needs.stage.result != 'failure' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: ${{ github.ref_name == 'main' && 355 || 30 }}
     # A newer version replaces one that still waits.
     concurrency:
       group: live-of-${{ github.ref_name }}

@@ -37,7 +37,23 @@ jobs:
           install: false
       - run: mise install --locked
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @lyen/browser exec playwright-core install --with-deps --only-shell chromium
+      # A new image of the runner can change what a test does, so it starts with an empty cache.
+      - id: about
+        run: |
+          echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+          echo "browser=$(pnpm --silent --filter @lyen/browser exec playwright-core --version | tr -d ' ')" >> "$GITHUB_OUTPUT"
+      # Turbo runs a task again when any of its files has changed, or those of a package it uses.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ steps.about.outputs.image }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: turbo-${{ steps.about.outputs.image }}-
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: browser-${{ steps.about.outputs.image }}-${{ steps.about.outputs.browser }}
+      # The image has what Chromium needs from the system, because it comes with Chrome.
+      - run: pnpm --filter @lyen/browser exec playwright-core install --only-shell chromium
       # Vitest would write one summary for each package, without its name. Each suite uses all cores
       # by itself, so more of them at once run into time limits.
       - run: >-
@@ -45,4 +61,10 @@ jobs:
           format:check --continue=dependencies-successful --concurrency=2
       - if: ${{ !cancelled() }}
         run: node scripts/report.ts
+      # Also after a failure, so that the next try only runs what failed.
+      - if: ${{ !cancelled() }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ steps.about.outputs.image }}-${{ github.run_id }}-${{ github.run_attempt }}
       - run: pnpm check:pack

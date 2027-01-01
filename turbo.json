@@ -1,5 +1,7 @@
 {
   "$schema": "./node_modules/turbo/schema.json",
+  "cacheMaxAge": "7d",
+  "cacheMaxSize": "500MB",
   "globalDependencies": [".config/mise/config.toml"],
   "tasks": {
     "build": {

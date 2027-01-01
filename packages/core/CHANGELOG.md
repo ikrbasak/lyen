@@ -1,5 +1,25 @@
 # @lyen/core
 
+## 0.1.0-alpha.3
+
+### Minor Changes
+
+- eda30ac: Keep in a conversation only what a person got of an answer. Abort a run with a `CutError` that has this text, or call `memory.threads.cut` after the run.
+- d85f153: Graphs, lists and tools can have thousands of parts. Each save now writes only what is new, and not all results so far, so the time and the size grow with the number of parts and no longer with its square. A graph of 4,000 nodes in a row takes 0.1 seconds instead of 7, and 4,000 parallel parts that save their own progress no longer run out of memory. Building long graphs and workflows is as fast.
+
+  Progress that an earlier version saved still works. The other way around it does not: a process with an earlier version cannot go on with a run that this version has saved. It reports that the progress is incomplete and leaves the run alone, so update all workers that share a store.
+
+- 3fbe34f: `app.peek` says how one run is doing, without waiting for it and without reading all others. When a run goes on in another process, its `signal` now aborts with a `MovedError`, so a tool can tell that from being stopped.
+- 666129d: Use the speech and transcription models of AI SDK providers. `speaker` turns text into sound, and `listener` turns a recording into text, also while the person still talks. Their types, `Speaker` and `Listener`, are in `@lyen/core`, so you can also write your own.
+- b635425: `app.stop` also stops a queued run whose process crashed. Before, it rejected with a `NotFoundError`, and a run with tries left started again later. It now waits until no process can be working on the run, at most as long as the `lease` of its worker. A worker that takes the run over in the meantime stops it, and so does a process that is alive but cannot be reached, for example without `events`. Over A2A, such a task can now be canceled.
+
+### Patch Changes
+
+- 20fa9d9: An agent with an `output` stops with an error when the provider of its model filtered the answer. It asked again until its limit of steps before, and paid for each.
+- ebf4b47: Load more than twice as fast. What cuts Chinese, Japanese and Thai texts into words is now made when it is first needed.
+- 20fa9d9: `retry` waits as long as the server of a model asks for in a `retry-after` header, if that is longer than `delay`, up to one minute. Until now all tries could be used up before a rate limit was over.
+- 9b4b7d5: A function with the return type `App<...>` can return the result of `start` directly. Before, the compiler could say that a name was used more than once although it was not.
+
 ## 0.1.0-alpha.2
 
 ### Patch Changes

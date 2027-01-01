@@ -135,6 +135,31 @@ function convert(part: LanguageModelV4StreamPart, by: string): ModelPart | undef
   return write(part);
 }
 
+type Warnings = Part<'stream-start'>['warnings'];
+
+function told(warning: Warnings[number]): { readonly about: string; readonly text: string } {
+  if (warning.type === 'deprecated') {
+    return { about: warning.setting, text: warning.message };
+  }
+  return warning.type === 'other'
+    ? { about: warning.message, text: warning.message }
+    : { about: warning.feature, text: warning.details ?? 'not supported as it was asked for' };
+}
+
+// Providers repeat these with every answer, so each one is told once.
+function teller(): (warnings: Warnings) => readonly ModelPart[] {
+  const known = new Set<string>();
+  return (warnings) =>
+    warnings.flatMap((warning): readonly ModelPart[] => {
+      const { about, text } = told(warning);
+      if (known.has(about)) {
+        return [];
+      }
+      known.add(about);
+      return [{ type: 'warning', text: about === text ? text : `${about}: ${text}` }];
+    });
+}
+
 /** Settings of {@link adapt} and of `router`. */
 export type AdaptOptions = {
   /**
@@ -145,15 +170,20 @@ export type AdaptOptions = {
   readonly files?: Place;
 };
 
+type Teller = ReturnType<typeof teller>;
+
 async function* parts(
   source: LanguageModelV4,
   req: ModelRequest,
-  { files }: AdaptOptions,
+  { files, tell }: AdaptOptions & { readonly tell: Teller },
 ): AsyncGenerator<ModelPart> {
   const from = vendor(source);
   const opts = options(req, from, await sight(source, files));
   const { stream } = await source.doStream(req.format ? shaped(source, opts, req.format) : opts);
   for await (const part of stream) {
+    if (part.type === 'stream-start') {
+      yield* tell(part.warnings);
+    }
     const res = convert(part, from.by);
     if (res) {
       yield res;
@@ -169,24 +199,26 @@ async function* parts(
  * Turns a model of any AI SDK provider or gateway into a Lyen model. Errors of
  * the provider are thrown as they are, except that a request which is too long
  * throws a `ContextError` with the error of the provider as its `cause`. An
- * answer that broke off throws too, so that it is tried again.
+ * answer that broke off throws too, so that it is tried again. What the provider
+ * warns about, such as a setting that the model ignores, is logged once.
  *
- * @param source - The model, such as `openai("gpt-5")`.
+ * @param source - The model, such as `openai("gpt-6.2-sol")`.
  * @param opts - How it gets files.
  * @returns The model for an agent.
  *
  * @example
  * ```ts
- * const model = adapt(openai("gpt-5"));
+ * const model = adapt(openai("gpt-6.2-sol"));
  * ```
  */
 export function adapt(source: LanguageModelV4, opts: AdaptOptions = {}): Model {
   const id = `${source.provider}/${source.modelId}`;
+  const tell = teller();
   const model: Model = {
     id,
     async *stream(req) {
       try {
-        yield* parts(source, req, opts);
+        yield* parts(source, req, { ...opts, tell });
       } catch (error) {
         throw isfull(error) ? new ContextError(id, { cause: error }) : error;
       }

@@ -81,7 +81,7 @@ async function* flow(
  *
  * @example
  * ```ts
- * const voice = speaker(elevenlabs.speech("eleven_flash_v2_5"), { voice: "Rachel" });
+ * const voice = speaker(elevenlabs.speech("eleven_flash_v2_5"), { voice: "21m00Tcm4TlvDq8ikWAM" });
  * for await (const { data } of voice.speak("Hello", signal)) file.write(data);
  * ```
  */

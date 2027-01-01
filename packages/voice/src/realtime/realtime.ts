@@ -22,7 +22,10 @@ export type RealtimeOptions = {
   readonly model: string;
   /** The voice, such as `marin`. */
   readonly voice?: string;
-  /** What writes down what people say. `gpt-transcribe` by default. */
+  /**
+   * What writes down what people say. `gpt-transcribe` by default. It must work with voice activity
+   * detection, which `gpt-live-transcribe` does not.
+   */
   readonly ear?: string;
   /** The languages that people may speak, such as `['en', 'de']`. */
   readonly languages?: readonly string[];
@@ -30,6 +33,11 @@ export type RealtimeOptions = {
   readonly pause?: number;
   /** How loud speech must be, from 0 to 1. Raise it in noisy places. The server decides by default. */
   readonly threshold?: number;
+  /**
+   * Names the person for the safety checks of OpenAI, so that abuse by one is not held against all.
+   * At most 128 characters, and no name or email address: use a hash of your own id.
+   */
+  readonly person?: string;
   /** Another address, for a proxy of yours. */
   readonly url?: string;
 };
@@ -60,7 +68,7 @@ function settings(opts: RealtimeOptions): Json {
 type Opening = { readonly ready: Promise<LiveSession>; readonly close: () => void };
 
 function connect(opts: RealtimeOptions, on: (event: LiveEvent) => void): Opening {
-  const { key, model, url = cfg.url } = opts;
+  const { key, model, person, url = cfg.url } = opts;
   const ready = Promise.withResolvers<LiveSession>();
   const now: { talk?: Talk } = {};
   const address = new URL(url);
@@ -78,7 +86,10 @@ function connect(opts: RealtimeOptions, on: (event: LiveEvent) => void): Opening
   }
   const line = dial(
     address.href,
-    { authorization: `Bearer ${key}` },
+    {
+      authorization: `Bearer ${key}`,
+      ...(person !== undefined && { 'openai-safety-identifier': person }),
+    },
     {
       on: (event, self) => {
         (now.talk?.take ?? begin)(event, self);

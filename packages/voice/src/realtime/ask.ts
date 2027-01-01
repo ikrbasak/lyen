@@ -3,7 +3,14 @@ import type { Json } from '#src/realtime/wire';
 
 const cfg = { tokens: 4096 } as const;
 
-const efforts = { none: 'minimal', low: 'low', medium: 'medium', high: 'high' } as const;
+const efforts = {
+  none: 'minimal',
+  low: 'low',
+  medium: 'medium',
+  high: 'high',
+  xhigh: 'xhigh',
+  max: 'xhigh',
+} as const;
 
 function limits({ tokens, reasoning }: Settings): Json {
   return {

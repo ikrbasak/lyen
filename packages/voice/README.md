@@ -20,7 +20,7 @@ import { listener, speaker } from '@lyen/ai-sdk';
 import { speak } from '@lyen/voice';
 
 const ear = listener(openai.transcription('gpt-transcribe'));
-const voice = speaker(elevenlabs.speech('eleven_flash_v2_5'), { voice: 'Rachel' });
+const voice = speaker(elevenlabs.speech('eleven_flash_v2_5'), { voice: '21m00Tcm4TlvDq8ikWAM' });
 
 const text = await ear.listen({ data: recording, media: 'audio/webm' }, signal);
 const speech = speak((signal) => app.stream('chat', { prompt: text, thread: 't1' }, { signal }), {
@@ -152,5 +152,6 @@ After a crash of your server, runs that were active can go on as all others, wit
 - Each answer waits for the words to be written down, which takes a moment. That is what lets guards and the memory see them.
 - A live model gives no structured answers, sees no files, and has no `temperature`, `stop` or `seed`. Agents that other agents use as tools need a model for text.
 - `usage` has the tokens that the model reports, also those of sound. Providers charge more for these than for text, so a single price per token is not exact. What writes the words down is not in it.
+- Pass `person` to `realtime`, a hash of your id of the user, so that OpenAI can tell abuse by one person from the rest of your app.
 - Use the key only on your server, and take the `thread` from your own session.
 - For another provider, write a `Live`. It hears, says when a person talks, and answers only when it is asked.

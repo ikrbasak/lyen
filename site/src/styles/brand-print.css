@@ -25,7 +25,6 @@
     /* The rose for a light ground. */
     --rose: #c2484c !important;
     --side: 0px;
-    --title: 44pt;
     --big: 1.75rem;
     color-scheme: light;
     font-size: 10pt;
@@ -92,20 +91,42 @@
   header {
     display: none;
   }
-  .hero {
-    min-height: 0;
+  .cover.cover {
+    position: relative;
+    display: grid;
+    align-content: end;
     height: 250mm;
     max-height: 96vh;
     padding-block: 0;
     break-after: page;
   }
-  .hero .giant {
+  .cover .giant {
+    position: absolute;
     top: 26mm;
     right: 0;
     width: 105mm;
   }
-  .hero .giant > svg {
-    fill: var(--white);
+  .cover .in {
+    position: absolute;
+    top: 0;
+    left: 42.857%;
+    width: 57.143%;
+    height: 57.143%;
+    border-end-start-radius: var(--round);
+    background: var(--rose);
+  }
+  .title {
+    max-width: 11ch;
+    color: var(--white);
+    font-size: calc(1rem + 7vw);
+    font-weight: 660;
+    letter-spacing: -0.04em;
+    line-height: 0.98;
+    text-wrap: balance;
+  }
+  .title + p {
+    max-width: 27rem;
+    margin-top: 1.5rem;
   }
   .facts-of {
     display: grid;
@@ -114,6 +135,7 @@
     margin-top: 12mm;
     padding-top: 5mm;
     border-top: var(--edge);
+    font-size: 1rem;
   }
   .facts-of dt {
     color: var(--quiet);

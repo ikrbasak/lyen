@@ -7,8 +7,6 @@
   --big: clamp(1.5rem, 5vw, 3.5rem);
   --edge: 1px solid var(--line);
   --round: 37.5%;
-  /* The size of the title on the first picture. */
-  --title: clamp(2.5rem, min(1rem + 5vw, 12svh), 7rem);
   /* The rose for a light ground. */
   --dark: #c2484c;
   color-scheme: dark;
@@ -43,10 +41,6 @@ h2 {
   letter-spacing: -0.04em;
   line-height: 0.98;
   text-wrap: balance;
-}
-h1 {
-  max-width: 11ch;
-  font-size: clamp(2.75rem, 1rem + 7vw, 7rem);
 }
 h2 {
   max-width: 16ch;
@@ -239,13 +233,41 @@ header a:is(:hover, :focus-visible, :active) {
   box-shadow: inset 0 0 0 1px var(--quiet);
 }
 
-/* The first picture: the mark, larger than the window. */
+/* The first picture: the mark in small squares, from the top to the bottom, see `src/brand/cells.ts`.
+   Without them, the mark itself is there. */
 .hero {
+  --mark: min(100svh, 60vw);
   position: relative;
   display: grid;
   align-content: end;
-  min-height: 100svh;
-  padding-block: 6rem clamp(2rem, 7vh, 5rem);
+  height: 100svh;
+  margin-inline: calc(var(--side) * -1);
+  padding: 0 var(--side) 6svh;
+  overflow: clip;
+}
+.hero canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hero .giant {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--mark);
+}
+.hero[data-cells] svg {
+  visibility: hidden;
+}
+.hero h1 {
+  position: relative;
+  max-width: 6.2em;
+  font-size: min(7.4vw, 15.5svh);
+  font-weight: 690;
+  letter-spacing: -0.055em;
+  line-height: 0.9;
+  text-wrap: wrap;
 }
 .giant {
   position: relative;
@@ -261,46 +283,6 @@ header a:is(:hover, :focus-visible, :active) {
   width: 57.143%;
   height: 57.143%;
 }
-/* As on the cover of the printed guide: the whole mark with room around it, the title, and a line of
-   facts. The mark is as large as the title beside it allows. */
-.hero .giant {
-  position: absolute;
-  top: clamp(4.5rem, 11svh, 7rem);
-  right: 0;
-  width: min(62svh, 100vw - 2 * var(--side) - 6.9 * var(--title));
-}
-.hero .giant > svg {
-  fill: var(--white);
-}
-.hero h1 {
-  font-size: var(--title);
-}
-.facts-of {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1.25rem 2rem;
-  margin-top: clamp(2rem, 6svh, 4rem);
-  padding-top: 1.25rem;
-  border-top: var(--edge);
-  font-size: 1rem;
-}
-.facts-of dt {
-  color: var(--quiet);
-  font-size: 0.875rem;
-}
-.facts-of dd {
-  color: var(--white);
-}
-.facts-of button {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.25em;
-}
-.hero p {
-  max-width: 27rem;
-  margin-top: 1.5rem;
-}
-
 .split > * {
   min-width: 0;
 }
@@ -592,7 +574,7 @@ pre [data-slot]::after,
   width: min(100%, 9rem);
   margin-block: 1rem;
 }
-.roles .rose {
+:is(.roles, .hero) .rose {
   fill: var(--rose);
 }
 .roles .cell small {
@@ -675,7 +657,7 @@ pre [data-slot]::after,
   height: 0.19em;
   margin-inline-start: 0.07em;
 }
-.voice [data-slot].stop {
+[data-slot].stop {
   display: inline-block;
 }
 table {
@@ -937,6 +919,18 @@ s {
   }
   :is(.faces, .facts) {
     grid-template-columns: 1fr 1fr;
+  }
+}
+/* Here the mark is above the title, and below the logo. */
+@media (orientation: portrait) {
+  .hero {
+    --mark: min(100%, 100svh - 6svh - 40vw - 7rem);
+  }
+  .hero .giant {
+    top: 4.5rem;
+  }
+  .hero h1 {
+    font-size: 14.5vw;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

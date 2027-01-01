@@ -3,7 +3,7 @@
 > [!WARNING]
 > Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
 
-Let the agents of a [Lyen](https://github.com/ikrbasak/lyen) app talk to people on Slack, Discord and Telegram.
+Let the agents of a [Lyen](https://github.com/ikrbasak/lyen) app talk to people on Slack, Microsoft Teams, Discord, Telegram and WhatsApp.
 
 ```sh
 pnpm add @lyen/chat
@@ -68,6 +68,20 @@ PNG, JPEG, GIF, WebP and PDF files reach the model, up to 5 of each message with
 
 One `slack()` is for one workspace. Without the history scopes, a crash can make an answer come twice, and people must name the bot to reply to a question. Previews of links are off, because they would tell the server of a link what a model wrote into it.
 
+## Microsoft Teams
+
+```ts
+const platform = teams({ id: env.id, secret: env.secret, tenant: env.tenant });
+```
+
+1. Register an app for a single tenant in Microsoft Entra, and make a client secret.
+2. Create an Azure Bot with this app, turn on the channel "Microsoft Teams", and set the address where you call `chat.respond` as its messaging endpoint.
+3. Put the bot into an app package for Teams, with the scopes `personal`, `team` and `groupChat`, and install it.
+
+`tenant` is the id of the tenant, and not its domain. Messages of other tenants are left out. An old bot for several tenants has `tenant: 'botframework.com'`, and then everyone who can install it can write to it. The `id` of a person is the object id in the directory.
+
+In a channel, people must name the bot, also to reply to a question without buttons. Pictures reach the model, but documents do not: the model learns that there was one. A government cloud needs other addresses, in `login`, `keys` and `files`.
+
 ## Discord
 
 ```ts
@@ -88,13 +102,36 @@ const platform = telegram({ token: env.token, secret: env.secret, bot: 'my_bot' 
 
 Call `setWebhook` once, with the address, a `secret_token` and `allowed_updates: ['message', 'callback_query']`. A group is one conversation, and so is each topic in it. In a group the bot only gets messages that name it or reply to it, unless you turn off its privacy mode.
 
+## WhatsApp
+
+```ts
+const platform = whatsapp({
+  token: env.token,
+  secret: env.secret,
+  verify: env.verify,
+  number: '106540352242922',
+});
+```
+
+1. Create an app of Meta with WhatsApp, and a system user with a token that has the permission `whatsapp_business_messaging`.
+2. Set the address where you call `chat.respond` as the webhook, with a verify token of your choice, and subscribe to `messages`. The address must answer `GET` and `POST`.
+3. Pass the token, the app secret, the verify token, and the id of the phone number, which is not the number itself.
+
+- All chats are direct. Messages in groups are left out.
+- A message cannot be changed, so answers come whole. Until then, people see that the agent is typing, for 25 seconds at most.
+- The bot can write only within 24 hours after the last message of a person. What comes later is refused with the error 131047, for example when an approval takes two days. It is logged, and nobody sees it in the chat.
+- WhatsApp also reports later that a message did not arrive. These reports are not read.
+- A question can have up to 10 answers: three short ones are buttons, and more or longer ones are a list. `choose` is the label that opens it.
+- `author.id` is the id that Meta gives a person for your business, or the phone number if there is none. `author.phone` is the number, if Meta tells it. The model does not get it from here.
+- Meta sends a message again for up to 7 days, so call `chat.prune` with an `age` of at least 8 days.
+
 ## Another platform
 
 Write a `Platform`: `receive` checks and reads a request, and `send` writes a message. All else is optional, such as `edit`, without which answers come whole. Throw a `PlatformError` with the right `reason`, so that the chat knows whether to wait, try again or give up. `limit`, `url` and `fetch` make it easy to test.
 
 ## When something fails
 
-- A message is saved before the platform gets an answer. It stays in `store` until the agent has answered, so any process goes on after a crash. If it cannot be saved, `respond` returns a 500, and Slack and Telegram send it again.
+- A message is saved before the platform gets an answer. It stays in `store` until the agent has answered, so any process goes on after a crash. If it cannot be saved, `respond` returns a 500, and Slack, Telegram and WhatsApp send it again. Microsoft does not say whether Teams does.
 - Each conversation is looked after by one process at a time. Another takes over after `lease`, 30 seconds by default.
 - The chat waits when the platform says that there were too many requests, and tries again when it is down, from after a second up to every minute.
 - A question that is answered elsewhere, for example with `app.answer` in your own page, is noticed within the time it has been open, and after an hour at most.
@@ -102,11 +139,11 @@ Write a `Platform`: `receive` checks and reads a request, and `send` writes a me
 
 **Can an answer come twice?** Not from a message that the platform sends twice. But if a process dies between writing an answer and noting it, only the platform can tell:
 
-| Platform | After such a crash                                                                               |
-| -------- | ------------------------------------------------------------------------------------------------ |
-| Slack    | The message is looked for in the history, by a hidden key. This needs the history scopes.        |
-| Discord  | Discord itself refuses to write it again, but only for a few minutes. After that it comes twice. |
-| Telegram | Nobody can tell, so one message can come twice.                                                  |
+| Platform                  | After such a crash                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------ |
+| Slack                     | The message is looked for in the history, by a hidden key. This needs the history scopes.        |
+| Discord                   | Discord itself refuses to write it again, but only for a few minutes. After that it comes twice. |
+| Telegram, Teams, WhatsApp | Nobody can tell, so one message can come twice.                                                  |
 
 If a process dies while it passes on the answer to a question, the question is asked again. A message that Discord sends while no process is connected is lost, unless one connects again within a short time.
 
@@ -114,6 +151,6 @@ If a process dies while it passes on the answer to a question, the question is a
 
 - **Who may talk.** Everyone who can write to the bot can use the agent. Use `when` to leave out people, for example guests or people of other companies in a shared channel.
 - **What the agent may do.** In a group, all of them steer the same run. Set `approve` on tools that change something, and take the customer from `context`, never from the text.
-- **How much.** Set a `limit` on the agent. A request can have at most 1 MB, but nothing limits how often someone writes.
+- **How much.** Set a `limit` on the agent. A request can have at most 1 MB, or 3 MB from WhatsApp, but nothing limits how often someone writes.
 - **What it writes.** It cannot call everyone in a channel, but it can name people, and it can write links that mislead. Use a guard on the output if that matters.
-- **Old requests.** Those of Slack and Discord count for five minutes. Telegram does not sign the time, so keep its secret safe.
+- **Old requests.** Those of Slack and Discord count for five minutes. A token of Teams counts until it ends. Telegram and WhatsApp have no such limit, so keep the secrets safe, and use HTTPS. A message that is sent again does nothing, until `prune` forgets it.

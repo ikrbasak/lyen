@@ -13,7 +13,8 @@ function meant({ author, direct, mentioned }: Incoming): boolean {
 
 function placeof({ place, direct, root }: Incoming, per: Settings['per']): Place {
   const thread = place.thread ?? (direct || per === 'channel' ? undefined : root);
-  return { channel: place.channel, ...(thread !== undefined && { thread }) };
+  const { channel, url } = place;
+  return { channel, ...(thread !== undefined && { thread }), ...(url !== undefined && { url }) };
 }
 
 // Ids can hold any sign, so that two places never have the same name.

@@ -6,12 +6,16 @@ export type Place = {
   readonly channel: string;
   /** The thread in it, if the platform has threads and the message is in one. */
   readonly thread?: string;
+  /** The address that answers go to, if the platform gives one with each message. */
+  readonly url?: string;
 };
 
 /** Who wrote a message or pressed a button. */
 export type Person = Author & {
   /** Whether it is a program. */
   readonly bot?: boolean;
+  /** The phone number, if the platform has checked it and tells. The model does not get it. */
+  readonly phone?: string;
 };
 
 /** A file that someone sent, which has not been downloaded. */
@@ -28,8 +32,10 @@ export type Attachment = {
 /** A message that someone wrote. Plain data, because it is saved. */
 export type Incoming = {
   readonly type: 'message';
-  /** The id that the platform gave it, unique in its channel. Later ones sort after earlier ones. */
+  /** The id that the platform gave it, unique in its channel. */
   readonly id: string;
+  /** When it was written, as digits that sort. Only needed if later ids do not sort after earlier ones. */
+  readonly time?: string;
   readonly place: Place;
   readonly author: Person;
   readonly text: string;
@@ -54,7 +60,7 @@ export type Click = {
 /** What a request of a platform brings. */
 export type Received = {
   readonly list: readonly (Incoming | Click)[];
-  /** What the platform wants to hear, as JSON. An empty answer by default. */
+  /** What the platform wants to hear: a `Response`, or data to send as JSON. An empty answer by default. */
   readonly reply?: unknown;
 };
 
@@ -86,7 +92,8 @@ export type Trace = {
 };
 
 /**
- * A chat platform. `slack`, `discord` and `telegram` make one; write your own for any other.
+ * A chat platform. `slack`, `teams`, `discord`, `telegram` and `whatsapp` make one; write your
+ * own for any other.
  * Everything that comes in is checked here, and all errors of the platform are a `PlatformError`.
  *
  * @example
@@ -126,6 +133,11 @@ export type Platform = {
   find?: (place: Place, trace: Trace, call: Call) => Promise<string | undefined>;
   /** Downloads a file, only from the hosts of the platform, and never more than `max` bytes. */
   load?: (file: Attachment, call: Call & { readonly max: number }) => Promise<Uint8Array>;
+  /**
+   * Shows that the agent works on a message, for a platform where answers come whole. If it fails,
+   * nothing else does.
+   */
+  typing?: (place: Place, id: string, call: Call) => Promise<void>;
   /** Looks up the name of a person, if messages do not have it. */
   name?: (id: string, call: Call) => Promise<string | undefined>;
 };

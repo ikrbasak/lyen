@@ -71,6 +71,9 @@ export function createChat(app: Speaker, agent: string, opts: LooseChat): Chat {
       try {
         const { list, reply } = await platform.receive(request);
         await arrive(list);
+        if (reply instanceof Response) {
+          return reply;
+        }
         return reply === undefined ? new Response() : Response.json(reply);
       } catch (error) {
         if (error instanceof RequestError) {

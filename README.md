@@ -37,7 +37,7 @@ const data = await app.run('user', { id: '1' });
 - [`@lyen/files`](packages/files) turns HTML and PDF files into text to search.
 - [`@lyen/sandbox`](packages/sandbox) lets agents run programs and work on files.
 - [`@lyen/browser`](packages/browser) lets agents use web pages, only on the hosts that you allow.
-- [`@lyen/chat`](packages/chat) lets agents talk to people on Slack, Discord and Telegram.
+- [`@lyen/chat`](packages/chat) lets agents talk to people on Slack, Microsoft Teams, Discord, Telegram and WhatsApp.
 - [`@lyen/skills`](packages/skills) loads skills from `SKILL.md` files.
 - [`@lyen/mcp`](packages/mcp) uses the tools of MCP servers, and offers an app as one.
 - [`@lyen/a2a`](packages/a2a) uses agents of other frameworks over the A2A protocol, and offers your own to them.

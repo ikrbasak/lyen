@@ -81,7 +81,11 @@ export function createBox(store: Store, chat: string): Box {
   const res: Box = {
     keep: async (item) => {
       if ((await store.get(donekey(item))) === undefined) {
-        const place = enc(item.arrival.id.padStart(cfg.digits, '0'));
+        const { id } = item.arrival;
+        const time = item.arrival.type === 'message' ? item.arrival.time : undefined;
+        const place = [...(time === undefined ? [] : [time]), id]
+          .map((part) => enc(part.padStart(cfg.digits, '0')))
+          .join('-');
         await store.add(`${root}in/${enc(item.thread)}/${place}`, item);
       }
     },

@@ -32,8 +32,8 @@ async function version(name: string | undefined): Promise<void> {
 }
 
 // Brings one branch into another, which has to be checked out.
-function bring(from: string, to: string | undefined): void {
-  if (merge(from) && output !== undefined && to !== undefined) {
+function bring(from: string, to: string): void {
+  if (merge(from, to) && output !== undefined) {
     const other = read('git', 'rev-parse', from).trim();
     const name = from.replace('origin/', '');
     const sha = propose(`merge/${name}-into-${to}`, `chore: merge ${name} into ${to}`, other);
@@ -45,7 +45,7 @@ const { positionals } = parseArgs({ allowPositionals: true });
 const [task, name, value] = positionals;
 if (task === 'version') {
   await version(name);
-} else if (task === 'merge' && name !== undefined) {
+} else if (task === 'merge' && name !== undefined && value !== undefined) {
   bring(name, value);
 } else if (task === 'notes' && name !== undefined) {
   console.log(notes(name));
@@ -55,6 +55,6 @@ if (task === 'version') {
   await promote(parse(name), value);
 } else {
   throw new Error(
-    'Use: version <channel>, merge <from> [to], notes <version>, wait <version>, promote <channel> <version>',
+    'Use: version <channel>, merge <from> <to>, notes <version>, wait <version>, promote <channel> <version>',
   );
 }

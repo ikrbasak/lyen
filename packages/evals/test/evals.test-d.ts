@@ -1,6 +1,6 @@
 import { mockModel } from '@lyen/core';
 import { describe, expectTypeOf, test } from 'vitest';
-import { calls, equal, evaluate, faithful, includes } from '#src/index';
+import { calls, correct, enough, equal, evaluate, faithful, includes } from '#src/index';
 import type { Report } from '#src/index';
 
 const model = mockModel([]);
@@ -45,6 +45,9 @@ describe('evaluate types', () => {
     expectTypeOf(evaluate({ ...base, scorers: [equal()] })).not.toBeAny();
     // @ts-expect-error the cases have no sources
     expectTypeOf(evaluate({ ...base, scorers: [faithful(model)] })).not.toBeAny();
+    // @ts-expect-error the cases have no sources for a search
+    expectTypeOf(evaluate({ ...base, scorers: [enough(model)] })).not.toBeAny();
+    expectTypeOf(evaluate({ ...base, scorers: [correct(model)] })).not.toBeAny();
     // @ts-expect-error the result is not the answer of an agent
     expectTypeOf(evaluate({ ...base, scorers: [calls({ tools: [] })] })).not.toBeAny();
     // @ts-expect-error there is no such scorer
@@ -63,5 +66,36 @@ describe('evaluate types', () => {
     });
 
     expectTypeOf(report.scores).toEqualTypeOf<Readonly<Record<'includes' | 'calls', number>>>();
+  });
+
+  test('cases can differ', async () => {
+    const report = await evaluate({
+      id: 'a',
+      name: 'A',
+      description: 'Tests',
+      cases: [
+        { input: 'a', expected: 'b' },
+        { input: 'c', expected: 'd' },
+      ],
+      run: async ({ input }) => ({ text: input, messages: [] }),
+      scorers: [includes(), calls({ tools: [] })],
+      min: { includes: 1 },
+    });
+
+    expectTypeOf(report.scores).toEqualTypeOf<Readonly<Record<'includes' | 'calls', number>>>();
+  });
+
+  test('every case needs what a scorer reads', () => {
+    const report = evaluate({
+      id: 'a',
+      name: 'A',
+      description: 'Tests',
+      cases: [{ input: 'a', expected: 'b' }, { input: 'c' }],
+      run: async ({ input }) => input,
+      // @ts-expect-error the second case has nothing that is expected
+      scorers: [includes()],
+    });
+
+    expectTypeOf(report).not.toBeAny();
   });
 });

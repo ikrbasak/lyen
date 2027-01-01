@@ -7,11 +7,13 @@
     "#src/*": "./src/*.ts"
   },
   "scripts": {
-    "start": "node src/main.ts",
+    "start": "node --env-file-if-exists=../../.env src/main.ts",
     "typecheck": "tsrs --noEmit",
     "lint": "oxlint --deny-warnings --no-error-on-unmatched-pattern ."
   },
   "dependencies": {
+    "@ai-sdk/openai": "catalog:",
+    "@lyen/ai-sdk": "workspace:*",
     "@lyen/core": "workspace:*",
     "pino": "catalog:",
     "zod": "catalog:"

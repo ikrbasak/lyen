@@ -1,0 +1,16 @@
+---
+import Default from '@astrojs/starlight/components/Sidebar.astro';
+import Tabs from '#src/components/Tabs.astro';
+---
+
+<div class="sections md:sl-hidden">
+  <Tabs />
+</div>
+<Default />
+
+<style>
+  .sections {
+    padding-block: 0.25rem 1rem;
+    border-bottom: 1px solid var(--line);
+  }
+</style>

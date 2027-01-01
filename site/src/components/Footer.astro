@@ -1,0 +1,103 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro';
+import { about } from '#src/version';
+
+const { home, ref, notes } = about;
+const groups = [
+  {
+    title: 'Learn',
+    links: [
+      ['Guide', '/lyen/start/introduction/'],
+      ['Examples', '/lyen/examples/'],
+      ['Reference', '/lyen/reference/core/'],
+      ['For agents', '/lyen/llms.txt'],
+    ],
+  },
+  {
+    title: 'Project',
+    links: [
+      ['GitHub', home],
+      ['Releases', notes],
+      ['What it does not do', '/lyen/project/scope/'],
+    ],
+  },
+  {
+    title: 'Security',
+    links: [
+      ['How to stay safe', '/lyen/production/security/'],
+      ['Report a weakness', `${home}/security/advisories/new`],
+      ['security.txt', '/lyen/.well-known/security.txt'],
+    ],
+  },
+] as const;
+---
+
+<Default />
+<div class="end not-content print:hidden">
+  <p>
+    Free and open source, under the <a href={`${home}/blob/${ref}/LICENSE`}>MIT license</a>.
+  </p>
+  {groups.map(({ title, links }) => (
+    <nav aria-label={title}>
+      <h2>{title}</h2>
+      <ul>
+        {links.map(([label, to]) => (
+          <li>
+            <a href={to}>{label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  ))}
+</div>
+
+<style>
+  .end {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2rem 1.5rem;
+    margin-top: 3rem;
+    padding-block: 2rem 1rem;
+    border-top: 1px solid var(--line);
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+  p {
+    grid-column: 1 / -1;
+    max-width: 16rem;
+    line-height: 1.5;
+  }
+  h2 {
+    margin-bottom: 0.5rem;
+    font-size: inherit;
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+  ul {
+    padding: 0;
+    list-style: none;
+  }
+  li a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.75rem;
+    color: var(--sl-color-gray-3);
+    text-decoration: none;
+  }
+  p a {
+    color: inherit;
+    text-decoration-color: var(--sl-color-accent);
+    text-underline-offset: 0.25em;
+  }
+  a:hover {
+    color: var(--sl-color-white);
+  }
+  @media (min-width: 40rem) {
+    .end {
+      grid-template-columns: 1.4fr repeat(3, 1fr);
+    }
+    p {
+      grid-column: auto;
+    }
+  }
+</style>

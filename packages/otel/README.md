@@ -22,6 +22,16 @@ const app = start({ agents: { chat }, trace: otel(), log });
 - Spans of other libraries, such as a database client, belong to the tool that used them.
 - Models, agents, token counts and tools have the names that OpenTelemetry defines for generative AI. The id of the run is `lyen.run`.
 
+## Tags
+
+Label a run to find it again, for example by plan or experiment:
+
+```ts
+await app.run('chat', 'Hi', { tags: { plan: 'free', prompt: 'v2' } });
+```
+
+Every span of the run gets them as `lyen.tag.plan` and `lyen.tag.prompt`. `queue` and `say` take them too, and the run keeps them while it waits. A run that was not queued needs them again with `resume`. Metrics do not get them, because each new value would make another series. They are sent as they are, so leave out personal data.
+
 ## Metrics
 
 | Name                               | What it counts                                                                           |

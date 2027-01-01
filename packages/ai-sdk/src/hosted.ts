@@ -38,7 +38,7 @@ const also: Readonly<Record<string, readonly string[]>> = { openai: ['azure'] };
  * ```ts
  * const chat = agent({
  *   ...rest,
- *   model: adapt(openai("gpt-5")),
+ *   model: adapt(openai("gpt-6.2-sol")),
  *   hosted: { web: hosted(openai.tools.webSearch()) },
  * });
  * const { text, sources } = await app.run("chat", "What is new in Node?");

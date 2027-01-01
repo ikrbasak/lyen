@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img">
+  <title>Lyen</title>
+  <style>.i{fill:#14171a}.a{fill:#c2484c}@media (prefers-color-scheme:dark){.i{fill:#f2f4f5}.a{fill:#e87578}}</style>
+  <path class="i" d="M4 4h20v20a16 16 0 0 0 16 16h20v20H40A36 36 0 0 1 4 24z"/>
+  <path class="a" d="M28 4h32v32H40a12 12 0 0 1-12-12z"/>
+</svg>

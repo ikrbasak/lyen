@@ -16,6 +16,13 @@
   "devDependencies": {
     "@lyen/ai-sdk": "workspace:*",
     "@lyen/core": "workspace:*",
+    "@lyen/example-basic": "workspace:*",
+    "@lyen/example-chat-server": "workspace:*",
+    "@lyen/example-evals": "workspace:*",
+    "@lyen/example-orders": "workspace:*",
+    "@lyen/example-recovery": "workspace:*",
+    "@lyen/example-search": "workspace:*",
+    "@lyen/example-support": "workspace:*",
     "@lyen/providers": "workspace:*",
     "@lyen/sqlite": "workspace:*",
     "@lyen/tsconfig": "workspace:*",

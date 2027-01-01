@@ -33,7 +33,7 @@ function costof({ input, output, cached, written = 0 }: Usage, price: Price): nu
  *
  * @example
  * ```ts
- * const model = priced(router("openai/gpt-5"), { input: 1.25, output: 10, cached: 0.125 });
+ * const model = priced(router("openai/gpt-6.2-sol"), { input: 2, output: 8, cached: 0.2 });
  * const chat = agent({ ...rest, model, limit: { cost: 0.5 } });
  * ```
  */

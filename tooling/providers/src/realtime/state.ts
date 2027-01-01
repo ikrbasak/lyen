@@ -5,6 +5,8 @@ import type { Json } from '#src/json';
 export type Spoken = {
   /** Each word is a piece of its own, and a tenth of a second long. */
   readonly say?: string;
+  /** What it says before that, as a message of its own, for example before it calls a tool. */
+  readonly first?: string;
   readonly call?: string;
   readonly input?: Json;
   /** Waits for a cancel after so many words. */

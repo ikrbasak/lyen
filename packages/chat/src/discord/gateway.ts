@@ -27,6 +27,8 @@ function isfinal(code: number): boolean {
 export type Line = {
   readonly token: string;
   readonly intents: number;
+  /** Which part of the servers this connection gets, and of how many. */
+  readonly shard: readonly [shard: number, count: number];
   readonly signal: AbortSignal;
   readonly log: Logger;
   /** Asks Discord where to connect. */
@@ -74,10 +76,10 @@ function pulseof(session: Session): Pulse {
   return res;
 }
 
-function greet({ token, intents }: Line, session: Session, socket: Socket): void {
+function greet({ token, intents, shard }: Line, session: Session, socket: Socket): void {
   if (session.id === '') {
     const properties = { os: process.platform, browser: 'lyen', device: 'lyen' };
-    socket.send(ops.identify, { token, intents, properties });
+    socket.send(ops.identify, { token, intents, properties, shard });
   } else {
     socket.send(ops.resume, { token, session_id: session.id, seq: session.seq });
   }
@@ -91,7 +93,7 @@ async function event(line: Line, session: Session, frame: Data): Promise<void> {
   }
   if (name === 'READY' || name === 'RESUMED') {
     session.fails = 0;
-    line.log.info({ event: name }, 'Connected to Discord');
+    line.log.info({ event: name, shard: line.shard }, 'Connected to Discord');
   }
   await line.hear(name, data);
   session.seq = size(frame, 's');
@@ -131,13 +133,20 @@ async function hold(line: Line, session: Session): Promise<number | undefined> {
   return socket.code();
 }
 
+// Waits longer after each failure.
+export async function retreat(fails: number, signal: AbortSignal): Promise<void> {
+  const { first, last, grow } = cfg.delay;
+  const delay = Math.min(first * grow ** fails, last);
+  await Promise.allSettled([sleep(delay * Math.random(), undefined, { signal })]);
+}
+
 /**
  * Stays connected to the Gateway of Discord, and goes on where a connection broke.
  *
  * @param line - Who connects, and who hears the events.
  */
 export async function gateway(line: Line): Promise<void> {
-  const { signal, log } = line;
+  const { signal, log, shard } = line;
   const session: Session = { id: '', url: '', seq: undefined, fails: 0 };
   while (!signal.aborted) {
     const before = session.fails;
@@ -147,17 +156,15 @@ export async function gateway(line: Line): Promise<void> {
       if (code !== undefined && isfinal(code)) {
         throw new PlatformError('unauthorized', `gateway ${code}`);
       }
-      log.info({ code }, 'The connection to Discord ended');
+      log.info({ code, shard }, 'The connection to Discord ended');
     } catch (error) {
       if (error instanceof PlatformError && error.reason === 'unauthorized') {
         throw error;
       }
-      log.warn({ err: error }, 'The connection to Discord failed');
+      log.warn({ err: error, shard }, 'The connection to Discord failed');
     }
     // A session that cannot be resumed twice in a row is given up.
     session.id = before > 1 ? '' : session.id;
-    const { first, last, grow } = cfg.delay;
-    const delay = Math.min(first * grow ** session.fails, last);
-    await Promise.allSettled([sleep(delay * Math.random(), undefined, { signal })]);
+    await retreat(session.fails, signal);
   }
 }

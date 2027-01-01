@@ -2,7 +2,7 @@
 // so the part that is used is described here and checked when it loads.
 
 /** A run of text on a page. */
-export type Item = Readonly<Record<'y' | 'fontSize', number>> & {
+export type Item = Readonly<Record<'x' | 'y' | 'width' | 'fontSize', number>> & {
   readonly str: string;
   readonly hasEOL: boolean;
 };

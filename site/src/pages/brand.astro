@@ -1,0 +1,620 @@
+---
+import { Font } from 'astro:assets';
+import { inks } from '#src/brand/inks';
+import { palette, paper, wall } from '#src/brand/palette';
+import { mark } from '#src/mark';
+import { sections } from '#src/sections';
+import { about } from '#src/version';
+import '#src/styles/brand.css';
+import '#src/styles/brand-print.css';
+
+const title = 'Lyen brand guide: logo, colors, type and voice';
+const description =
+  'How Lyen looks and sounds, and why: the logo and its construction, colors with their contrast, type and voice. With files to download.';
+const url = new URL('/lyen/brand/', Astro.site).href;
+const image = new URL('/lyen/social/brand.png', Astro.site).href;
+
+// In one piece, because a line break before the dot would be a space.
+const specimen = 'lien<span data-slot="blink"></span>';
+
+const cfg = {
+  sizes: { tab: 16, menu: 24, app: 40, card: 72, page: 128 },
+  /** The page in squares has so many in a row, and so many rows. */
+  wide: 20,
+  high: 10,
+  half: 0.5,
+} as const;
+const sizes = Object.values(cfg.sizes);
+
+const wrong = [
+  ['Turned', 'rotate(18 32 32)'],
+  ['Stretched', 'translate(0 16) scale(1 .5)'],
+  ['Outlined', ''],
+  ['Without the gap', ''],
+];
+
+const words = [
+  ['Blazing-fast, seamless orchestration at scale', 'Workers share the database you have.'],
+  ['We take your security seriously', 'Keys stay in your process.'],
+  ['Oops! Something went wrong', "Property 'db' is missing in type '{}'."],
+  ['Trusted by teams everywhere', 'Lyen is in early alpha, and not proven in production yet.'],
+];
+
+// Each file on a ground that it is for.
+const grounds = { dark: '#0e1113', light: '#ffffff', white: '#566067', black: '#95a0a6' } as const;
+const tiles = (['dark', 'light', 'white', 'black'] as const).map((name) => ({
+  name,
+  body: inks[name].body,
+  piece: inks[name].piece,
+  ground: grounds[name],
+}));
+const places = {
+  dark: 'for dark places',
+  light: 'for light places',
+  white: 'in white',
+  black: 'in black',
+} as const;
+
+const [, examples, reference] = sections;
+// Where `g` and a second key lead, see `keys.ts`.
+const pages = [
+  'h /lyen/',
+  'g /lyen/start/quickstart/',
+  `e /lyen/${examples?.home}/`,
+  `r /lyen/${reference?.home}/`,
+].join(',');
+
+const hexes = new Map(palette.map(({ name, hex }) => [name, hex]));
+
+const line = ({ name, hex }: { name: string; hex: string }, place: string): string =>
+  `  --lyen-${place}${name.toLowerCase().replace(' ', '-')}: ${hex};`;
+const css = [
+  ':root {',
+  ...palette.map((one) => line(one, '')),
+  '  /* For a light ground. */',
+  ...paper.map((one) => line(one, 'light-')),
+  '}',
+].join('\n');
+
+const vars = palette.map(({ name, hex }) => `--${name.toLowerCase()}:${hex}`).join(';');
+
+// Each color of the dark with the one that has the same role on a light ground, in the same order.
+const roles = palette.map((dark, index) => ({ dark, light: paper[index] }));
+const partners = new Map(roles.map(({ dark, light }) => [dark.name, light]));
+const lights = roles
+  .flatMap(({ dark, light }) => (light ? [`--${dark.name.toLowerCase()}:${light.hex}`] : []))
+  .join(';');
+
+// When a square turns into paper, from 0 to 1: first at the bottom right, last at the top left.
+const turn = (index: number): number => {
+  const across = (index % cfg.wide) / cfg.wide;
+  const down = Math.floor(index / cfg.wide) / cfg.high;
+  return 1 - (across + down) * cfg.half;
+};
+
+/** Where the letters turn: the middle of a corner in each. */
+const turns = ['122 54', '154 54', '208 48', '262 48'];
+
+const data = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: title,
+  description,
+  url,
+  inLanguage: 'en',
+  primaryImageOfPage: image,
+  isPartOf: { '@type': 'WebSite', name: 'Lyen', url: new URL('/lyen/', Astro.site).href },
+};
+---
+
+<!doctype html>
+<html lang="en" style={vars} data-pages={pages}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    <link rel="alternate" type="text/markdown" href="/lyen/brand.md" />
+    <link rel="icon" type="image/svg+xml" href="/lyen/favicon.svg" />
+    <link rel="apple-touch-icon" href="/lyen/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Lyen" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:alt" content="Lyen: a socket, and the piece that fits" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <Font cssVariable="--font-text" preload />
+    <Font cssVariable="--font-code" preload />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(data)} />
+  </head>
+  <body>
+    <header>
+      <a href="/lyen/" aria-label="Lyen, home">
+        <svg viewBox="0 0 332 104" aria-hidden="true">
+          <clipPath id="line">
+            <path d="M96 0H332V104H96z" />
+          </clipPath>
+          <g transform="translate(-1.143 -1.143) scale(1.2857)">
+            <path class="head" d={mark.body} />
+            <path class="shaft" d={mark.piece} />
+          </g>
+          <g clip-path="url(#line)">
+            <path class="old" d={mark.word} />
+            <path class="new" d={mark.home} />
+          </g>
+        </svg>
+      </a>
+    </header>
+    <canvas class="sky" aria-hidden="true"></canvas>
+    <div class="piece" aria-hidden="true">
+      <i></i>
+    </div>
+
+    <main>
+      <section class="cover paper-only">
+        <div class="say">
+          <svg viewBox="0 0 216 240" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
+            <g transform="translate(26 0) scale(3.393) translate(-4 -4)">
+              <path d={mark.body} />
+              <path class="rose" d={mark.piece} />
+            </g>
+          </svg>
+          <p class="title">A socket, and the piece that fits.</p>
+          <p>This is how Lyen looks and sounds, and why.</p>
+        </div>
+        <dl class="facts-of">
+          <div>
+            <dt>Document</dt>
+            <dd>Brand guide</dd>
+          </div>
+          <div>
+            <dt>Version</dt>
+            <dd>{about.version}</dd>
+          </div>
+          <div class="paper-only">
+            <dt>Printed on</dt>
+            <dd>
+              <time data-printed />
+            </dd>
+          </div>
+          <div class="paper-only">
+            <dt>Newest version</dt>
+            <dd>{url}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="hero screen">
+        <div class="giant">
+          <svg viewBox="4 4 56 56" aria-hidden="true">
+            <path d={mark.body} />
+            <path class="rose" d={mark.piece} />
+          </svg>
+        </div>
+        <canvas aria-hidden="true"></canvas>
+        <h1>
+          A socket, and&nbsp;the&nbsp;piece that&nbsp;fits<span class="stop" data-slot></span>
+        </h1>
+      </section>
+
+      <section class="split">
+        <h2>
+          One idea, in two&nbsp;parts<span class="stop" data-slot></span>
+        </h2>
+        <div>
+          <p>
+            Lyen connects each part of an app with what it needs. So the mark has two parts as well:
+            a socket, and the piece that fits into it. Neither is complete without the other.
+          </p>
+          <p>
+            The name says the same: <i lang="fr">lien</i> is French for a link.
+          </p>
+        </div>
+      </section>
+
+      <section class="build">
+        <h2>Three circles, one center</h2>
+        <div class="plan">
+          <div class="sheet">
+            <svg
+              viewBox="-6 -13 92 92"
+              role="img"
+              aria-label="The mark on its grid. The corner of the piece, the inner and the outer corner of the body are circles of 12, 16 and 36 around the same point."
+            >
+              <g class="grid">
+                {[4, 24, 28, 60].map((at) => (
+                  <path d={`M${at} -2V68`} />
+                ))}
+                {[4, 36, 40, 60].map((at) => (
+                  <path d={`M-2 ${at}H68`} />
+                ))}
+              </g>
+              <path class="body" d={mark.body} />
+              <g class="rings">
+                {[12, 16, 36].map((size) => (
+                  <circle cx="40" cy="24" r={size} pathLength="1" />
+                ))}
+              </g>
+              <path class="dot" d="M38.500 24h3M40 22.500v3" />
+              <g class="sizes">
+                <text x="14" y="72">
+                  20
+                </text>
+                <text x="26" y="72">
+                  4
+                </text>
+                <text x="44" y="72">
+                  32
+                </text>
+                <text x="81" y="21">
+                  32
+                </text>
+                <text x="81" y="39">
+                  4
+                </text>
+                <text x="81" y="51">
+                  20
+                </text>
+              </g>
+            </svg>
+            <span class="spot" data-slot></span>
+          </div>
+          <div>
+            <p>
+              The mark is a bold L in a square of 56. Its stroke is 20 wide, and its corner is left
+              open for a piece of 32.
+            </p>
+            <p>
+              The round corners are parts of circles with radii of 12, 16 and 36, all around one
+              point. So the gap is 4 wide everywhere, also in the bend. The piece looks as if it was
+              cut for its place, because it was.
+            </p>
+            <p>
+              The gap carries the idea when there is no color. In one ink, and at 16 pixels, it is
+              still two parts that fit.
+            </p>
+            <ul class="scale" aria-label="The mark in one color, from 16 to 128 pixels">
+              {sizes.map((size) => (
+                <li>
+                  <svg viewBox="4 4 56 56" width={size} height={size} aria-hidden="true">
+                    <path d={`${mark.body}${mark.piece}`} />
+                  </svg>
+                  <span>{size}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <h3>The word has the same corner</h3>
+        <div class="rules">
+          <div class="drawn">
+            <svg
+              viewBox="-21.700 -34 331.400 174"
+              role="img"
+              aria-label="The logo with empty room around it, as wide as the stroke of the mark, and the circles that its letters turn on"
+            >
+              <path
+                class="unit"
+                d="M-21.700-21.700H4V4h-25.700zM284-21.700h25.700V4H284zM-21.700 102H4v25.700h-25.700zM284 102h25.700v25.700H284z"
+              />
+              <path class="edge" d="M-21.700-21.700h331.400v149.400H-21.700zM4 4h280v98H4z" />
+              <path transform="translate(-1.143 -1.143) scale(1.2857)" d={mark.body} />
+              <path d={mark.word} />
+              <g class="turns">
+                {turns.map((at) => (
+                  <g transform={`translate(${at})`}>
+                    <circle r="11" />
+                    <circle r="22" />
+                  </g>
+                ))}
+              </g>
+              <path
+                class="lead"
+                d="M-21.700-34v12.300M88.800-34v6h16.700V4M199.200-34v6H208v54M-21.700 140v-6H40V76M88.800 140v-38M199.200 140v-6H262V76"
+              />
+            </svg>
+            <span data-slot></span>
+          </div>
+          <p>
+            <b>Room</b> As wide as the stroke of the mark. Nothing else stands in it, also not the
+            edge of a page.
+          </p>
+          <p>
+            <b>Stroke</b> 11 wide in each letter.
+          </p>
+          <p>
+            <b>Corner</b> Each letter turns on circles of 11 and 22.
+          </p>
+          <p>
+            <svg class="tiny" viewBox="4 4 56 56" aria-hidden="true">
+              <path d={`${mark.body}${mark.piece}`} />
+            </svg>
+            <b>The smallest mark</b> 16 px, or 5 mm in print. Any smaller, and the gap is too thin
+            to see.
+          </p>
+          <p>
+            <svg class="small" viewBox="4 4 280 98" aria-hidden="true">
+              <path
+                transform="translate(-1.143 -1.143) scale(1.2857)"
+                d={`${mark.body}${mark.piece}`}
+              />
+              <path d={mark.word} />
+            </svg>
+            <b>The smallest logo</b> 64 px wide, or 20 mm in print.
+          </p>
+          <p>
+            <b>Drawn, not typed</b> So never set the word in a font.
+          </p>
+        </div>
+        <h3>Leave it as it is</h3>
+        <ul class="wrong">
+          {wrong.map(([name, turn], index) => (
+            <li>
+              <svg
+                viewBox="-8 -4 80 72"
+                class:list={{ line: index === 2, shut: index === 3 }}
+                aria-hidden="true"
+              >
+                <g transform={turn || undefined}>
+                  <path d={mark.body} />
+                  <path d={mark.piece} />
+                </g>
+              </svg>
+              <span>{name}</span>
+            </li>
+          ))}
+        </ul>
+        <p class="wide after-wrong">
+          No other colors, no shadow and no frame either. Where there is only one ink, or a picture
+          behind it, take the logo in white or in black.
+        </p>
+      </section>
+
+      <section class="take" id="take">
+        <h2>Take the logo</h2>
+        <p class="wide">
+          Use it to say that something is made with Lyen or works with it. All files are under the{' '}
+          <a href={`${about.home}/blob/${about.ref}/LICENSE`}>MIT license</a>.
+        </p>
+        <ul class="tiles">
+          {tiles.map(({ name, body, piece, ground }) => (
+            <li class="logo">
+              <a href={`/lyen/brand/lyen-logo-${name}.svg`} download>
+                <span class="tile" style={`--tile:${ground}`}>
+                  <svg viewBox="4 4 280 98" aria-hidden="true">
+                    <g transform="translate(-1.143 -1.143) scale(1.2857)">
+                      <path fill={body} d={mark.body} />
+                      <path fill={piece} d={mark.piece} />
+                    </g>
+                    <path fill={body} d={mark.word} />
+                  </svg>
+                </span>
+                <span>Logo {places[name]}</span> <small>SVG</small>
+              </a>
+            </li>
+          ))}
+          {tiles.map(({ name, body, piece, ground }) => (
+            <li>
+              <a href={`/lyen/brand/lyen-mark-${name}.svg`} download>
+                <span class="tile" style={`--tile:${ground}`}>
+                  <span class="fit">
+                    <svg viewBox="4 4 56 56" aria-hidden="true">
+                      <path fill={body} d={mark.body} />
+                      {name !== 'dark' && <path fill={piece} d={mark.piece} />}
+                    </svg>
+                    {name === 'dark' && <span data-slot />}
+                  </span>
+                </span>
+                <span>Mark {places[name]}</span> <small>SVG</small>
+              </a>
+            </li>
+          ))}
+          <li>
+            <a href="/lyen/favicon.svg" download="lyen-favicon.svg">
+              <span class="tile" style="--tile: #0e1113">
+                <svg viewBox="4 4 56 56" width="32" height="32" aria-hidden="true">
+                  <path fill={inks.dark.body} d={mark.body} />
+                  <path fill={inks.dark.piece} d={mark.piece} />
+                </svg>
+              </span>
+              <span>Icon for a tab</span> <small>SVG</small>
+            </a>
+          </li>
+          <li>
+            <a href="/lyen/apple-touch-icon.png" download="lyen-icon.png">
+              <span class="tile" style="--tile: #566067">
+                <img class="app" src="/lyen/apple-touch-icon.png" alt="" width="180" height="180" />
+              </span>
+              <span>Icon for a phone</span> <small>PNG</small>
+            </a>
+          </li>
+        </ul>
+        <button type="button" class="act" data-print>
+          Print this guide
+        </button>
+      </section>
+
+      <section class="colors">
+        <h2>One square in two hundred</h2>
+        <p class="wide">
+          A color that is everywhere says nothing. Here is a page of the documentation in two
+          hundred squares: the menu, a heading, text and code. One of them is rose, for the page
+          that is open. On paper rose would be pale, so each color has a partner there with the same
+          role.
+        </p>
+        <div class="wall" aria-hidden="true">
+          {wall.map((name, index) => (
+            <span
+              data-slot={name === 'Rose' ? 'paper' : undefined}
+              data-of={name}
+              data-light={turn(index) < cfg.half ? '' : undefined}
+              style={`--own:${hexes.get(name)};--partner:${partners.get(name)?.hex};--turn:${turn(index).toFixed(2)}`}
+            />
+          ))}
+        </div>
+        <ul class="roles">
+          <li class="heads">
+            <span />
+            <b class="cell" style={vars}>
+              On a dark page
+            </b>
+            <b class="cell" style={lights}>
+              On a light page
+            </b>
+          </li>
+          {roles.map(({ dark, light }) => (
+            <li>
+              <p>
+                <b>{dark.name}</b>
+                <small>
+                  {dark.use}
+                  {dark.squares > 0 && <span>, {dark.squares} of 200</span>}
+                </small>
+              </p>
+              {[
+                { one: dark, style: vars, place: 'a dark page' },
+                { one: light, style: lights, place: 'a light page' },
+              ].map(({ one, style, place }) => (
+                <div class="cell" style={style}>
+                  {one ? (
+                    <button
+                      type="button"
+                      style={`--own:${one.hex};--ink:${one.ink}`}
+                      data-copy={one.hex}
+                      data-name={`${one.name} for ${place}`}
+                      data-role={dark.name}
+                    >
+                      <code>{one.hex}</code>
+                      <small>{dark.name === 'Ground' ? '' : `${one.contrast} to 1`}</small>
+                    </button>
+                  ) : (
+                    <small>Not used</small>
+                  )}
+                </div>
+              ))}
+            </li>
+          ))}
+        </ul>
+        <p class="note">
+          <span class="screen">Press a color to copy it.</span> The last number is its contrast on
+          the ground: text needs 4.5.
+        </p>
+        <button type="button" class="act" data-copy={css} data-name="The colors">
+          Copy all colors as CSS
+        </button>
+      </section>
+
+      <section class="type">
+        <h2>Two voices, two faces</h2>
+        <p class="specimen" aria-hidden="true" set:html={specimen} />
+        <label class="weight">
+          <span>
+            Weight <output>660</output>
+          </span>
+          <input type="range" min="100" max="900" value="660" step="10" />
+        </label>
+        <div class="faces">
+          <p>
+            <b>Hanken Grotesk</b> is for people. Headings are heavy, from 620 to 680, and tight, and
+            text is 400. It is friendly and has no tricks.
+          </p>
+          <p class="mono">
+            <b>JetBrains Mono</b> is for code, names and values.
+          </p>
+        </div>
+        <p class="wide">Both are free for everyone, under the SIL Open Font License.</p>
+      </section>
+
+      <section class="voice">
+        <h2>
+          Say what is true. Then stop<span class="stop" data-slot></span>
+        </h2>
+        <p class="wide">
+          Short words and short sentences. No exclamation marks, no emoji, no promise that a test
+          does not keep. An error says what is missing and where.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Not this</th>
+              <th>This</th>
+            </tr>
+          </thead>
+          <tbody>
+            {words.map(([not, but]) => (
+              <tr>
+                <td>
+                  <s>{not}</s>
+                </td>
+                <td>{but}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <h3>The name in a sentence</h3>
+        <p class="wide">
+          It is Lyen, with one capital letter. It is lowercase only in the logo and in code, such as{' '}
+          <code>@lyen/core</code>, and never LYEN.
+        </p>
+      </section>
+
+      <section class="finale paper-only">
+        <svg viewBox="0 0 216 297" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"></svg>
+        <p>
+          Now build <br />
+          something <br />
+          that fits.
+        </p>
+      </section>
+
+      <section class="end">
+        <canvas aria-hidden="true"></canvas>
+        <h2>
+          <a href="/lyen/start/quickstart/" aria-label="Now build something that fits: get started">
+            Now build <br />
+            something <br />
+            that fits
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2.5 21.5 20 4M5 4H20V19" />
+            </svg>
+          </a>
+        </h2>
+      </section>
+    </main>
+    <p class="said" role="status"></p>
+
+    <script>
+      import { arrow } from '#src/brand/arrow';
+      import { cells } from '#src/brand/cells';
+      import { follow } from '#src/brand/follow';
+      import { keys } from '#src/brand/keys';
+      import { parts } from '#src/brand/parts';
+      import { print } from '#src/brand/print';
+      import { seat } from '#src/brand/seat';
+
+      const piece = document.querySelector<HTMLElement>('.piece');
+      const end = document.querySelector<HTMLElement>('.end');
+      const sky = document.querySelector<HTMLCanvasElement>('.sky');
+      if (piece) {
+        follow(piece, end && sky ? seat(end, sky) : undefined);
+      }
+      const field = document.querySelector<HTMLCanvasElement>('.hero canvas');
+      const place = document.querySelector<HTMLElement>('.hero .giant');
+      if (field && place) {
+        cells(field, place);
+      }
+      const home = document.querySelector<HTMLElement>('header a');
+      if (home) {
+        arrow(home);
+      }
+      keys();
+      parts();
+      print();
+    </script>
+  </body>
+</html>

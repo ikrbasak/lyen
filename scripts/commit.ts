@@ -70,16 +70,23 @@ function head(): string {
 
 /**
  * Commits all changes. GitHub makes the commit for the GitHub App and signs it, so no key is needed.
- * It refuses if somebody has pushed in the meantime: the release of that push then takes these
- * changes along.
+ * It refuses if somebody has pushed in the meantime.
  *
  * @param branch - Where the commit goes.
  * @param title - The first line of the message.
- * @returns The id of the commit.
+ * @returns The id of the commit, or `undefined` if the branch has moved.
  */
-export function commit(branch: string, title: string): string {
-  const sha = make(title, [head()]);
-  ask('PATCH', `refs/heads/${branch}`, { sha, force: false });
+export function commit(branch: string, title: string): string | undefined {
+  const base = head();
+  const sha = make(title, [base]);
+  try {
+    ask('PATCH', `refs/heads/${branch}`, { sha, force: false });
+  } catch (error) {
+    if (idof(field(ask('GET', `ref/heads/${branch}`), 'object')) === base) {
+      throw error;
+    }
+    return undefined;
+  }
   return sha;
 }
 

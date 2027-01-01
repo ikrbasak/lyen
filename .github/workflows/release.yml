@@ -47,8 +47,10 @@ jobs:
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # By default, GitHub keeps only the newest one that waits, and checks may end in another order.
     concurrency:
       group: version-of-${{ github.ref_name }}
+      queue: max
     outputs:
       version: ${{ steps.next.outputs.version }}
       commit: ${{ steps.next.outputs.commit }}

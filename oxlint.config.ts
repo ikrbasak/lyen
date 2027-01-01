@@ -130,7 +130,7 @@ export default defineConfig({
     },
     {
       // Programs that run on Node and print, unlike the packages.
-      files: ['examples/**', 'scripts/**', 'tooling/scenarios/**'],
+      files: ['examples/**', 'scripts/**', 'site/**', 'tooling/scenarios/**'],
       rules: {
         'import/no-nodejs-modules': 'off',
         'no-console': 'off',
@@ -138,6 +138,21 @@ export default defineConfig({
         'node/no-top-level-await': 'off',
         'vitest/require-hook': 'off',
       },
+    },
+    {
+      // Components of Astro have names like types, and no exports that say that they are modules. An
+      // import in their scripts is there for what it does.
+      files: ['**/*.astro'],
+      rules: {
+        'unicorn/filename-case': 'off',
+        'import/unambiguous': 'off',
+        'import/no-unassigned-import': 'off',
+      },
+    },
+    {
+      // Takes the `find` of a search, whose second argument has options, for that of an array.
+      files: ['examples/**'],
+      rules: { 'unicorn/no-array-method-this-argument': 'off' },
     },
   ],
 });

@@ -1,8 +1,9 @@
 import { createPublicKey, verify } from 'node:crypto';
 import { isdata, parse, size, text } from '#src/data';
 import type { Data } from '#src/data';
-import { gateway } from '#src/discord/gateway';
 import { clicks, isthread, message } from '#src/discord/read';
+import { checked, connectall } from '#src/discord/shards';
+import type { Shards } from '#src/discord/shards';
 import { PlatformError } from '#src/error';
 import type { Reason } from '#src/error';
 import { ask, download, given, on, pause, raw, recent, unreadable, unsigned } from '#src/http';
@@ -49,6 +50,11 @@ export type DiscordOptions = {
    * Turn on the "Message Content Intent" of the application first, or Discord refuses to connect.
    */
   readonly all?: boolean;
+  /**
+   * Spreads the servers of a large bot over connections, and the connections over processes. By
+   * default Discord says how many there must be, and each process with `chat.work` holds them all.
+   */
+  readonly shards?: Shards;
   /** The name of a thread that an answer opens. "Conversation" by default. */
   readonly title?: string;
   /** Where the API is. `https://discord.com/api/v10` by default. */
@@ -145,12 +151,13 @@ async function connect(
   { push, signal, log }: Wire,
 ): Promise<void> {
   const { servers, direct, content } = cfg.intents;
-  await gateway({
+  await connectall({
     token: opts.token,
     intents: servers + direct + (opts.all === true ? content : 0),
     signal,
     log,
-    where: async () => text(await call('GET', '/gateway/bot', undefined, signal), 'url'),
+    shards: opts.shards,
+    ask: async () => call('GET', '/gateway/bot', undefined, signal),
     hear: async (name, data) => {
       if (name === 'MESSAGE_CREATE') {
         const found = message(data, opts.bot, isthread(size(data, 'channel_type')));
@@ -181,6 +188,9 @@ async function connect(
 export function discord(opts: DiscordOptions): Platform {
   const { token, bot, key, files = cfg.files, fetch = globalThis.fetch } = opts;
   given('Discord', { token, bot, ...(key !== undefined && { key }) });
+  if (opts.shards) {
+    checked(opts.shards);
+  }
   const call = rest(opts);
   const secret =
     key === undefined

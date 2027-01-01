@@ -1,0 +1,315 @@
+/* The brand page on paper: a cover, dark ink on white, and each socket full, because nothing moves
+   there. Parts that only work on a screen are left out. */
+@page {
+  margin: 18mm 16mm 20mm;
+
+  /* The date is only on the cover, see `src/brand/print.ts`. */
+  @bottom-right {
+    content: counter(page) ' of ' counter(pages);
+  }
+}
+@page :first {
+  margin: 0;
+
+  @bottom-right {
+    content: none;
+  }
+}
+
+/* The last page goes from edge to edge, as the cover. */
+@page finale {
+  margin: 0;
+
+  @bottom-right {
+    content: none;
+  }
+}
+
+@media print {
+  :root {
+    --ground: #ffffff !important;
+    --panel: #f1f3f4 !important;
+    --line: #cfd5d9 !important;
+    --quiet: #566067 !important;
+    --text: #2c3338 !important;
+    --white: #14171a !important;
+    /* The rose for a light ground. */
+    --rose: #c2484c !important;
+    --side: 0px;
+    color-scheme: light;
+    font-size: 10pt;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  :is(.screen, .piece, .weight, .act, .said, .end, .sky) {
+    display: none !important;
+  }
+  .paper-only {
+    display: block;
+  }
+  section {
+    padding-block: 0 11mm;
+  }
+  :is(h2, h3) {
+    break-after: avoid;
+  }
+  :is(p, li, tr, .sheet, .wall, .wrong, .plan, .split, .rules, .roles li) {
+    break-inside: avoid;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  h2 {
+    max-width: none;
+    margin-bottom: 6mm;
+    font-size: 24pt;
+  }
+  h3 {
+    margin-top: 7mm;
+  }
+
+  /* Each socket is full, also if the script works. */
+  :root [data-slot][data-slot] {
+    background: var(--rose);
+    box-shadow: none;
+    color: #ffffff;
+    animation: none;
+  }
+  .rings circle {
+    stroke-dasharray: none !important;
+    animation: none !important;
+  }
+
+  /* The cover has a page of its own. */
+  header {
+    display: none;
+  }
+  .cover.cover {
+    position: relative;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    height: 100vh;
+    padding: 0 16mm 20mm;
+    break-after: page;
+  }
+  /* The picture goes from edge to edge, and down to the line. */
+  .cover .say {
+    position: relative;
+    display: grid;
+    align-content: end;
+    margin-inline: -16mm;
+    padding: 0 16mm 12mm;
+  }
+  .cover svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .cover .say > p {
+    position: relative;
+  }
+  :is(.cover, .finale) .rose {
+    fill: var(--rose);
+  }
+  .cover .dim {
+    fill: var(--line);
+  }
+  .title {
+    max-width: 11ch;
+    color: var(--white);
+    font-size: 45.6pt;
+    font-weight: 660;
+    letter-spacing: -0.04em;
+    line-height: 0.98;
+    text-wrap: balance;
+  }
+  .title + p {
+    max-width: 27rem;
+    margin-top: 1.5rem;
+  }
+  .facts-of {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4mm 10mm;
+    padding-top: 5mm;
+    border-top: var(--edge);
+    font-size: 1rem;
+  }
+  .facts-of dt {
+    color: var(--quiet);
+    font-size: 8pt;
+  }
+  .facts-of dd {
+    color: var(--white);
+  }
+
+  :is(.split, .plan, .faces) {
+    grid-template-columns: 1fr 1fr;
+    gap: 6mm 10mm;
+  }
+  .tiny {
+    width: 5mm;
+  }
+  .small {
+    width: 20mm;
+  }
+  .scale {
+    flex-wrap: nowrap;
+    gap: 2mm;
+    margin-top: 3mm;
+  }
+
+  /* The colors stay those of the screen, and all of them show. */
+  .colors {
+    break-before: page;
+  }
+  .wall {
+    gap: 0.8mm;
+    margin-top: 5mm;
+    padding: 4mm;
+    background: #0e1113;
+  }
+  .wall span {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+  .wall [data-of='Ground'],
+  .wall [data-of='Panel'] {
+    box-shadow: inset 0 0 0 1px #252b30;
+  }
+  :root .wall [data-of='Rose'][data-slot] {
+    background: var(--own);
+  }
+  .roles {
+    margin-top: 4mm;
+  }
+  .roles li {
+    grid-template-columns: 1fr 52mm 52mm;
+  }
+  .roles li > :first-child {
+    grid-column: auto;
+  }
+  .roles p {
+    display: flex;
+    align-items: baseline;
+    gap: 2mm;
+    padding-block: 1mm;
+    white-space: nowrap;
+  }
+  .roles p small {
+    font-size: 7.5pt;
+  }
+  .roles .cell {
+    min-height: 0;
+    padding: 0.5mm 2mm;
+    border-top: 1px solid var(--line);
+  }
+  .roles button {
+    min-height: 5.5mm;
+    padding: 0 3mm;
+  }
+  .rules {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .drawn {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .drawn .lead {
+    display: block;
+  }
+  .rules {
+    max-width: 150mm;
+    font-size: 9pt;
+  }
+  .rules > p {
+    align-content: end;
+    padding: 0 4mm 2mm 0;
+    border: 0;
+  }
+  .rules > p:nth-of-type(n + 4) {
+    align-content: start;
+    padding-block: 2mm 0;
+  }
+
+  .specimen {
+    font-size: 84pt;
+  }
+  .faces {
+    margin-top: 6mm;
+  }
+  .colors h3 {
+    margin-top: 5mm;
+  }
+  .colors .note {
+    margin-top: 3mm;
+  }
+  /* The files fill a page, and keep the colors of the screen. */
+  .tiles {
+    gap: 4mm;
+    margin-top: 6mm;
+  }
+  .tiles .logo {
+    grid-column: span 6;
+  }
+  .tiles li:not(.logo) {
+    grid-column: span 4;
+  }
+  .tile {
+    aspect-ratio: 1.8;
+  }
+  .logo .tile {
+    aspect-ratio: 2.4;
+  }
+  .logo .tile svg {
+    width: 54%;
+  }
+  .tile .fit {
+    width: 26%;
+  }
+  .tile .app {
+    width: 31%;
+  }
+  .tiles a {
+    font-size: 8pt;
+  }
+  .tile {
+    margin-bottom: 1.5mm;
+  }
+  :root .tile [data-slot] {
+    background: #e87578;
+  }
+  .take {
+    padding-bottom: 0;
+    break-inside: avoid;
+  }
+
+  /* The end of the screen, with a full stop, because paper leads nowhere. */
+  .finale {
+    page: finale;
+    position: relative;
+    height: 100vh;
+    padding: 18mm 16mm;
+    overflow: clip;
+    break-before: page;
+  }
+  .finale svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .finale p {
+    position: relative;
+    max-width: none;
+    color: var(--white);
+    font-size: 92pt;
+    font-weight: 690;
+    letter-spacing: -0.055em;
+    line-height: 0.9;
+    white-space: nowrap;
+  }
+}

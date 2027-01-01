@@ -52,7 +52,7 @@ import { createKnowledge, createSearch, embed, knowledgeTools } from "@lyen/rag"
 import type { KnowledgeBase } from "@lyen/rag";
 import { SandboxError, docker, sandboxTools, unsandboxed } from "@lyen/sandbox";
 import { PageError, browserTools, createBrowser } from "@lyen/browser";
-import { createChat, discord, slack, telegram } from "@lyen/chat";
+import { createChat, discord, slack, teams, telegram, whatsapp } from "@lyen/chat";
 import { chromium } from "playwright-core";
 import { postgres } from "@lyen/postgres";
 import type { Pool } from "@lyen/postgres";
@@ -84,7 +84,7 @@ const chat = agent({
   id: "chat",
   name: "Chat",
   description: "Answers",
-  model: model("openai/gpt-5"),
+  model: model("openai/gpt-6.2-sol"),
   instructions: "Be brief.",
   skills: await readSkills("skills"),
 });
@@ -182,6 +182,8 @@ const editor = createEditor(app, "chat", { ...remote, store, memory: createMemor
 await editor.serve({ input: typed(), output });
 if (!screen.join("").includes('"protocolVersion":1')) throw new Error("The ACP server is wrong");
 void [discord({ token: "x", bot: "1" }), telegram({ token: "1:x", secret: "x", bot: "b" })];
+void [teams({ id: "x", secret: "x", tenant: "72f988bf-0000-4000-8000-00000000000a" })];
+void [whatsapp({ token: "x", secret: "x", verify: "x", number: "1" })];
 const loud = speak((signal) => app.stream("chat", "Hi", { signal }), {
   speaker: { id: "mouth", async *speak(text) { yield { data: new TextEncoder().encode(text), media: "audio/pcm;rate=24000" }; } },
 });

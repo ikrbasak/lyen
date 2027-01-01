@@ -47,12 +47,13 @@ export type Choice = 'auto' | 'none' | 'required' | { readonly tool: string };
 
 /** Settings that most models understand. */
 export type Settings = {
+  /** Many newer models have a fixed one and ignore this, which the log then says. */
   readonly temperature?: number;
   /** The most tokens to write in one step. */
   readonly tokens?: number;
   readonly stop?: readonly string[];
   readonly seed?: number;
-  readonly reasoning?: 'none' | 'low' | 'medium' | 'high';
+  readonly reasoning?: 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
   /** Settings for one provider, passed on as they are. */
   readonly extra?: Readonly<Record<string, unknown>>;
 };
@@ -83,6 +84,8 @@ export type ModelPart =
   | HostedResult
   | SourceBlock
   | FileBlock
+  /** What the model ignored or changed in the request. It is written to the log of the app. */
+  | { readonly type: 'warning'; readonly text: string }
   | { readonly type: 'finish'; readonly reason: Reason; readonly usage: Usage };
 
 /**

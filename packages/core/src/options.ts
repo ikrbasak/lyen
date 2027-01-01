@@ -1,5 +1,6 @@
 import type { In } from '#src/tool/schema';
 import type { Own, Tools } from '#src/tool/tools';
+import type { Tags } from '#src/service/trace';
 import type { WorkSettings } from '#src/worker/hub';
 import type { Limits } from '#src/worker/limit';
 
@@ -12,6 +13,12 @@ export type More<TContext, TOptions = RunOptions> = [keyof TContext] extends [ne
 export type RunOptions = {
   /** Cancels the run when it aborts. */
   readonly signal?: AbortSignal;
+  /**
+   * Labels for traces, such as the plan of a customer or an experiment. They are sent as they are,
+   * so leave out personal data. A queued run that
+   * goes on keeps its own unless you pass others, and any other run needs them again.
+   */
+  readonly tags?: Tags;
 };
 
 /** The names of the steps of a workflow or graph. Other tools have none. */
@@ -43,6 +50,11 @@ export type QueueOptions = {
   readonly retry?: { readonly max: number; readonly delay?: number };
   /** Milliseconds for which `app.result` finds the result. One hour by default, and 0 keeps nothing. */
   readonly keep?: number;
+  /**
+   * Labels for traces, such as the plan of a customer or an experiment. They are sent as they are,
+   * so leave out personal data. The run keeps them until it ends.
+   */
+  readonly tags?: Tags;
 };
 
 /** Which question an answer is for. */

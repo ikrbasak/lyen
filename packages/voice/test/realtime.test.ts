@@ -166,6 +166,33 @@ describe('the realtime API of OpenAI', () => {
     );
   });
 
+  test('hears two messages in one answer, and knows both of them later', async () => {
+    const { server, live } = await open({
+      answers: [{ first: 'One moment.', say: 'It is paid.' }, { say: 'Bye.' }],
+    });
+    const parts = await read(live.answer(request()));
+    const before = server.sent.length;
+    const content = [
+      { type: 'text', text: 'One moment.' },
+      { type: 'text', text: 'It is paid.' },
+    ] as const;
+    await read(live.answer(request({ messages: [user, { role: 'assistant', content }, user] })));
+
+    expect(parts.filter(({ type }) => type === 'text')).toMatchObject([
+      { text: 'One ' },
+      { text: 'moment.' },
+      { text: 'It ' },
+      { text: 'is ' },
+      { text: 'paid.' },
+    ]);
+    // Only the new message and the question for an answer.
+    expect(server.sent.slice(before).map(({ type }) => type)).toStrictEqual([
+      'conversation.item.create',
+      'response.create',
+    ]);
+    expect(server.refused).toStrictEqual([]);
+  });
+
   test('gives one answer after the other, also when one is stopped', async () => {
     const { server, live } = await open({
       answers: [{ say: 'One two', hold: 1 }, { say: 'Three.' }],

@@ -13,7 +13,8 @@
       "!@lyen/scenarios",
       "!@lyen/tsconfig",
       "!@lyen/example-*",
-      "!@lyen/root"
+      "!@lyen/root",
+      "!@lyen/site"
     ]
   ],
   "linked": [],

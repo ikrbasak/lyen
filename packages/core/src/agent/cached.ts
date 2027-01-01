@@ -140,7 +140,7 @@ export function cached(model: Model, opts: CachedOptions): Model {
       for await (const part of model.stream(req)) {
         if (part.type === 'finish') {
           ({ reason } = part);
-        } else {
+        } else if (part.type !== 'warning') {
           add(part);
         }
         yield part;

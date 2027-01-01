@@ -97,10 +97,24 @@ async function reply(room: Room, item: Item, { text, author }: Incoming): Promis
   return true;
 }
 
+// Only a sign for people, so nothing waits for it. While a question is open, a person is asked and
+// the agent does nothing.
+async function sign(room: Room, { place, arrival }: Message): Promise<void> {
+  const { desk, signal, questions } = room;
+  try {
+    if (desk.platform.typing && (await questions.open()) === undefined) {
+      await desk.platform.typing(place, arrival.id, { signal });
+    }
+  } catch (error) {
+    desk.log.debug({ err: error }, 'Nobody sees that the agent works');
+  }
+}
+
 async function say(room: Room, item: Message): Promise<void> {
   const { desk, thread, signal, open, lost, tries } = room;
   const { arrival } = item;
   open.set(arrival.id, item);
+  void sign(room, item);
   const said = await words(desk, arrival, signal);
   signal.throwIfAborted();
   try {

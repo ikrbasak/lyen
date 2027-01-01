@@ -3,13 +3,18 @@ name: ci
 on:
   pull_request:
   # The `release` workflow runs it for each push to `alpha`, `beta` and `main`.
+  # And `merge` runs it for a merge, before that gets to one of them.
   workflow_call:
+    inputs:
+      ref:
+        description: What to check, if not the commit that started the workflow
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: check-${{ github.ref }}
+  group: check-${{ inputs.ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -24,6 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:

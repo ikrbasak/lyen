@@ -8,7 +8,8 @@ import type {
 import { h, select } from '@astrojs/starlight/expressive-code/hast';
 import { z } from 'astro/zod';
 
-const file = path.resolve(import.meta.dirname, '../.snippets/types.json');
+// Pages use this too, and Astro moves their code, so this begins at the folder of the site.
+const file = path.resolve('.snippets/types.json');
 
 const count = z.number();
 const shown = z.tuple([count, count, count, z.string()]);
@@ -31,13 +32,22 @@ class TypeAnnotation extends ExpressiveCodeAnnotation {
 }
 
 /**
+ * Reads the types that `scripts/snippets.ts` found.
+ *
+ * @returns For each block of code, the names in it with their types.
+ */
+export function known(): z.infer<typeof schema> {
+  return existsSync(file) ? schema.parse(JSON.parse(readFileSync(file, 'utf8'))) : {};
+}
+
+/**
  * Adds the types that `scripts/snippets.ts` found to the code of the pages. In `astro dev`, a page
  * shows those of the last build.
  *
  * @returns A plugin of Expressive Code.
  */
 export function types(): ExpressiveCodePlugin {
-  const found = existsSync(file) ? schema.parse(JSON.parse(readFileSync(file, 'utf8'))) : {};
+  const found = known();
   return definePlugin({
     name: 'Types',
     hooks: {

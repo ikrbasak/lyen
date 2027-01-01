@@ -28,6 +28,7 @@ Assume that the reader has an API key. Keys come from the environment, and no ex
 - Each `ts` block is compiled, and names from blocks above it are known. `site/snippets/fixture.ts` has what pages take for granted, such as `tool` and `db`.
 - Mark code that cannot stand alone as `ts loose`, or `|loose` after an include. Prefer to fix the code.
 - `title="src/main.ts"` names a file.
+- The code of the first page is the last block of `site/snippets/home.md`. It is compiled too, and `src/socket.ts` shows it with its types.
 
 ## Run
 

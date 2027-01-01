@@ -278,6 +278,7 @@
     box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 45%);
   }
   .type-tip code {
+    display: block;
     font-family: var(--__sl-font-mono);
     font-size: 0.7813rem;
     line-height: 1.6;

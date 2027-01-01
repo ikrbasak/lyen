@@ -1,28 +1,16 @@
 ---
+import { socket } from '#src/socket';
+
 // A tool that needs `db`, and an app that gives it or not. The error is what the compiler says.
 ---
 
 <socket-demo>
   <figure>
-    <pre><code><i>const</i> order = <b>tool</b>({'{'}
-  id: <q>'order'</q>,
-  name: <q>'Order'</q>,
-  description: <q>'Finds an order'</q>,
-  input: z.<b>object</b>({'{'} id: z.<b>string</b>() {'}'}),
-  needs: [<mark>'db'</mark>],
-  <b>run</b>: <i>async</i> ({'{'} input, deps {'}'}) =&gt; deps.<mark>db</mark>.<b>find</b>(input.id),
-{'}'});
-
-<i>const</i> support = <b>agent</b>({'{'} ...rest, tools: {'{'} order {'}'} {'}'});
-
-<i>const</i> app = <b>start</b>({'{'}
-  agents: {'{'} support {'}'},
-  <span class="deps">deps: {'{'} <button type="button" aria-pressed="true" aria-label="Pass db to start"><span>db</span></button> {'}'}</span>,
-  log,
-{'}'});</code></pre>
+    <pre tabindex="0"><code set:html={socket()} /></pre>
     <figcaption aria-live="polite">
       <span class="good">
-        Compiles. Click the <code>db</code> of <code>start</code> to take it away.
+        Compiles. Point at a name for its type. Click the <code>db</code> of <code>start</code> to
+        take it away.
       </span>
       <span class="bad">
         Property 'db' is missing in type '{'{}'}' but required in type 'Pick&lt;Deps, "db"&gt;'.{' '}
@@ -69,24 +57,24 @@
   code {
     font-family: var(--__sl-font-mono);
   }
-  i {
+  pre :global(i) {
     font-style: normal;
     color: var(--sl-color-gray-3);
   }
-  b {
+  pre :global(b) {
     font-weight: 600;
     color: var(--sl-color-white);
   }
-  q {
+  pre :global(q) {
     quotes: none;
     color: var(--sl-color-gray-3);
   }
-  mark {
+  pre :global(mark) {
     background: none;
     color: var(--sl-color-text-accent);
     font-weight: 600;
   }
-  button {
+  pre :global(button) {
     position: relative;
     display: inline-block;
     padding: 0.05rem 0.45rem;
@@ -101,22 +89,22 @@
     transition: background 0.15s;
   }
   /* What a finger can hit is larger than what it sees. */
-  button::after {
+  pre :global(button)::after {
     content: '';
     position: absolute;
     inset: -0.75rem;
   }
-  button:hover {
+  pre :global(button:hover) {
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--sl-color-accent) 30%, transparent);
   }
-  [data-empty] button {
+  [data-empty] :global(button) {
     border-color: var(--sl-color-accent);
     background: none;
   }
-  [data-empty] button span {
+  [data-empty] :global(button span) {
     visibility: hidden;
   }
-  [data-empty] .deps {
+  [data-empty] :global(.deps) {
     text-decoration: underline wavy var(--wrong);
     text-underline-offset: 0.35em;
   }

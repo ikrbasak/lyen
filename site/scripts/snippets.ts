@@ -92,12 +92,15 @@ function check(): void {
   }
 }
 
+// The code of the first page, which is not a guide.
+const home = 'home.md';
 const names = await readdir(cfg.docs, { recursive: true });
 const pages = names.filter((name) => name.endsWith('.md') && !name.startsWith('reference'));
 await prepare();
 const wanted = await Promise.all(
-  pages.map(async (page): Promise<readonly Wanted[]> => {
-    const text = await readFile(path.join(cfg.docs, page), 'utf8');
+  [...pages, home].map(async (page): Promise<readonly Wanted[]> => {
+    const from = page === home ? path.join(cfg.site, 'snippets') : cfg.docs;
+    const text = await readFile(path.join(from, page), 'utf8');
     if (page.startsWith('examples/')) {
       const folder = path.join(cfg.examples, path.basename(page, '.md'));
       return blocks(text).map(({ title, code }) => ({

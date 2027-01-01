@@ -1,0 +1,132 @@
+# Releasing
+
+A push to one of three branches releases all packages together, with the same version:
+
+| Push to | Channel  | Version         | How users install it           |
+| ------- | -------- | --------------- | ------------------------------ |
+| `alpha` | `alpha`  | `0.2.0-alpha.4` | `npm install @lyen/core@alpha` |
+| `beta`  | `beta`   | `0.2.0-beta.5`  | `npm install @lyen/core@beta`  |
+| `main`  | `latest` | `0.2.0`         | `npm install @lyen/core`       |
+
+The owner approves each release once, on [npm](https://www.npmjs.com/settings/ikrbasak/staged-packages). Everything else happens by itself, in [`release.yml`](.github/workflows/release.yml).
+
+You never write a version, edit a changelog, or move or delete a changeset. The pipeline does that and commits it to the branch.
+
+## Where to open a pull request
+
+| What it is                                   | Start from | Open it against | Merge it with |
+| -------------------------------------------- | ---------- | --------------- | ------------- |
+| A feature, a fix or anything else            | `alpha`    | `alpha`         | Any way       |
+| A fix for the beta that cannot wait          | `beta`     | `beta`          | Any way       |
+| A fix for `latest` that cannot wait (hotfix) | `main`     | `main`          | Any way       |
+| `alpha` into `beta`, `beta` into `main`      | -          | No pull request | See below     |
+
+1. Describe what users will notice with `pnpm changeset`, and commit that file with the change.
+2. Open the pull request. It runs every check, but releases nothing.
+3. Merge it. That is a push to the branch, so its release starts.
+4. Approve it on npm. The rest finishes alone.
+5. Pull before you go on, because the new versions were committed to the branch.
+
+Without a new changeset, a push only runs the checks. So documentation and tests release nothing.
+
+## Promote: from alpha to beta to latest
+
+Run the workflow [`promote`](.github/workflows/promote.yml) under "Actions", and choose where to. Or:
+
+```sh
+gh workflow run promote.yml -f to=beta
+gh workflow run promote.yml -f to=main
+```
+
+It makes a merge commit, and that push starts the release. A pull request between these branches would only show conflicts, because each has its own versions and changelogs. GitHub offers the workflow once it is on the default branch. Until then, or when both branches have changed the same lines, do the same by hand:
+
+```sh
+git fetch && git switch -c promote-beta origin/beta
+pnpm release merge origin/alpha
+git commit -s -S -m 'chore: merge alpha into beta'
+git push -u origin promote-beta
+```
+
+Then open a pull request against `beta`, and choose "Create a merge commit". Never squash or rebase here, or the branches no longer know what they have in common.
+
+The very first time is different, because `beta` does not exist and `main` does not have these scripts. Create `beta` from `alpha`, and later open an ordinary pull request from `beta` against `main`, also with a merge commit.
+
+## The way back
+
+After each push to `beta` or `main`, the job `sync` merges it back:
+
+| Push to | Is merged into     | Why                                                         |
+| ------- | ------------------ | ----------------------------------------------------------- |
+| `beta`  | `alpha`            | A fix made on `beta` is not lost                            |
+| `main`  | `beta` and `alpha` | Hotfixes, the stable version, and the end of old changesets |
+
+Code is merged as Git always does. Versions, changelogs and changesets follow these rules:
+
+- **From `beta` to `alpha`:** each keeps its own versions and changelog. A changeset that `alpha` has not released yet is new there, so `alpha` gets a release with it.
+- **From `main`:** the stable version and its changelog replace those of the branch, and it leaves the pre mode. The changesets that are in the stable version are gone. Those that are not stay, and go into the next version.
+
+A merge back that brings nothing new releases nothing. So after a hotfix, `beta` and `alpha` have it in Git at once, and on npm with their next release. Until then, the tags `beta` and `alpha` can be older than `latest`.
+
+## What happens to a changeset
+
+A changeset is a file in `.changeset`. An alpha or beta moves it to `.changeset/pre`, which means "released here, but not yet stable". A stable version writes it into the changelog and deletes it. An example from start to end:
+
+| Step                                        | Released        | `alpha` afterwards           | `beta` afterwards     | `main` afterwards |
+| ------------------------------------------- | --------------- | ---------------------------- | --------------------- | ----------------- |
+| `one` is merged into `alpha`                | `0.2.0-alpha.0` | `one` in `pre`               |                       |                   |
+| Promote to `beta`                           | `0.2.0-beta.0`  | `one` in `pre`               | `one` in `pre`        |                   |
+| `fix`, started from `beta`, is merged there | `0.2.0-beta.1`  | `fix` is new                 | `one`, `fix` in `pre` |                   |
+| The merge back starts a release             | `0.2.0-alpha.1` | `one`, `fix` in `pre`        |                       |                   |
+| `two` is merged into `alpha`                | `0.2.0-alpha.2` | `one`, `fix`, `two` in `pre` |                       |                   |
+| Promote to `main`                           | `0.2.0`         | only `two`, as new           | none                  | none              |
+| The merge back starts a release             | `0.3.0-alpha.0` | `two` in `pre`               |                       |                   |
+| `hot`, started from `main`, is merged there | `0.2.1`         | has the code of `hot`        | has the code of `hot` | none              |
+
+So `0.2.0` lists `one` and `fix`, `0.2.1` lists `hot`, and nothing is listed twice in a stable version. `beta` and `alpha` repeat what is new since the last stable version when they begin a new one, because their users have not read the other channel.
+
+## What a push does
+
+1. **Check:** build, types, tests, lint, format and the packed packages, on two versions of Ubuntu. A pull request runs the same.
+2. **Version:** [Changesets](https://changesets.dev) enters the pre mode of the channel, or leaves it on `main`, and writes the versions and changelogs. Our GitHub App commits them to the same branch, signed by GitHub. The number of a pre-release goes on counting from alpha to beta.
+3. **Sync:** the branch is merged back into those before it, as described above.
+4. **Stage:** the packages go to the staging area of npm, with provenance and without any token. Nobody can install them yet.
+5. **Approval:** the owner approves all of them with a one-time password. They are then public under the tag `candidate`. The workflow looks once a minute, for five and a half hours.
+6. **Promote:** the packages are installed from npm, compiled and run. Only then does the tag of the channel move, for all packages.
+7. **Tag:** a Git tag and a GitHub release that lists what is new in all packages.
+
+A newer release of the same branch replaces one that still waits for its approval. Reject the older one on npm.
+
+## When something goes wrong
+
+| What happened                    | What to do                                                                                |
+| -------------------------------- | ----------------------------------------------------------------------------------------- |
+| A check failed                   | Fix it and push. Nothing has left GitHub yet.                                             |
+| The approval came too late       | Choose "Re-run failed jobs" in the run, never "Re-run all jobs".                          |
+| You do not want a staged version | Reject it on npm and cancel the run. Then push a fix with a changeset.                    |
+| A bad version reached users      | Go back, as described below.                                                              |
+| A bug in `latest` cannot wait    | Put the fix and a changeset on `main`. It becomes a patch, and comes back to the others.  |
+| `sync` found a conflict          | Merge by hand as above, such as `origin/main` on `beta`. Settle the files it names first. |
+| "Not on npm yet"                 | Add the new package, as described below.                                                  |
+
+To move a channel back to a version that is on npm:
+
+```sh
+gh workflow run release.yml --ref main -f channel=latest -f back=0.1.0
+```
+
+## Add a package to npm
+
+Our workflow cannot publish a package that has no trusted publisher yet. The owner does it once by hand, before the package is pushed to `alpha`. Give it the version that the other packages have:
+
+```sh
+pnpm turbo run build
+pnpm --filter @lyen/NAME publish --access public --tag alpha --no-git-checks
+```
+
+Then open `https://www.npmjs.com/package/@lyen/NAME/access` and add a trusted publisher: GitHub Actions, user `ikrbasak`, repository `lyen`, workflow `release.yml`, no environment, `npm publish` off and `npm dist-tag` on.
+
+## Settings this depends on
+
+- **Branches:** `alpha`, `beta` and `main` take changes only through a pull request with a review and green checks. Only our GitHub App may push to them, for the versions and the merges. The owner may merge their own pull request without a review, because GitHub lets nobody review their own.
+- **npm:** each package has the trusted publisher above. Staging is allowed and publishing directly is not, so a stolen GitHub account cannot publish.
+- **GitHub App:** it may write contents and workflows of this repository. Its client ID is the variable `APP_CLIENT_ID`, and its key the secret `APP_PRIVATE_KEY`. With the token of GitHub Actions itself, a merge back would start no release.

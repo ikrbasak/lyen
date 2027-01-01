@@ -149,6 +149,8 @@ pnpm turbo run build typecheck test test:types lint format:check
 
 [`AGENTS.md`](AGENTS.md) covers the layout, the rules and how to add a package.
 
+[RELEASING.md](RELEASING.md) describes how a push to `alpha`, `beta` or `main` gets to npm.
+
 ## License
 
 [MIT](LICENSE)

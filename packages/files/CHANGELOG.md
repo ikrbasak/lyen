@@ -16,4 +16,4 @@ No changes in this release.
 
 ### Minor Changes
 
-- 3c98fd8: First release: turn HTML into Markdown and a PDF into text by page, ready for `@lyen/rag`. Nothing in a file is run or fetched, a PDF is read in a thread of its own, and a file that is damaged, locked, scanned or too large gives a clear error.
+- [`3c98fd8`](https://github.com/ikrbasak/lyen/commit/3c98fd8868464f0a7f3245a9d211f321054e44113913192f4fe6bd1e324e9cff) - First release: turn HTML into Markdown and a PDF into text by page, ready for `@lyen/rag`. Nothing in a file is run or fetched, a PDF is read in a thread of its own, and a file that is damaged, locked, scanned or too large gives a clear error.

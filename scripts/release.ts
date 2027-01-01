@@ -1,169 +1,58 @@
-// Keeps the channels `alpha`, `beta` and `latest` apart. Used by hand and by the `release` workflow.
-import { execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
-import path from 'node:path';
+// The steps of the `release` workflow. RELEASING.md describes the whole way to npm.
+import { appendFileSync } from 'node:fs';
 import process from 'node:process';
-import { setTimeout } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
+import { parse } from '#scripts/channel';
+import { commit } from '#scripts/commit';
+import { merge } from '#scripts/merge';
+import { notes } from '#scripts/notes';
+import { approval, known, promote } from '#scripts/registry';
+import { bump } from '#scripts/version';
+import { read } from '#scripts/workspace';
 
-const root = path.join(import.meta.dirname, '..');
-const channels = ['alpha', 'beta', 'latest'] as const;
-const cfg = {
-  registry: 'https://registry.npmjs.org',
-  tries: 10,
-  wait: 15_000,
-  missing: 404,
-} as const;
+const {
+  GITHUB_ACTIONS: actions,
+  GITHUB_OUTPUT: output,
+  GITHUB_REF_NAME: branch = '',
+} = process.env;
 
-type Channel = (typeof channels)[number];
-type Released = { readonly name: string; readonly version: string };
-
-function field(data: unknown, name: string): unknown {
-  return typeof data === 'object' && data !== null
-    ? new Map(Object.entries(data)).get(name)
-    : undefined;
+// Writes the next version and commits it, unless there is nothing new.
+async function version(name: string | undefined): Promise<void> {
+  const next = bump(parse(name));
+  if (next === undefined) {
+    console.log('::notice::Nothing to release. `pnpm changeset` describes what is new');
+    return;
+  }
+  await known();
+  console.log(next);
+  if (actions !== undefined && output !== undefined) {
+    const sha = commit(branch, `chore: release ${next}`);
+    appendFileSync(output, `version=${next}\ncommit=${sha}\n`);
+  }
 }
 
-function json(...parts: readonly string[]): unknown {
-  return JSON.parse(readFileSync(path.join(root, ...parts), 'utf8'));
-}
-
-function run(cmd: string, ...args: readonly string[]): void {
-  console.log(`$ ${cmd} ${args.join(' ')}`);
-  execFileSync(cmd, args, { cwd: root, stdio: 'inherit' });
-}
-
-function parse(text: string | undefined): Channel {
-  const channel = channels.find((one) => one === text);
-  if (!channel) {
-    throw new Error(`Name a channel: ${channels.join(', ')}`);
+// Brings a released branch into another one, which has to be checked out.
+function back(from: string, to: string | undefined): void {
+  if (merge(from) && actions !== undefined && to !== undefined) {
+    const other = read('git', 'rev-parse', from).trim();
+    commit(to, `chore: merge ${from.replace('origin/', '')} into ${to}`, other);
   }
-  return channel;
-}
-
-function channelof(version: string): string {
-  const { kind = 'latest' } = /^\d+\.\d+\.\d+(?:-(?<kind>.+)\.\d+)?$/u.exec(version)?.groups ?? {
-    kind: 'unknown',
-  };
-  return kind;
-}
-
-function released(): readonly Released[] {
-  return readdirSync(path.join(root, 'packages')).flatMap((folder) => {
-    const file = json('packages', folder, 'package.json');
-    const [name, version] = [String(field(file, 'name')), String(field(file, 'version'))];
-    return field(file, 'private') === true ? [] : [{ name, version }];
-  });
-}
-
-// All packages are released together, so there is only one version.
-function check(channel: Channel): string {
-  const all = released();
-  const [version = '', ...others] = new Set(all.map((one) => one.version));
-  if (others.length > 0) {
-    const list = all.map((one) => `${one.name} ${one.version}`).join(', ');
-    throw new Error(`The packages have different versions: ${list}`);
-  }
-  if (channelof(version) !== channel) {
-    throw new Error(`${version} is not a version for ${channel}`);
-  }
-  return version;
-}
-
-function bump(channel: Channel): void {
-  const pre = existsSync(path.join(root, '.changeset', 'pre.json'))
-    ? String(field(json('.changeset', 'pre.json'), 'tag'))
-    : 'latest';
-  const news = readdirSync(path.join(root, '.changeset')).filter(
-    (file) => file.endsWith('.md') && file !== 'README.md',
-  );
-  if (pre === 'beta' && channel === 'alpha') {
-    throw new Error('A beta cannot become an alpha again. Release it as latest first');
-  }
-  if (news.length === 0 && (channel !== 'latest' || pre === 'latest')) {
-    throw new Error('Nothing has changed. Describe what is new with `pnpm changeset` first');
-  }
-  if (pre !== channel && pre !== 'latest') {
-    run('pnpm', 'changeset', 'pre', 'exit');
-  }
-  if (pre !== channel && channel !== 'latest') {
-    run('pnpm', 'changeset', 'pre', 'enter', channel);
-  }
-  run('pnpm', 'changeset', 'version');
-  run('pnpm', 'format');
-  console.log(`Ready for ${channel}: ${check(channel)}`);
-}
-
-async function lookup(name: string): Promise<unknown> {
-  const res = await fetch(`${cfg.registry}/${name.replace('/', '%2f')}`, { cache: 'no-store' });
-  if (!res.ok && res.status !== cfg.missing) {
-    throw new Error(`npm answered with ${res.status} for ${name}`);
-  }
-  return res.json();
-}
-
-// What was approved can take minutes to show up on npm.
-async function find(name: string, version: string, left: number = cfg.tries): Promise<unknown> {
-  const about = await lookup(name);
-  if (field(field(about, 'versions'), version) !== undefined) {
-    return about;
-  }
-  if (left === 0) {
-    throw new Error(`${name}@${version} is not on npm. Approve it there, then run this job again`);
-  }
-  await setTimeout(cfg.wait);
-  return find(name, version, left - 1);
-}
-
-async function live(version: string): Promise<ReadonlyMap<string, unknown>> {
-  const all = released().map(async ({ name }) => [name, await find(name, version)] as const);
-  return new Map(await Promise.all(all));
-}
-
-function tag(name: string, version: string, channel: Channel): void {
-  run('npm', 'dist-tag', 'add', `${name}@${version}`, channel);
-}
-
-// Either all packages move or none, as far as npm lets us.
-async function promote(channel: Channel, version: string): Promise<void> {
-  if (channelof(version) !== channel) {
-    throw new Error(`${version} is not a version for ${channel}`);
-  }
-  const moved: Released[] = [];
-  for (const [name, about] of await live(version)) {
-    const before = field(field(about, 'dist-tags'), channel);
-    try {
-      tag(name, version, channel);
-    } catch (error) {
-      for (const old of moved) {
-        tag(old.name, old.version, channel);
-      }
-      throw error;
-    }
-    if (typeof before === 'string') {
-      moved.push({ name, version: before });
-    }
-  }
-  console.log(`${channel} is now ${version}`);
 }
 
 const { positionals } = parseArgs({ allowPositionals: true });
-const [task, name, wanted] = positionals;
+const [task, name, value] = positionals;
 if (task === 'version') {
-  bump(parse(name));
-} else if (task === 'check') {
-  const version = check(parse(name));
-  const { GITHUB_OUTPUT: output } = process.env;
-  if (output !== undefined) {
-    appendFileSync(output, `version=${version}\n`);
-  }
-  console.log(version);
-} else if (task === 'live' && name !== undefined) {
-  await live(name);
-} else if (task === 'promote' && wanted !== undefined) {
-  await promote(parse(name), wanted);
+  await version(name);
+} else if (task === 'merge' && name !== undefined) {
+  back(name, value);
+} else if (task === 'notes' && name !== undefined) {
+  console.log(notes(name));
+} else if (task === 'wait' && name !== undefined) {
+  await approval(name);
+} else if (task === 'promote' && value !== undefined) {
+  await promote(parse(name), value);
 } else {
   throw new Error(
-    'Use: version <channel>, check <channel>, live <version>, promote <channel> <version>',
+    'Use: version <channel>, merge <from> [to], notes <version>, wait <version>, promote <channel> <version>',
   );
 }

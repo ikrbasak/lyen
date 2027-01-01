@@ -25,6 +25,7 @@
     "release": "node scripts/release.ts"
   },
   "devDependencies": {
+    "@changesets/changelog-github": "catalog:",
     "@changesets/cli": "catalog:",
     "@lyen/tsconfig": "workspace:*",
     "@types/node": "catalog:",

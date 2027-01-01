@@ -15,6 +15,7 @@ catalog:
   '@ai-sdk/openai': ^4.0.145
   '@ai-sdk/openai-compatible': ^3.0.112
   '@ai-sdk/provider': ^4.0.43
+  '@changesets/changelog-github': ^2.0.1
   '@changesets/cli': ^3.2.0
   '@modelcontextprotocol/client': ^2.6.0
   '@modelcontextprotocol/server': ^2.6.0

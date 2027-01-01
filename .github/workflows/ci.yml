@@ -2,15 +2,14 @@ name: ci
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  # The `release` workflow runs it for each push to `alpha`, `beta` and `main`.
   workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: check-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

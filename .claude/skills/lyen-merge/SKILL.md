@@ -1,6 +1,6 @@
 ---
 name: lyen-merge
-description: How to hand Lyen work to subagents, review what they built and merge it into local main. Use when starting subagents in worktrees, when one reports that it is done, when rebasing or resolving conflicts between their branches, and when cleaning up worktrees.
+description: How to hand Lyen work to subagents, review what they built and merge it into local alpha. Use when starting subagents in worktrees, when one reports that it is done, when rebasing or resolving conflicts between their branches, and when cleaning up worktrees.
 ---
 
 # Hand out, review and merge
@@ -17,7 +17,7 @@ Subagents start with no memory of the conversation. A report says what someone b
 
 ## Review
 
-Read the whole diff against `main`, not only the report:
+Read the whole diff against `alpha`, not only the report:
 
 1. Does it do what was asked, with the smallest public API? Remove exports nobody needs.
 2. Do the tests prove it? Look for a missing crash, abort, error or type failure case.
@@ -31,17 +31,17 @@ Send problems back to the same agent while it still knows the work.
 
 One branch at a time, the one with the most conflicts for others first:
 
-1. In the worktree: `git rebase -S main`.
+1. In the worktree: `git rebase -S alpha`.
 2. In a conflict keep the intent of both sides. Text in a README or changeset usually needs both. In code, first find out what each side moved: taking one side can bring back code that the other replaced.
 3. Look for conflicts that Git cannot see. Two features can each be right and wrong together, for example two sources of tools that each check names only among themselves. Add a test for the pair.
 4. Run every check, `pnpm turbo run start` and `pnpm check:pack` in the worktree.
-5. In the main checkout, which must be clean: `git merge --ff-only <branch>`.
-6. Rebase the next branch onto the new `main`, and check it again. Its old green run no longer counts.
+5. In the checkout of `alpha`, which must be clean: `git merge --ff-only <branch>`.
+6. Rebase the next branch onto the new `alpha`, and check it again. Its old green run no longer counts.
 
-Never push. That needs its own request from the owner.
+Never push. That needs its own request from the owner, and goes to a branch with a pull request against `alpha`, because GitHub refuses a push to `alpha` itself.
 
 ## After it
 
 - Update `PROGRESS.md` and the order of work in `docs/mastra.md`: goal, proof, decisions, known limits.
-- Before `git worktree remove`, look at `git status --short` and `git log main..HEAD` there. Both must be empty. Then `git branch -d`, never `-D`.
+- Before `git worktree remove`, look at `git status --short` and `git log alpha..HEAD` there. Both must be empty. Then `git branch -d`, never `-D`.
 - Tell the owner what is new for users and its limits, not how the merge went.

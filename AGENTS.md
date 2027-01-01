@@ -14,7 +14,6 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 | Run the example             | `pnpm turbo run start`                                             |
 | Check the packed tarball    | `pnpm check:pack`                                                  |
 | Describe a release change   | `pnpm changeset`                                                   |
-| Set versions and changelogs | `pnpm release version alpha`, or `beta` or `latest`                |
 
 ## Layout
 
@@ -55,7 +54,8 @@ The general ones are `codebase-design`, `domain-modeling`, `pnpm`, `turborepo` a
 - Write tool configs in TypeScript when the tool supports it.
 - Never weaken a type, skip a test or disable a lint rule to get a green run. A rule that is off in `oxlint.config.ts` needs a written reason.
 - Commit IDs are SHA-256, so 64 characters long. Never assume 40.
-- Do not publish to npm. Only the owner does, with the `release` workflow on GitHub, whose file says how. All packages have the same version and go out together. The owner makes the first release of a new package by hand, because npm lets no workflow do that.
+- Work goes to the branch `alpha`, then `beta`, then `main`, with merge commits. All three take changes only through a pull request. A push to one of them that brings a new changeset releases all packages to the channel `alpha`, `beta` or `latest`, after the owner has approved it. Read `RELEASING.md` before you push there. Merge one of them into another with `pnpm release merge <branch>`. Never publish to npm, set a version or edit a changelog by hand.
+- The owner makes the first release of a new package by hand, before it is merged into `alpha`, because no workflow can do that.
 
 ## Not part of Lyen
 
@@ -80,7 +80,7 @@ Split the work into targets that each fit in one reviewable commit. Start one on
 5. **Review:** reread the diff against the checklist at the end of `lyen-style`.
 6. **Record:** update `PROGRESS.md`, and this file in the same commit if a package, command, rule or decision in it changed. Then commit the work.
 
-Subagents that write code work in a git worktree of their own. Review their diff, rebase it onto `main`, merge it with `--ff-only`, and run every check again before the next one.
+Subagents that write code work in a git worktree of their own. Review their diff, rebase it onto `alpha`, merge it with `--ff-only`, and run every check again before the next one.
 
 After three failed attempts at the same problem, stop and report what you tried, the exact error and the likely cause. When resuming, read `PROGRESS.md` and rerun the last proof first.
 

@@ -4,21 +4,21 @@
 
 ### Minor Changes
 
-- eda30ac: Keep in a conversation only what a person got of an answer. Abort a run with a `CutError` that has this text, or call `memory.threads.cut` after the run.
-- d85f153: Graphs, lists and tools can have thousands of parts. Each save now writes only what is new, and not all results so far, so the time and the size grow with the number of parts and no longer with its square. A graph of 4,000 nodes in a row takes 0.1 seconds instead of 7, and 4,000 parallel parts that save their own progress no longer run out of memory. Building long graphs and workflows is as fast.
+- [`eda30ac`](https://github.com/ikrbasak/lyen/commit/eda30ac20c851cccb4eb9d02e722fd9543868c1a378e7ef91b30395efe5031b1) - Keep in a conversation only what a person got of an answer. Abort a run with a `CutError` that has this text, or call `memory.threads.cut` after the run.
+- [`d85f153`](https://github.com/ikrbasak/lyen/commit/d85f15333c46e9bcd4fafddda080b8113d5dbe759f1ceb76a466a4f42d7aa439) - Graphs, lists and tools can have thousands of parts. Each save now writes only what is new, and not all results so far, so the time and the size grow with the number of parts and no longer with its square. A graph of 4,000 nodes in a row takes 0.1 seconds instead of 7, and 4,000 parallel parts that save their own progress no longer run out of memory. Building long graphs and workflows is as fast.
 
   Progress that an earlier version saved still works. The other way around it does not: a process with an earlier version cannot go on with a run that this version has saved. It reports that the progress is incomplete and leaves the run alone, so update all workers that share a store.
 
-- 3fbe34f: `app.peek` says how one run is doing, without waiting for it and without reading all others. When a run goes on in another process, its `signal` now aborts with a `MovedError`, so a tool can tell that from being stopped.
-- 666129d: Use the speech and transcription models of AI SDK providers. `speaker` turns text into sound, and `listener` turns a recording into text, also while the person still talks. Their types, `Speaker` and `Listener`, are in `@lyen/core`, so you can also write your own.
-- b635425: `app.stop` also stops a queued run whose process crashed. Before, it rejected with a `NotFoundError`, and a run with tries left started again later. It now waits until no process can be working on the run, at most as long as the `lease` of its worker. A worker that takes the run over in the meantime stops it, and so does a process that is alive but cannot be reached, for example without `events`. Over A2A, such a task can now be canceled.
+- [`3fbe34f`](https://github.com/ikrbasak/lyen/commit/3fbe34f6e2c13ee4cbeec2b52f1fb48674ca6736aa9026d90127bd789b0e3ca6) - `app.peek` says how one run is doing, without waiting for it and without reading all others. When a run goes on in another process, its `signal` now aborts with a `MovedError`, so a tool can tell that from being stopped.
+- [`666129d`](https://github.com/ikrbasak/lyen/commit/666129d82d6470fb7c8d38af2a91d908e22431fff8a1ee3812bc6e3dd7bbb37d) - Use the speech and transcription models of AI SDK providers. `speaker` turns text into sound, and `listener` turns a recording into text, also while the person still talks. Their types, `Speaker` and `Listener`, are in `@lyen/core`, so you can also write your own.
+- [`b635425`](https://github.com/ikrbasak/lyen/commit/b6354255a514bea8d2d57c970629c6a5ef20cd6b1525b12da68e4eca20ac9e09) - `app.stop` also stops a queued run whose process crashed. Before, it rejected with a `NotFoundError`, and a run with tries left started again later. It now waits until no process can be working on the run, at most as long as the `lease` of its worker. A worker that takes the run over in the meantime stops it, and so does a process that is alive but cannot be reached, for example without `events`. Over A2A, such a task can now be canceled.
 
 ### Patch Changes
 
-- 20fa9d9: An agent with an `output` stops with an error when the provider of its model filtered the answer. It asked again until its limit of steps before, and paid for each.
-- ebf4b47: Load more than twice as fast. What cuts Chinese, Japanese and Thai texts into words is now made when it is first needed.
-- 20fa9d9: `retry` waits as long as the server of a model asks for in a `retry-after` header, if that is longer than `delay`, up to one minute. Until now all tries could be used up before a rate limit was over.
-- 9b4b7d5: A function with the return type `App<...>` can return the result of `start` directly. Before, the compiler could say that a name was used more than once although it was not.
+- [`20fa9d9`](https://github.com/ikrbasak/lyen/commit/20fa9d9043527893edcbd49ad80427e92f468c40d7009b41e04cd705863ae9b8) - An agent with an `output` stops with an error when the provider of its model filtered the answer. It asked again until its limit of steps before, and paid for each.
+- [`ebf4b47`](https://github.com/ikrbasak/lyen/commit/ebf4b473feddd11b01056d82745eb8a8b6b4f22c6bced3b5d809e670d7bcc8ad) - Load more than twice as fast. What cuts Chinese, Japanese and Thai texts into words is now made when it is first needed.
+- [`20fa9d9`](https://github.com/ikrbasak/lyen/commit/20fa9d9043527893edcbd49ad80427e92f468c40d7009b41e04cd705863ae9b8) - `retry` waits as long as the server of a model asks for in a `retry-after` header, if that is longer than `delay`, up to one minute. Until now all tries could be used up before a rate limit was over.
+- [`9b4b7d5`](https://github.com/ikrbasak/lyen/commit/9b4b7d56fd30baaf4551cadf83ae61b864a5540d646f46aaa0b4d642f66a8a0d) - A function with the return type `App<...>` can return the result of `start` directly. Before, the compiler could say that a name was used more than once although it was not.
 
 ## 0.1.0-alpha.2
 
@@ -30,13 +30,13 @@
 
 ### Minor Changes
 
-- 8c05a16: Several people can talk in one conversation: `app.say` takes an `author`, and the model learns who said what in a form that nobody can fake in a text. `app.answer` takes the `time` of a pause, which `app.listen` now tells, so that a late answer cannot count for a later question. `takeLease` gives one of several processes the sole right to work on something.
+- [`8c05a16`](https://github.com/ikrbasak/lyen/commit/8c05a164add1a89d40cfaccfedea1e7d4844c7f76cd0c6f5d34e96445ad80459) - Several people can talk in one conversation: `app.say` takes an `author`, and the model learns who said what in a form that nobody can fake in a text. `app.answer` takes the `time` of a pause, which `app.listen` now tells, so that a late answer cannot count for a later question. `takeLease` gives one of several processes the sole right to work on something.
 
 ## 0.1.0-alpha.0
 
 ### Minor Changes
 
-- d9f1699: First release: tools, agents and workflows that declare the clients they need, and get them fully typed.
+- [`d9f1699`](https://github.com/ikrbasak/lyen/commit/d9f169936c6b943aa7ceff625e11b278671d465326fe7e2342197349283cc756) - First release: tools, agents and workflows that declare the clients they need, and get them fully typed.
 
   - **Typed dependencies.** `createKit<Deps>()` gives you `tool`, `agent`, `skill`, `guard`, `workflow`, `graph`, `topic` and `start`. A tool lists what it `needs` and receives only that. `start` asks for exactly what everything you registered needs, however deeply it is nested, so a missing client is a compile error.
   - **Agents.** Structured output that can be shown while it is written, streaming, model fallback, and limits on steps and tokens. An agent is a tool, so a subagent is an agent in another agent's `tools`.

@@ -143,3 +143,30 @@ export function moderation(opts: ModelGuardOptions): Guard<Record<never, never>,
     rule: 'Hate, harassment, sexual content, graphic violence, or help with self-harm or crime',
   });
 }
+
+/** What {@link language} takes. */
+export type LanguageOptions = {
+  /** The languages to let through, such as `English`. */
+  readonly allow: readonly string[];
+} & ModelGuardOptions;
+
+/**
+ * Blocks what is not in one of some languages, in what people send.
+ *
+ * @param opts - The languages, and the model that decides.
+ * @returns A guard for an agent.
+ *
+ * @example
+ * ```ts
+ * const support = agent({ ...rest, guards: [language({ allow: ["English"], model: small })] });
+ * ```
+ */
+export function language(opts: LanguageOptions): Guard<Record<never, never>, never> {
+  const { allow, ...rest } = opts;
+  return judge({
+    ...rest,
+    id: 'language',
+    name: 'Language',
+    rule: `Most of it is in a language other than: ${allow.join(', ')}. Names, code, numbers and short quotes do not count`,
+  });
+}

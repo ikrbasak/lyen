@@ -34,12 +34,12 @@ async function drain(
 }
 
 // The raw body of a request, on which signatures are made.
-export async function raw(request: Request): Promise<string> {
+export async function raw(request: Request, max: number = cfg.max.request): Promise<string> {
   if (request.method !== 'POST') {
     throw new RequestError(cfg.status.method, 'Only POST is answered');
   }
   const error = (): Error => new RequestError(cfg.status.large, 'The request is too long');
-  const bytes = await drain(request.body, { max: cfg.max.request, error });
+  const bytes = await drain(request.body, { max, error });
   return bytes.toString('utf8');
 }
 

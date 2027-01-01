@@ -44,7 +44,8 @@ export function createHub(
     has: (name) => Object.hasOwn(tools, name),
     go: async (old, { lease: { lost }, signal, mail }) => {
       const { id, name, input, state, job } = old;
-      const scope = root({ ...base, id, state, signal, answer: job?.answer, mail, durable: true });
+      const { answer, tags } = job ?? {};
+      const scope = root({ ...base, id, state, signal, answer, tags, mail, durable: true });
       return go({ name, input, context: job?.context, old, lost }, scope);
     },
     queue: async (name, input, more) => enqueue(hub, tools, { name, input, ...more }),

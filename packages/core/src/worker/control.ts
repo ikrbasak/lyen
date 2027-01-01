@@ -7,6 +7,7 @@ import type { Tracker } from '#src/run/track';
 import { automatic } from '#src/run/topic';
 import type { Part } from '#src/talk/box';
 import { find } from '#src/tool/exec';
+import type { Tags } from '#src/service/trace';
 import type { Bag, Unit } from '#src/tool/exec';
 import { parse } from '#src/tool/schema';
 import { haltkey, request } from '#src/worker/halt';
@@ -23,6 +24,7 @@ export type LooseQueue = {
   readonly retry?: { readonly max: number; readonly delay?: number };
   readonly context?: Bag | undefined;
   readonly keep?: number;
+  readonly tags?: Tags | undefined;
 };
 
 type Queueing = {
@@ -34,10 +36,17 @@ type Queueing = {
 
 // The record of a run that waits for a worker.
 export function create(call: Queueing): Row {
-  const { name, input, id = newid(), context, retry, keep = cfg.keep, talk } = call;
+  const { name, input, id = newid(), context, retry, keep = cfg.keep, tags, talk } = call;
   const from = turnof();
   const retries = { max: cfg.max, delay: cfg.delay, ...retry };
-  const job = { context, tries: 0, keep, retry: retries, ...(talk && { talk }) };
+  const job = {
+    context,
+    tries: 0,
+    keep,
+    retry: retries,
+    ...(tags && { tags }),
+    ...(talk && { talk }),
+  };
   const rest = { status: 'queued', question: undefined, inbox: [] } as const;
   return { id, name, input, time: Date.now(), job, from, last: from, ...rest };
 }

@@ -125,7 +125,7 @@ export function otel(opts: OtelOptions = {}): Tracer {
   const spans = new WeakMap<Span, OtelSpan>();
   const metrics = measure(opts.meter);
   const tracer: Tracer = {
-    start: ({ name, kind, input, run, parent, data }) => {
+    start: ({ name, kind, input, run, parent, data, tags = {} }) => {
       const { tracer: from = trace.getTracer('@lyen/otel') } = opts;
       const done = metrics.begin(about(name, kind));
       const above = parent && spans.get(parent);
@@ -137,6 +137,9 @@ export function otel(opts: OtelOptions = {}): Tracer {
           attributes: {
             ...about(name, kind),
             'lyen.run': run,
+            ...Object.fromEntries(
+              Object.entries(tags).map(([key, value]) => [`lyen.tag.${key}`, value]),
+            ),
             ...attributes(data),
             ...(owner && talker(kind, input)),
             ...(content !== false && write(given(kind, input), clean)),

@@ -1,6 +1,6 @@
 {
   "name": "@lyen/sandbox",
-  "version": "0.1.0",
+  "version": "0.2.0-alpha.0",
   "description": "Let agents run programs and work on files, in a Docker sandbox or in a folder",
   "keywords": [
     "agents",

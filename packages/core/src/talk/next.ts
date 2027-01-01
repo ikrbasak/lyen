@@ -25,9 +25,9 @@ async function busy({ store, saved }: Place, thread: string, turn: Turn): Promis
 }
 
 async function launch(hub: Hub, thread: string, run: string, slip: Slip): Promise<Row> {
-  const { name, input, context, who, from } = slip;
+  const { name, input, context, tags, who, from } = slip;
   const until = Math.max(from, Date.now());
-  const row = create({ id: run, name, input, context, talk: { thread, who } });
+  const row = create({ id: run, name, input, context, tags, talk: { thread, who } });
   await hub.jobs.add(row, until);
   await Promise.all([ring(hub), announce(hub, channel(thread))]);
   return row;

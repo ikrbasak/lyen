@@ -184,9 +184,21 @@ const support = agent({
 });
 ```
 
-A guard looks at what people send (`input`), what the agent writes (`output`) or what its tools return (`result`). It lets a text pass, changes it, or refuses it. `pii`, `injection`, `moderation`, `judge`, `length` and `visible` are built in, and `guard` makes your own.
+A guard looks at what people send (`input`), what the agent writes (`output`) or what its tools return (`result`). It lets a text pass, changes it, or refuses it. These are built in, and `guard` makes your own:
 
-**Order.** A guard that can change a text runs before those after it in the list, and they get the changed text. One with `changes: false` can only refuse, so those after it run at the same time. All that ask a model are of this kind. If several refuse, the first in the list decides the error, whichever was faster. A guard that answers without waiting, such as `length`, keeps the ones after it from starting, so put it first.
+| Guard                        | What it does                                                             | Asks a model |
+| ---------------------------- | ------------------------------------------------------------------------ | ------------ |
+| `pii()`                      | Hides mail addresses, phone numbers, cards, IBANs, IP addresses and keys |              |
+| `personal({ model })`        | Hides names and street addresses, or what you list in `find`             | yes          |
+| `injection({ model })`       | Blocks attempts to take over the agent                                   | yes          |
+| `moderation({ model })`      | Blocks harmful content                                                   | yes          |
+| `language({ allow, model })` | Blocks other languages than those in `allow`                             | yes          |
+| `judge({ rule, model })`     | Blocks what matches a rule in plain words                                | yes          |
+| `confidential(text)`         | Blocks quotes of a text, such as the instructions. Misses translations   |              |
+| `length(max)`                | Blocks texts that are too long                                           |              |
+| `visible()`                  | Removes characters that people cannot see                                |              |
+
+**Order.** A guard that can change a text runs before those after it in the list, and they get the changed text. One with `changes: false` can only refuse, so those after it run at the same time. All that ask a model are of this kind, except `personal`. If several refuse, the first in the list decides the error, whichever was faster. A guard that answers without waiting, such as `length`, keeps the ones after it from starting, so put it first.
 
 **Another try.** A guard on the output can return `{ retry: 'reason' }`. The refused answer is dropped, and its tool calls do not run. The model reads the reason and writes again, at most `retry.max` times in a run, twice by default. After that, the guard blocks. The refused answer counts in `usage` and as a step. In `messages`, the reason has `from: 'guard'`.
 

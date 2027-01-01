@@ -52,6 +52,27 @@ export function includes(): Scorer<Texts, 'includes'> {
   return scorer;
 }
 
+/**
+ * Whether the answer has a text of some form, such as the number of an order.
+ *
+ * @param pattern - The form.
+ * @returns A scorer with the id `matches`.
+ *
+ * @example
+ * ```ts
+ * const scorers = [matches(/\bORD-\d{6}\b/u)];
+ * ```
+ */
+export function matches(pattern: RegExp): Scorer<{ readonly data: unknown }, 'matches'> {
+  return {
+    id: 'matches',
+    name: 'Matches',
+    description: `Has a text of the form ${String(pattern)}`,
+    // Unlike `test`, this does not go on from the last match of a global pattern.
+    score: ({ data }) => textof(data).search(pattern) !== -1,
+  };
+}
+
 // How many letters must change to turn one text into the other.
 function distance(left: string, right: string): number {
   let row = Array.from({ length: right.length + 1 }, (_item, at) => at);

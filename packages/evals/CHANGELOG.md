@@ -1,5 +1,16 @@
 # @lyen/evals
 
+## 0.2.0-alpha.0
+
+### Minor Changes
+
+- [#9](https://github.com/ikrbasak/lyen/pull/9) [`6246893`](https://github.com/ikrbasak/lyen/commit/6246893faa49b32526de901a1355e95bb97d8d62eb44c97b03895a34927af996) - Four more scorers: `correct` compares with the expected answer in any words, `enough` tells whether a search found what it takes to answer, `harmless` finds answers that could hurt someone, and `matches` looks for a text of some form.
+
+### Patch Changes
+
+- Updated dependencies [[`6246893`](https://github.com/ikrbasak/lyen/commit/6246893faa49b32526de901a1355e95bb97d8d62eb44c97b03895a34927af996), [`6246893`](https://github.com/ikrbasak/lyen/commit/6246893faa49b32526de901a1355e95bb97d8d62eb44c97b03895a34927af996)]:
+  - @lyen/core@0.2.0-alpha.0
+
 ## 0.1.0
 
 ### Minor Changes

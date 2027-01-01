@@ -15,9 +15,8 @@ const description =
 const url = new URL('/lyen/brand/', Astro.site).href;
 const image = new URL('/lyen/social/brand.png', Astro.site).href;
 
-// Each in one piece, because a line break before the dot or the cursor would be a space.
+// In one piece, because a line break before the dot would be a space.
 const specimen = 'lien<span data-slot="blink"></span>';
-const command = '@lyen/core<span data-slot="blink"></span>';
 
 const cfg = {
   sizes: { tab: 16, menu: 24, app: 40, card: 72, page: 128 },
@@ -150,6 +149,7 @@ const data = {
         </svg>
       </a>
     </header>
+    <canvas class="sky" aria-hidden="true"></canvas>
     <div class="piece" aria-hidden="true">
       <i></i>
     </div>
@@ -422,19 +422,14 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
           ))}
         </div>
         <ul class="roles">
-          <li aria-hidden="true">
+          <li class="heads">
             <span />
-            {[vars, lights].map((style) => (
-              <span class="cell" style={style}>
-                <svg viewBox="0 0 288 104">
-                  <g transform="translate(-1.143 -1.143) scale(1.2857)">
-                    <path d={mark.body} />
-                    <path class="rose" d={mark.piece} />
-                  </g>
-                  <path d={mark.word} />
-                </svg>
-              </span>
-            ))}
+            <b class="cell" style={vars}>
+              On a dark page
+            </b>
+            <b class="cell" style={lights}>
+              On a light page
+            </b>
           </li>
           {roles.map(({ dark, light }) => (
             <li>
@@ -446,28 +441,26 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
                 </small>
               </p>
               {[
-                { one: dark, style: vars, place: 'the dark' },
-                { one: light, style: lights, place: 'a light ground' },
-              ].map(({ one, style, place }) =>
-                one ? (
-                  <button
-                    type="button"
-                    class="cell"
-                    style={style}
-                    data-copy={one.hex}
-                    data-name={`${one.name} for ${place}`}
-                    data-role={dark.name}
-                  >
-                    <i class="chip" style={`--own:${one.hex}`} />
-                    <code>{one.hex}</code>
-                    <small>{dark.name === 'Ground' ? '' : `${one.contrast} to 1`}</small>
-                  </button>
-                ) : (
-                  <span class="cell" style={style}>
-                    <small>Only for the dark</small>
-                  </span>
-                ),
-              )}
+                { one: dark, style: vars, place: 'a dark page' },
+                { one: light, style: lights, place: 'a light page' },
+              ].map(({ one, style, place }) => (
+                <div class="cell" style={style}>
+                  {one ? (
+                    <button
+                      type="button"
+                      style={`--own:${one.hex};--ink:${one.ink}`}
+                      data-copy={one.hex}
+                      data-name={`${one.name} for ${place}`}
+                      data-role={dark.name}
+                    >
+                      <code>{one.hex}</code>
+                      <small>{dark.name === 'Ground' ? '' : `${one.contrast} to 1`}</small>
+                    </button>
+                  ) : (
+                    <small>Not used</small>
+                  )}
+                </div>
+              ))}
             </li>
           ))}
         </ul>
@@ -633,24 +626,26 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
           </li>
         </ul>
         <p class="paper-only">All files are at {url}</p>
+        <div class="giant last screen" aria-hidden="true">
+          <svg viewBox="4 4 56 56">
+            <path d={mark.body} />
+          </svg>
+          <span data-slot></span>
+        </div>
       </section>
 
       <section class="end">
-        <h2>Now build something that fits.</h2>
-        <button
-          type="button"
-          class="command"
-          data-copy="pnpm add @lyen/core"
-          data-name="The command"
-          aria-label="Copy the command pnpm add @lyen/core"
-        >
-          <span>pnpm add</span> <span set:html={command} />
-        </button>
-        <p>
-          <a href="/lyen/start/quickstart/">Quickstart</a>
-          <a href={`/lyen/${examples?.home}/`}>Examples</a>
-          <a href={about.home}>GitHub</a>
-        </p>
+        <canvas aria-hidden="true"></canvas>
+        <h2>
+          <a href="/lyen/start/quickstart/" aria-label="Now build something that fits: get started">
+            Now build <br />
+            something <br />
+            that fits
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2.5 21.5 20 4M5 4H20V19" />
+            </svg>
+          </a>
+        </h2>
       </section>
     </main>
     <p class="said" role="status"></p>
@@ -662,10 +657,13 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
       import { keys } from '#src/brand/keys';
       import { parts } from '#src/brand/parts';
       import { print } from '#src/brand/print';
+      import { seat } from '#src/brand/seat';
 
       const piece = document.querySelector<HTMLElement>('.piece');
+      const end = document.querySelector<HTMLElement>('.end');
+      const sky = document.querySelector<HTMLCanvasElement>('.sky');
       if (piece) {
-        follow(piece);
+        follow(piece, end && sky ? seat(end, sky) : undefined);
       }
       const field = document.querySelector<HTMLCanvasElement>('.hero canvas');
       const place = document.querySelector<HTMLElement>('.hero .giant');

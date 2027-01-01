@@ -21,11 +21,12 @@
 - The drawing of the mark has its lines where the mark has edges: 4, 24, 28 and 60 across, and 4, 36, 40 and 60 down. The piece covers the two small circles while it is there. Nothing is drawn on it.
 - Circles of the drawing are closed: a dash as long as the circle leaves a gap, so it is a little longer.
 - What holds for the logo is **one drawing** with its texts around it, each at the end of a line that leads to what it is about: room, stroke, corners and the smallest sizes. Separate sections for the word and for the room around it were dropped.
-- Dark and light are **one palette**. One page in squares turns from the dark into paper, from corner to corner, while it is read. On paper, and for less motion, it is half of each. Two copies of it next to each other looked like a template. A table has each role once, with its color for the dark and its partner for a light ground in one row. A light section of its own felt like a second guide.
+- Dark and light are **one palette**. One page in squares turns from the dark into paper, from corner to corner, while it is read. On paper, and for less motion, it is half of each. Two copies of it next to each other looked like a template. The table below has one row for each role: both colors as whole blocks, each on the ground that it is for, under "On a dark page" and "On a light page". Small samples with one color cut into the other were dropped, because nobody could tell how to use them. A light section of its own felt like a second guide.
 - The guide says what somebody needs who uses the logo: the room around it (as wide as the stroke), the smallest sizes (the mark 16 px or 5 mm, the logo 64 px or 20 mm wide), what not to do, both sets of colors with their contrast, and how to write the name. The colors for a light ground are read from `brand-print.css`.
 - Nothing about the weight of the page or the number of its requests. Sizes of packages are fine, and measured.
-- In the last section the piece becomes the cursor behind `pnpm add @lyen/core`, and blinks. The command is as wide as the page and copies itself on a click. Dropped before: a mark in the middle (boring), a field of small marks, and the window as a logo (it looked different on each screen).
-- The line at the end is "Now build something that fits.", which the owner chose over others.
+- At the end of "Take it with you" the piece completes the mark once more. Where a socket lets go, it comes apart into small squares, which fly to the right corner of the last section and become a large piece in a band of squares (`seat.ts`). They follow the scrolling and nothing else, so they stand still when the reader does. They go to the side first and pass behind the title.
+- The title of the last section is the link to the quickstart, and the only one there. An arrow to the top right is in the place of its full stop. Point at it, and the arrow leaves and comes in again, while the large piece fills up. No "Get started", no button, and no arrow in the piece. Dropped before: a command that copies itself, a mark in the middle (boring), a field of small marks, the window as a logo (it looked different on each screen), and a window filled with rose.
+- The line at the end is "Now build something that fits", which the owner chose over others.
 
 ## Motion
 
@@ -43,7 +44,7 @@
 - It is a document and not a picture of the screen: a cover, then sections, with dark ink on white and the rose for a light ground, `#c2484c`.
 - The cover has the mark and the title, and not the logo at the top as well. It says what it is, the version, the address of the newest one, and **when it was printed**, in UTC, such as `Friday, 1st Jan, 2027 (UTC)`. The date is made at the moment of printing (`beforeprint`) and is **only on the cover**. The other pages have only their number.
 - The end of the screen is not printed. The owner will decide on a last page later.
-- All sockets are full. Samples of colors and the picture of two hundred squares keep the colors of the screen.
+- All sockets are full. Samples of colors and the picture of two hundred squares keep the colors of the screen. That picture is as wide as the text area, and on one page with the whole table.
 - Leave out what needs a screen: the slider, the run, downloads, and words such as "press" or "follow". Mark those words with `screen`, and what is only for paper with `paper-only`.
 - No heading at the bottom of a page without its text, no picture across two pages, and no page with one line. Check A4 and Letter.
 - Sizes that are named are true: a mark of 128 px is larger than one of 72.

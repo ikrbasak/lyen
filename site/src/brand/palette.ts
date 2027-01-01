@@ -43,6 +43,12 @@ function contrast(one: string, two: string): number {
 
 const ground = value('--sl-color-black');
 
+// The color of a text on another one: the ground or white, whichever is easier to read.
+function ink(hex: string): string {
+  const white = value('--sl-color-white');
+  return contrast(hex, ground) > contrast(hex, white) ? ground : white;
+}
+
 // A page of the documentation in squares: the header, the menu with the chosen page, a heading, text
 // and code. Each letter is the first one of a color.
 const page = [
@@ -95,7 +101,8 @@ const colors = [
 export const palette = colors.map(({ letter, name, variable, use }) => {
   const hex = value(variable);
   const squares = page.filter((one) => one === letter).length;
-  return { name, variable, use, squares, hex, contrast: contrast(hex, ground).toFixed(cfg.places) };
+  const ratio = contrast(hex, ground).toFixed(cfg.places);
+  return { name, variable, use, squares, hex, ink: ink(hex), contrast: ratio };
 });
 
 const prints = [
@@ -112,7 +119,7 @@ const prints = [
 export const paper = prints.map(({ name, variable, use }) => {
   const hex = value(variable, 'light');
   const ratio = contrast(hex, value('--ground', 'light')).toFixed(cfg.places);
-  return { name, use, hex, contrast: ratio };
+  return { name, use, hex, ink: ink(hex), contrast: ratio };
 });
 
 /** The color of each square of the page, row by row. There are 200, and exactly one is rose. */

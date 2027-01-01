@@ -6,6 +6,7 @@
 
 import { cut, inks } from '#src/brand/ink';
 import type { Area } from '#src/brand/ink';
+import type { Seat } from '#src/brand/seat';
 
 const cfg = {
   /** A socket holds the piece around this height of the window, and so far above and below it: from
@@ -213,8 +214,9 @@ function lay(
  * Lets the piece follow the reader. People who want less motion see it in each socket instead.
  *
  * @param piece - What moves.
+ * @param seat - Where it goes from its last socket, in small squares.
  */
-export function follow(piece: HTMLElement): void {
+export function follow(piece: HTMLElement, seat?: Seat): void {
   const root = document.documentElement;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const view: {
@@ -222,6 +224,12 @@ export function follow(piece: HTMLElement): void {
     end: number;
     base: number;
   } = { holds: [], end: 1, base: 1 };
+  // How far the page is scrolled from where the last socket lets go, to the end.
+  const last = (): number => {
+    const stop = view.holds.at(-1)?.stop;
+    const from = stop ? stop.box.top - innerHeight * (cfg.rest - cfg.reach) : view.end;
+    return Math.min(Math.max((scrollY - from) / Math.max(view.end - from, 1), 0), 1);
+  };
   const words = inks();
   const ways = new Map<HTMLElement, Animation>();
   const held = (): Stop | undefined =>
@@ -234,7 +242,11 @@ export function follow(piece: HTMLElement): void {
         way.currentTime = (scrollY / view.end) * cfg.time;
       }
     }
-    const near = held()?.one;
+    const stop = view.holds.at(-1)?.stop;
+    const part = seat ? last() : 0;
+    seat?.(stop && area(stop.box), part);
+    const near = part > 0 ? undefined : held()?.one;
+    piece.toggleAttribute('data-apart', part > 0);
     for (const one of document.querySelectorAll('[data-slot]')) {
       one.toggleAttribute('data-full', one === near);
     }
@@ -249,6 +261,7 @@ export function follow(piece: HTMLElement): void {
       }
       ways.clear();
       view.holds = [];
+      seat?.(undefined, 1);
       return;
     }
     view.end = Math.max(root.scrollHeight - innerHeight, 1);

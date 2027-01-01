@@ -33,7 +33,7 @@
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
-  :is(.screen, .piece, .ink, .weight, .check, .speed, .files, .said, .end),
+  :is(.screen, .piece, .ink, .weight, .check, .speed, .files, .said, .end, .sky),
   .after .check {
     display: none !important;
   }
@@ -179,7 +179,6 @@
   .wall {
     gap: 0.8mm;
     margin-top: 5mm;
-    max-width: 120mm;
     padding: 4mm;
     background: #0e1113;
   }
@@ -198,19 +197,29 @@
     margin-top: 4mm;
   }
   .roles li {
-    grid-template-columns: 1fr 45mm 45mm;
+    grid-template-columns: 1fr 52mm 52mm;
   }
-  .roles .cell {
-    width: auto;
-    min-height: 0;
-    padding: 0.7mm 4mm;
+  .roles li > :first-child {
+    grid-column: auto;
   }
   .roles p {
-    padding-block: 0.7mm;
+    display: flex;
+    align-items: baseline;
+    gap: 2mm;
+    padding-block: 1mm;
+    white-space: nowrap;
   }
-  .roles .cell svg {
-    width: 20mm;
-    margin-block: 1mm;
+  .roles p small {
+    font-size: 7.5pt;
+  }
+  .roles .cell {
+    min-height: 0;
+    padding: 0.5mm 2mm;
+    border-top: 1px solid var(--line);
+  }
+  .roles button {
+    min-height: 5.5mm;
+    padding: 0 3mm;
   }
   .rules {
     grid-template-columns: repeat(3, 1fr);

@@ -1,5 +1,16 @@
 # @lyen/voice
 
+## 0.2.0-alpha.1
+
+### Minor Changes
+
+- [#11](https://github.com/ikrbasak/lyen/pull/11) [`4778cf2`](https://github.com/ikrbasak/lyen/commit/4778cf2b44c1e5eda9d7ae30749049a34e984bcfd789fe97083200a89a57391c) - What a provider warns about, such as a `temperature` that the model ignores, is now in the log of the app. `reasoning` can also be `xhigh` and `max`, and `realtime` takes a `person` for the safety checks of OpenAI. The examples no longer use models that were shut down.
+
+### Patch Changes
+
+- Updated dependencies [[`4778cf2`](https://github.com/ikrbasak/lyen/commit/4778cf2b44c1e5eda9d7ae30749049a34e984bcfd789fe97083200a89a57391c)]:
+  - @lyen/core@0.2.0-alpha.1
+
 ## 0.2.0-alpha.0
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @lyen/evals
 
+## 0.2.0-alpha.1
+
+### Patch Changes
+
+- [#11](https://github.com/ikrbasak/lyen/pull/11) [`cfc1121`](https://github.com/ikrbasak/lyen/commit/cfc1121fa39adea80598fcfe0bfa026fbdd97f63e750bda6f5746cc7059b5942) - `evaluate` compiles again when its cases have different values. Before, scorers such as `includes()` only fitted if there was a single case.
+- Updated dependencies [[`4778cf2`](https://github.com/ikrbasak/lyen/commit/4778cf2b44c1e5eda9d7ae30749049a34e984bcfd789fe97083200a89a57391c)]:
+  - @lyen/core@0.2.0-alpha.1
+
 ## 0.2.0-alpha.0
 
 ### Minor Changes

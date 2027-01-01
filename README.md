@@ -37,7 +37,7 @@ const data = await app.run('user', { id: '1' });
 - [`@lyen/files`](packages/files) turns HTML and PDF files into text to search.
 - [`@lyen/sandbox`](packages/sandbox) lets agents run programs and work on files.
 - [`@lyen/browser`](packages/browser) lets agents use web pages, only on the hosts that you allow.
-- [`@lyen/chat`](packages/chat) lets agents talk to people on Slack, Discord and Telegram.
+- [`@lyen/chat`](packages/chat) lets agents talk to people on Slack, Microsoft Teams, Discord, Telegram and WhatsApp.
 - [`@lyen/skills`](packages/skills) loads skills from `SKILL.md` files.
 - [`@lyen/mcp`](packages/mcp) uses the tools of MCP servers, and offers an app as one.
 - [`@lyen/a2a`](packages/a2a) uses agents of other frameworks over the A2A protocol, and offers your own to them.
@@ -135,7 +135,7 @@ await user.run({ input: { id: '1' }, deps: { db: fake } });
 
 ## Status
 
-Early development. Nothing is published to npm yet. See [`examples/basic`](examples/basic) for a program that runs.
+Early development. All packages are on npm with one shared version. The tests use local servers that speak the formats of model providers and chat platforms, and none of these has been tried for real yet. See [`examples/basic`](examples/basic) for a program that runs, [`docs/scope.md`](docs/scope.md) for what Lyen does not do, and [`docs/adr`](docs/adr) for the reasons behind it.
 
 ## Development
 

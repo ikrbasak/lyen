@@ -82,6 +82,24 @@ describe('traces', () => {
     );
   });
 
+  test('tags are attributes that cannot replace others', async () => {
+    exporter.reset();
+    const app = start({
+      tools: { find },
+      deps: { db: { query } },
+      trace: otel({ tracer }),
+      log,
+    });
+    await app.run('find', 'a', { id: 'two', tags: { plan: 'free', run: 'x' } });
+    const span = exporter.getFinishedSpans().find(({ name }) => name === 'execute_tool find');
+
+    expect(span?.attributes).toMatchObject({
+      'lyen.tag.plan': 'free',
+      'lyen.tag.run': 'x',
+      'lyen.run': 'two',
+    });
+  });
+
   test('a failure is an error on the span', async () => {
     exporter.reset();
     const db = {

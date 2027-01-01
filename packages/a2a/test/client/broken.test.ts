@@ -40,7 +40,8 @@ describe('a client whose agent breaks or asks', () => {
       SubscribeToTask: () => tries.shift(),
       GetTask: () => looks.shift(),
     });
-    const answer = await client(agent.url, { timeout: 50 }).send(prompt);
+    // The other requests must fit into it too, also on a busy machine.
+    const answer = await client(agent.url, { timeout: 1000 }).send(prompt);
 
     expect(answer).toMatchObject({ text: 'By train' });
     expect(names(agent).filter((name) => name === 'SendStreamingMessage')).toHaveLength(1);

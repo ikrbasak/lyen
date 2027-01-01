@@ -165,6 +165,23 @@ Text, thoughts, sources, files and tool calls show up as usual. Besides that:
 - The run goes on when the browser goes away. To stop it instead, pass `{ signal: req.signal }` to `app.stream`.
 - `chunks` gives the same pieces without a response, for example for a WebSocket.
 
+### Tools that the browser runs
+
+A tool that only asks is done by whoever answers, so the page can do what a server cannot:
+
+```ts
+const place = tool({
+  id: 'place',
+  name: 'Place',
+  description: 'Finds out where the user is',
+  input: z.object({}),
+  needs: [],
+  run: async ({ ask }) => ask({ tool: 'place' }, z.object({ city: z.string() })),
+});
+```
+
+The page sees the `data-question` with the `tool`, does the work, and sends the result to a route of yours. That calls `app.resume('chat', run, result)`, or `app.answer(run, result)` for a run of a worker. The schema checks the result, but a browser can send anything that fits, so do not trust it more than what the user types. Check in the route that the run belongs to the user.
+
 ## Settings for one provider
 
 ```ts

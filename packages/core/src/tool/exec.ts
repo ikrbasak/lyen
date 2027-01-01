@@ -216,11 +216,12 @@ function ended({ tool, scope }: Job, { error, call, path }: Ended): void {
  */
 export async function exec(job: Job): Promise<unknown> {
   const { tool, input, scope: outer } = job;
-  const { id: run, log, call = newid() } = outer;
+  const { id: run, log, tags, call = newid() } = outer;
   const path = [...outer.path, job.name];
   const data = { path: path.join('.') };
   const kind = tool.input === prompt ? 'agent' : 'tool';
-  const span = outer.trace?.start({ name: tool.id, kind, input, run, parent: outer.span, data });
+  const more = { parent: outer.span, data, tags };
+  const span = outer.trace?.start({ name: tool.id, kind, input, run, ...more });
   outer.emit?.({ type: 'start', input, call, path });
   log.debug({ tool: tool.id, run }, 'Tool started');
   try {

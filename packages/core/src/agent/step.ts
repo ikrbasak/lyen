@@ -121,6 +121,7 @@ async function traced(model: Model, req: ModelRequest, scope: Scope, make: Make)
     input: req,
     run: scope.id,
     parent: scope.span,
+    tags: scope.tags,
     data: { messages: req.messages.length, tools: req.tools.length },
   });
   try {

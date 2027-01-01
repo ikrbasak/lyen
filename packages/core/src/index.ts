@@ -100,8 +100,12 @@ export type {
   Side,
   Verdict,
 } from '#src/guard/guard';
-export { injection, judge, moderation } from '#src/guard/judge';
-export type { JudgeOptions, ModelGuardOptions } from '#src/guard/judge';
+export { injection, judge, language, moderation } from '#src/guard/judge';
+export type { JudgeOptions, LanguageOptions, ModelGuardOptions } from '#src/guard/judge';
+export { personal } from '#src/guard/names';
+export type { PersonalOptions } from '#src/guard/names';
+export { confidential } from '#src/guard/quote';
+export type { ConfidentialOptions } from '#src/guard/quote';
 export { pii } from '#src/guard/pii';
 export type { Personal, PiiOptions } from '#src/guard/pii';
 export { length, visible } from '#src/guard/text';
@@ -137,7 +141,7 @@ export type { Draft, Drafted } from '#src/run/draft';
 export type { Stream } from '#src/run/stream';
 export type { Schema } from '#src/tool/schema';
 export type { Approve, Keep, Part, Tool } from '#src/tool/tool';
-export type { Rated, Span, Traced, Tracer } from '#src/service/trace';
+export type { Rated, Span, Tags, Traced, Tracer } from '#src/service/trace';
 export type { Graph, GraphEdge, GraphNode } from '#src/workflow/draw';
 export type { Condition, Fanout, GraphTool, NodeOptions, Nodes, Place } from '#src/workflow/graph';
 export type { Point } from '#src/workflow/stage';

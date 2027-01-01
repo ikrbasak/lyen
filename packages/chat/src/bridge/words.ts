@@ -2,9 +2,13 @@ import type { FileBlock, TextBlock } from '@lyen/core';
 import type { Desk } from '#src/bridge/desk';
 import { patient } from '#src/bridge/hand';
 import { PlatformError } from '#src/error';
+import { pictureof } from '#src/picture';
 import type { Attachment, Incoming } from '#src/platform';
 
 const cfg = { name: 80 } as const;
+
+// What a platform says that does not know the kind of a picture.
+const picture = 'image/*';
 
 /** What a person said, as the app takes it. */
 export type Said = {
@@ -34,10 +38,14 @@ async function fetched(desk: Desk, file: Attachment, signal: AbortSignal): Promi
   }
   const { max } = desk.files;
   const bytes = await patient(async () => load(file, { max, signal }), signal);
+  const media = file.media === picture ? pictureof(bytes) : file.media;
+  if (media === undefined || !desk.files.types.includes(media)) {
+    throw new PlatformError('refused', 'not a picture that can be read');
+  }
   return {
     type: 'file',
     data: Buffer.from(bytes).toString('base64'),
-    media: file.media,
+    media,
     name: tidy(file.name),
   };
 }
@@ -52,7 +60,7 @@ async function blocks(
   for (const [at, file] of files.entries()) {
     if (at >= count) {
       res.push(without(file, 'too many files'));
-    } else if (!types.includes(file.media)) {
+    } else if (file.media !== picture && !types.includes(file.media)) {
       res.push(without(file, 'a type that cannot be read'));
     } else if (file.size > max) {
       res.push(without(file, 'too large'));

@@ -1,6 +1,6 @@
 import { mockModel } from '@lyen/core';
 import { describe, expectTypeOf, test } from 'vitest';
-import { calls, equal, evaluate, faithful, includes } from '#src/index';
+import { calls, correct, enough, equal, evaluate, faithful, includes } from '#src/index';
 import type { Report } from '#src/index';
 
 const model = mockModel([]);
@@ -45,6 +45,9 @@ describe('evaluate types', () => {
     expectTypeOf(evaluate({ ...base, scorers: [equal()] })).not.toBeAny();
     // @ts-expect-error the cases have no sources
     expectTypeOf(evaluate({ ...base, scorers: [faithful(model)] })).not.toBeAny();
+    // @ts-expect-error the cases have no sources for a search
+    expectTypeOf(evaluate({ ...base, scorers: [enough(model)] })).not.toBeAny();
+    expectTypeOf(evaluate({ ...base, scorers: [correct(model)] })).not.toBeAny();
     // @ts-expect-error the result is not the answer of an agent
     expectTypeOf(evaluate({ ...base, scorers: [calls({ tools: [] })] })).not.toBeAny();
     // @ts-expect-error there is no such scorer

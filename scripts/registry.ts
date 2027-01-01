@@ -63,7 +63,7 @@ function tag(name: string, version: string, channel: Channel): void {
   run('npm', 'dist-tag', 'add', `${name}@${version}`, channel);
 }
 
-// Either all packages move or none, as far as npm lets us.
+// Either all packages move or none, as far as npm allows.
 export async function promote(channel: Channel, version: string): Promise<void> {
   belongs(version, channel);
   const all = await look();

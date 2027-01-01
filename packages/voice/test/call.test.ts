@@ -41,7 +41,7 @@ describe('a call', () => {
     expect(phone.server.refused()).toStrictEqual([]);
   });
 
-  test('uses tools, with what they need and their own checks', async () => {
+  test('uses tools, with what they need and the usual checks', async () => {
     const pay = vi.fn<(amount: number) => Promise<string>>().mockResolvedValue('paid 1');
     const phone = await dial({
       pay,

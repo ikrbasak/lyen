@@ -30,7 +30,7 @@ import type { Worker } from '#src/worker/worker';
 import type { Stream } from '#src/run/stream';
 
 /**
- * A set of tools with their dependencies filled in. Returned by the `start`
+ * A set of tools with the dependencies filled in. Returned by the `start`
  * function of a kit.
  *
  * @example

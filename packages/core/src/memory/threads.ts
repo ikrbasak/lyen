@@ -51,7 +51,7 @@ export type Threads = {
   /** Reads the last turns, or all, word for word and oldest first. */
   readonly turns: (id: string, opts?: { readonly last?: number }) => Promise<readonly ThreadTurn[]>;
   /**
-   * Copies a thread, so that both go their own way. `until` is the last run to
+   * Copies a thread, so that both go on separately. `until` is the last run to
    * copy, for example to try another question from there. Rejects with a
    * {@link NotFoundError} if there is no such thread or run.
    *

@@ -272,7 +272,7 @@ async function serve(desk: Desk, connection: Connection): Promise<void> {
  * const server = createServer(app, 'coder', {
  *   id: 'coder',
  *   name: 'Coder',
- *   description: 'Works on our code',
+ *   description: 'Works on the code',
  *   store,
  *   memory,
  *   log: pino(pino.destination(2)),

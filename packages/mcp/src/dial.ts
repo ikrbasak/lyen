@@ -38,7 +38,7 @@ function make({ id, log, keep = cfg.keep, server, timeout = cfg.timeout }: Clien
   return client;
 }
 
-// Why we ended a connection, which the errors of its requests do not say.
+// Why this side ended a connection, which the errors of its requests do not say.
 const floods = new WeakMap<Client, RangeError>();
 
 /**

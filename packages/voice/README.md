@@ -101,7 +101,7 @@ for await (const part of call) {
 }
 ```
 
-Each thing the person says starts one run, in the same conversation as your written chats. The live model is only the model of that run. So tools get their typed `deps`, and guards, approval, hooks, limits, memory, usage and traces work as always. The model never acts or speaks without a run.
+Each thing the person says starts one run, in the same conversation as your written chats. The live model is only the model of that run. So tools get the typed `deps`, and guards, approval, hooks, limits, memory, usage and traces work as always. The model never acts or speaks without a run.
 
 | Part          | What to do                                                                 |
 | ------------- | -------------------------------------------------------------------------- |

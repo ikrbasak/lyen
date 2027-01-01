@@ -24,7 +24,7 @@ const worker = app.work();
 | `store`    | Paused and queued runs, and conversations                      |
 | `cache`    | Results of tools with a `cache`                                |
 | `vectors`  | Finding things by meaning                                      |
-| `keywords` | Finding texts by their words, with the FTS5 index of SQLite    |
+| `keywords` | Finding texts by the words, with the FTS5 index of SQLite      |
 | `close()`  | Closes the file, after `worker.stop()` and before the app ends |
 
 ## Good to know

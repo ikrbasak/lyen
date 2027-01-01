@@ -61,7 +61,7 @@ export type Stages<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TDat
   map<TNext>(
     change: (at: Point<TData, Out<TSchema>>) => TNext | Promise<TNext>,
   ): Workflow<TDeps, TKey, TSchema, TNext, TEnd>;
-  /** Runs tools at the same time with the same data. Returns their results by key. */
+  /** Runs tools at the same time with the same data. Returns the results by key. */
   parallel<TSteps extends Tools<TDeps>>(
     tools: TSteps & FitsAll<TData, TSteps>,
   ): Workflow<

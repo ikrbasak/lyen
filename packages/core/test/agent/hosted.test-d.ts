@@ -36,7 +36,7 @@ describe('types of tools that the provider runs', () => {
   test('a tool that Lyen runs is not one of them', () => {
     // @ts-expect-error The provider cannot run it.
     agent({ ...rest, hosted: { own } });
-    // @ts-expect-error They are never approved by us.
+    // @ts-expect-error Lyen never approves them.
     agent({ ...rest, hosted: { web: { ...web, approve: true } } });
 
     expectTypeOf(own).not.toExtend<HostedTool>();

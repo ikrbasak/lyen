@@ -72,7 +72,7 @@ function step(guards: Guards<Bag>, check: Check): Sieve {
   return res;
 }
 
-// Guards that only refuse share a step with their neighbors, and run at the same time.
+// Guards that only refuse share a step with the neighbors, and run at the same time.
 function group(guards: Guards<Bag>): readonly Guards<Bag>[] {
   const res: Guard<Bag, string>[][] = [];
   let shared = false;

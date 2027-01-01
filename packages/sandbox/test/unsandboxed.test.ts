@@ -83,7 +83,7 @@ describe('a folder without a sandbox', () => {
     expect(String(error)).not.toContain('/no/such');
   });
 
-  test('programs end when our process crashes', async () => {
+  test('programs end when this process crashes', async () => {
     await using own = await create();
     await crash({ folder: own.folder });
     await own.box.delete('alive');

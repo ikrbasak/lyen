@@ -27,7 +27,7 @@ export const ready = `for p in "$@"; do
 done`;
 
 // Runs a program in a session of its own, and ends all of it when the program is done, or when the
-// input ends. The input also ends when our process dies, so nothing is left running then.
+// input ends. The input also ends when this process dies, so nothing is left running then.
 export const run = `exec 3<&0
 setsid -- "$@" </dev/null 3<&- &
 p=$!

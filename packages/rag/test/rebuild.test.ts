@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { createKnowledge, createSearch } from '#src/index';
 import type { Search } from '#src/index';
 
-const about = { id: 'lessons', name: 'Lessons', description: 'What we learned' };
+const about = { id: 'lessons', name: 'Lessons', description: 'What was learned' };
 const refunds = { title: 'Refunds', text: 'They take 5 days.' };
 
 function index(): Search {

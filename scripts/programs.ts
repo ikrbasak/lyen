@@ -119,7 +119,7 @@ const [code] = await names.find("ab-1234");
 if (code?.score !== 1) throw new Error("The keywords found nothing");
 const [size] = await embed(embedder, "Hello");
 if (size !== 5) throw new Error("The vector is wrong");
-const about = { id: "lessons", name: "Lessons", description: "What we learned" };
+const about = { id: "lessons", name: "Lessons", description: "What was learned" };
 const { store, keywords } = sqlite(":memory:");
 const base = createKnowledge({ ...about, store, search: createSearch({ keywords }), scope: ["team"] });
 const kit = createKit<{ base: KnowledgeBase<"team">; team: string }>();

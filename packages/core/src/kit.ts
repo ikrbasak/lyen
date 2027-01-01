@@ -85,7 +85,7 @@ export type Kit<TDeps> = {
    * const banned = guard({
    *   id: "banned",
    *   name: "Banned words",
-   *   description: "Blocks words from our list",
+   *   description: "Blocks words from a list",
    *   on: ["input", "output"],
    *   needs: ["db"],
    *   check: async ({ text, deps }) =>
@@ -149,7 +149,7 @@ export type Kit<TDeps> = {
    * const report = graph({
    *   id: "report",
    *   name: "Report",
-   *   description: "Mails a user about their orders",
+   *   description: "Mails a user about the orders",
    *   input: z.object({ id: z.string() }),
    * })
    *   .node("user", user, { with: ({ input }) => input })

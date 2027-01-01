@@ -89,7 +89,11 @@ describe('a client with a strange agent', () => {
     ['only gRPC', { protocolBinding: 'GRPC' }, {}],
     ['an address that is none', { url: 'here' }, {}],
     ['an address with a password', { url: 'http://a:b@127.0.0.1/' }, {}],
-    ['an extension that we lack', {}, { extensions: [{ uri: 'https://x.y', required: true }] }],
+    [
+      'an extension that is not supported',
+      {},
+      { extensions: [{ uri: 'https://x.y', required: true }] },
+    ],
   ])('refuses a card with %s', async (_name, face, able) => {
     const agent = await peer({});
     const usual = { url: agent.url, protocolBinding: 'JSONRPC', protocolVersion: '1.0' };

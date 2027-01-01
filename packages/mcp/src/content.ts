@@ -24,7 +24,7 @@ export type Result = {
   readonly text: string;
   /** The structured result, if there is one. The server has not been trusted: check it with a schema. */
   readonly data?: unknown;
-  /** Text, pictures, sounds, files and links, in their order. */
+  /** Text, pictures, sounds, files and links, in the order. */
   readonly content: readonly Content[];
 };
 

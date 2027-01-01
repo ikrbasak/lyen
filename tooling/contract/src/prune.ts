@@ -158,7 +158,7 @@ export const pruning: readonly Case<Pruning>[] = [
     expected: [60, []],
   },
   {
-    name: 'old results go, also before their time is over',
+    name: 'old results go, also before the time is over',
     run: async ({ store }) => {
       const app = open(store);
       const id = await app.queue('work', 'done');
@@ -186,7 +186,7 @@ export const pruning: readonly Case<Pruning>[] = [
     expected: [0, 2, []],
   },
   {
-    name: 'values of a cache go once their time is over',
+    name: 'values of a cache go once the time is over',
     run: async ({ store, cache }) => {
       await Promise.all(['a', 'b', 'c'].map(async (key) => cache.set(key, key, 1)));
       await cache.set('long', 'kept', hour);
@@ -198,7 +198,7 @@ export const pruning: readonly Case<Pruning>[] = [
     expected: [[undefined, undefined, undefined, 'kept'], 0],
   },
   {
-    name: 'old conversations go with their vectors, and one in use stays whole',
+    name: 'old conversations go with the vectors, and one in use stays whole',
     run: async ({ store, vectors }) => {
       const memory = createMemory({ store, recall: { embedder, vectors } });
       const model = mockModel(['one', 'two', 'three', 'four']);

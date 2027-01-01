@@ -17,7 +17,7 @@ function floats(blob: SQLOutputValue | undefined): Float32Array {
     return new Float32Array();
   }
   const size = Float32Array.BYTES_PER_ELEMENT;
-  // Numbers can only be read in place from an address that is a multiple of their size.
+  // Numbers can only be read in place from an address that is a multiple of the size.
   const bytes = blob.byteOffset % size === 0 ? blob : new Uint8Array(blob);
   return new Float32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / size);
 }

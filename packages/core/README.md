@@ -48,7 +48,7 @@ Get a `model` from [`@lyen/ai-sdk`](https://www.npmjs.com/package/@lyen/ai-sdk),
 | ---------- | ------------------------------------------------------------------------------------------------------ |
 | `tool`     | A function with a checked input and typed dependencies                                                 |
 | `agent`    | A model that calls tools, workflows and other agents until it has an answer                            |
-| `skill`    | Instructions with their own tools, which an agent loads when it needs them                             |
+| `skill`    | Instructions with tools, which an agent loads when it needs them                                       |
 | `guard`    | A rule that blocks or changes the text that goes in and out of an agent                                |
 | `workflow` | Steps in one line: `step`, `map`, `parallel`, `branch`, `loop`, `each`, `sleep`, `wait`, `ask`, `exit` |
 | `graph`    | Named nodes that run as soon as what they wait for is done, with conditions and fan-out.               |
@@ -60,7 +60,7 @@ Get a `model` from [`@lyen/ai-sdk`](https://www.npmjs.com/package/@lyen/ai-sdk),
 const office = agent({ ...rest, tools, search: { always: ['clock'], top: 5 } });
 ```
 
-With `search`, the model sees the tools in `always` and one named `toolbox`, which finds the others by what they do. What it found can be called from the next step on, also after a pause and in later turns. The search looks at the words in the key, name and description of a tool; pass an `embedder` to search by meaning. Skills show their own tools, so a search leaves those out. `plan.tools` can only narrow what is visible, so list `toolbox` there to keep the search.
+With `search`, the model sees the tools in `always` and one named `toolbox`, which finds the others by what they do. What it found can be called from the next step on, also after a pause and in later turns. The search looks at the words in the key, name and description of a tool; pass an `embedder` to search by meaning. Skills show the tools in them, so a search leaves those out. `plan.tools` can only narrow what is visible, so list `toolbox` there to keep the search.
 
 ### Pictures and files in results
 
@@ -79,9 +79,9 @@ const chart = tool({
 
 - `data` is base64 text, or an address. The app, a workflow and the events of a stream get what `run` returned.
 - Which files a model can see depends on the model. `@lyen/ai-sdk` says what it does with the others.
-- **Guards on results check the text and not the files**, nor their names. A hook sees them as `result.files`. If it returns something, that replaces the whole result, so return the files too if the model may see them.
+- **Guards on results check the text and not the files**, nor the names. A hook sees them as `result.files`. If it returns something, that replaces the whole result, so return the files too if the model may see them.
 - Files are saved with the messages: in the progress of the run, in the reply and in memory until the conversation is deleted. The model gets them again with each step, so keep them small. An agent with `compact` leaves out old ones and says so, and the model can see them again with `reread`. Each counts as about 1500 tokens there.
-- The judge of a `goal` and summaries learn of files by their type only.
+- The judge of a `goal` and summaries learn of files by the type only.
 - Files of a tool in the background come in the message with its result.
 
 ### Tools that the provider runs
@@ -159,7 +159,7 @@ A `trial` gives a share of the runs another version. `by` decides who is in it, 
 
 If a tool was removed from the code, stored skills that name it lose it, and that is logged. **Whoever can write to the store controls what the agent is told**, so check who may call `save` and `activate`.
 
-To keep the instructions of agents the same way, use a library of their own for them:
+To keep the instructions of agents the same way, use a separate library for them:
 
 ```ts
 instructions: async (ctx) => (await prompts.text(ctx, 'support')) ?? 'Help the customer.',
@@ -347,15 +347,15 @@ await app.run('chat', { prompt: 'Where should I go in May?', thread: 't1', user:
 
 `notes` keeps facts about a user, `recall` finds earlier turns by meaning, and `compact` sums up long conversations. `name` lets a model name new conversations. Without it, the name is the start of the first message.
 
-| Method                               | What it does                                                            |
-| ------------------------------------ | ----------------------------------------------------------------------- |
-| `memory.threads.list({ user })`      | Lists the conversations of a user, the last used first. `after` goes on |
-| `memory.threads.get(id)`             | Reads the name, the times and your own `data`                           |
-| `memory.threads.set(id, change)`     | Changes the name or `data`                                              |
-| `memory.threads.turns(id)`           | Reads every turn, word for word, with the id of its run                 |
-| `memory.threads.copy(id, { until })` | Branches a conversation, after the run `until` or at its end            |
-| `memory.threads.cut(id, turn)`       | Takes out of an answer what the person did not get                      |
-| `memory.delete({ thread })`          | Forgets a conversation. With `user`, all of theirs and their notes      |
+| Method                               | What it does                                                                           |
+| ------------------------------------ | -------------------------------------------------------------------------------------- |
+| `memory.threads.list({ user })`      | Lists the conversations of a user, the last used first. `after` goes on                |
+| `memory.threads.get(id)`             | Reads the name, the times and your own `data`                                          |
+| `memory.threads.set(id, change)`     | Changes the name or `data`                                                             |
+| `memory.threads.turns(id)`           | Reads every turn, word for word, with the id of its run                                |
+| `memory.threads.copy(id, { until })` | Branches a conversation, after the run `until` or at its end                           |
+| `memory.threads.cut(id, turn)`       | Takes out of an answer what the person did not get                                     |
+| `memory.delete({ thread })`          | Forgets a conversation. With `user`, also everything else of this user, with the notes |
 
 A run that names the thread of another user rejects with a `NotFoundError`. `memory.threads` does not know who asks, so check the `user` of a thread before you show or change it.
 
@@ -390,8 +390,8 @@ The agent needs a `memory`, and at least one worker must run. There is never mor
 | `'stop'`          | It interrupts the model and the tools, and the same run goes on with the message. An interrupted call is not done again |
 
 - Messages that wait are read together. With `delay`, a new run waits so many milliseconds for more of them.
-- A run only reads messages of the same agent, `user` and `context`. Others get a run of their own.
-- In a group, pass the `author` of a message: `{ id, name }`. `user` is then what the people share, such as their channel. The model reads such a message as JSON, `{"from":{"id":"U1","name":"Ada"},"text":"Hi"}`, so nobody can write a text that looks like one of someone else. Names can be chosen freely, so decide by the `id`.
+- A run only reads messages of the same agent, `user` and `context`. Others get a separate run.
+- In a group, pass the `author` of a message: `{ id, name }`. `user` is then what the people share, such as the channel. The model reads such a message as JSON, `{"from":{"id":"U1","name":"Ada"},"text":"Hi"}`, so nobody can write a text that looks like one of someone else. Names can be chosen freely, so decide by the `id`.
 - A message is never the answer to a question. If the run waits for a person, `say` returns the `question`, and `app.answer(run, value)` answers it. Pass the `time` of the pause as well, and a late click cannot answer a question that came after it. With `busy: 'stop'` the question is dropped, unless it is whether the agent may start at all.
 - `listen` begins with the last 20 turns, or as many as `last` says, and with what the active run has done. After a crash or a lost connection, part of an answer can come again as a whole message.
 - Without `events`, an interruption can take a second, and listeners in other processes get whole messages only.
@@ -404,9 +404,9 @@ The agent needs a `memory`, and at least one worker must run. There is never mor
 const coder = agent({ ...rest, compact: { tokens: 100_000, model: small } });
 ```
 
-Once the messages have about `tokens` tokens, `compact` replaces old, long results of tools, and their files, by short notes in what the model gets. What is saved, and what a reply and `memory` hold, stays whole. The model can read a result again, in parts, with a tool named `reread`.
+Once the messages have about `tokens` tokens, `compact` replaces old, long results of tools, and the files, by short notes in what the model gets. What is saved, and what a reply and `memory` hold, stays whole. The model can read a result again, in parts, with a tool named `reread`.
 
-- The last three messages with results, errors, loaded skills and short results stay as they are. So do results of `hosted` tools, because their provider needs them back unchanged.
+- The last three messages with results, errors, loaded skills and short results stay as they are. So do results of `hosted` tools, because the provider needs them back unchanged.
 - It shrinks to about half of `tokens` at once, and then leaves the messages alone until they are too long again. So the provider can reuse its cache for all steps in between, and the same messages always give the same request, also after a pause or a crash.
 - Tokens are estimated from the length of the text, about four letters for each. Instructions and the list of tools do not count, so leave room for them, and more for languages such as Chinese.
 - The judge of a `goal` reads the shortened messages too. If `plan` returns `messages`, those are sent as they are, and if it returns `tools`, add `reread` to keep that tool.
@@ -513,7 +513,7 @@ app.work({ crons: [{ ...about, run: 'clean', input: {}, cron: '0 3 * * *' }] });
 | `results`         | Results of queued runs that ended so long ago, and all whose `keep` is over                                                         |
 | `events`          | Events that no worker could handle for so long, and the ids of messages that `app.say` handled so long ago                          |
 | `cache`           | Values whose time to live is over. Redis does this by itself                                                                        |
-| `memory.prune`    | Conversations that nobody has used for so long, with their notes and vectors. Notes about a user stay                               |
+| `memory.prune`    | Conversations that nobody has used for so long, with the notes and vectors. Notes about a user stay                                 |
 | `knowledge.prune` | Old versions in a knowledge base of `@lyen/rag`                                                                                     |
 
 It reads and removes a few entries at a time, `batch`, so it does not lock a database for long. Several processes can do it at once, and it can be cut off and run again. It reads all saved runs to find the old ones.
@@ -568,7 +568,7 @@ const chat = agent({ ...rest, model, limit: { cost: 0.5 } });
 const { usage } = await app.run('chat', 'Hi'); // usage.cost
 ```
 
-Lyen knows no prices, because they change and depend on your contract. `usage.cost` adds up all steps and the judge of a goal, but not subagents, which have a `usage` and a `limit` of their own. A limit is checked before each call of a model, so the last call can go over it. An agent with `limit.cost` rejects a model without a price. The metric `lyen.cost` of `@lyen/otel` counts every call, also those of subagents.
+Lyen knows no prices, because they change and depend on your contract. `usage.cost` adds up all steps and the judge of a goal, but not subagents, which have a `usage` and a `limit` too. A limit is checked before each call of a model, so the last call can go over it. An agent with `limit.cost` rejects a model without a price. The metric `lyen.cost` of `@lyen/otel` counts every call, also those of subagents.
 
 ### Reuse the answers of a model
 

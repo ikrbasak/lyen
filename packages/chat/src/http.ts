@@ -98,7 +98,7 @@ async function reach<TData>(
   const late = AbortSignal.timeout(cfg.timeout);
   try {
     const ends = AbortSignal.any([signal, late]);
-    // An address that the platform sends us on to is not followed, because it would get the token.
+    // An address that the platform redirects to is not followed, because it would get the token.
     return await read(await fetch(url, { ...init, redirect: 'manual', signal: ends }));
   } catch (error) {
     signal.throwIfAborted();

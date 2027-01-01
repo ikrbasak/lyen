@@ -11,7 +11,7 @@ export type Ability = {
   readonly examples?: readonly string[];
 };
 
-/** Lets callers be told at an address of theirs when a task changes. */
+/** Lets callers be told at an address when a task changes. */
 export type PushOptions = {
   /**
    * The hosts that may be told, such as `partner.example` or `*.partner.example`, or `*` for every
@@ -127,7 +127,7 @@ export type Server<TContext = Record<never, never>> = {
    */
   readonly fetch: (request: Request, visit: Visit<TContext>) => Promise<Response>;
   /**
-   * Tells callers at their own addresses when their tasks change. Needed only with `push`, in at
+   * Tells callers at the addresses they gave when the tasks change. Needed only with `push`, in at
    * least one process.
    *
    * @example

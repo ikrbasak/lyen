@@ -28,7 +28,7 @@ export type BrowserTools<TDeps, TKey extends keyof TDeps> = {
 
 /** What {@link browserTools} takes. */
 export type BrowserToolsOptions<TDeps, TKey extends keyof TDeps> = Setup<TDeps, TKey> & {
-  /** Tells the model what the pages are for, such as "The shop of our supplier". */
+  /** Tells the model what the pages are for, such as "The shop of a supplier". */
   readonly description: string;
 };
 
@@ -56,7 +56,7 @@ const point = ['page', 'ref', 'element'] as const;
  * const pages = browserTools(kit, {
  *   id: "web",
  *   name: "Web",
- *   description: "The shop of our supplier",
+ *   description: "The shop of a supplier",
  *   needs: ["web", "user"],
  *   open: ({ deps, run }) => deps.web.within(`${deps.user.id}/${run.id}`),
  *   approve: ({ sends }) => sends,
@@ -116,7 +116,7 @@ export function browserTools<TDeps, TKey extends keyof TDeps>(
       },
     }),
     choose: tool({
-      ...about('choose', 'Selects options of a list (combobox or listbox) by their text.'),
+      ...about('choose', 'Selects options of a list (combobox or listbox) by the text.'),
       input: input({ needs: [...point, 'options'] }),
       needs,
       approve: asking(opts, 'choose'),

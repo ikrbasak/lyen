@@ -17,7 +17,7 @@ const docs = [
 ];
 
 describe('search', () => {
-  test('finds pieces with their document and data', async () => {
+  test('finds pieces with the document and data', async () => {
     const search = createSearch({ embedder, vectors: createVectors(), split: { size: 16 } });
     await search.add(docs);
 
@@ -51,7 +51,7 @@ describe('search', () => {
     await expect(search.find('cat', { score: 0.5 })).resolves.toStrictEqual([]);
   });
 
-  test('a document with pages gives hits that name theirs', async () => {
+  test('a document with pages gives hits that name the page', async () => {
     const search = createSearch({ embedder, vectors: createVectors(), split: { size: 16 } });
     const pages = [
       { page: 1, text: 'The cat sleeps.\n\nIt snores.' },

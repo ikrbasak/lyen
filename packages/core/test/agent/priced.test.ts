@@ -37,7 +37,7 @@ const again = tool({
 const call = [{ name: 'again', input: {} }];
 
 describe('prices', () => {
-  test('cached and written tokens have their own price', async () => {
+  test('cached and written tokens have a separate price', async () => {
     const usage = { input: 1000, output: 100, cached: 600, written: 300 };
     const full = { input: 1000, output: 2000, cached: 100, written: 1250 };
     const one = agent({ ...about, model: priced(using(usage), full) });

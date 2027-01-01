@@ -99,7 +99,7 @@ export type ServerOptions<
   readonly tools?: TOffer;
   /** What clients can read. */
   readonly resources?: TResources;
-  /** Tools that return a text for the user of a client to start with. All their inputs must be texts. */
+  /** Tools that return a text for the user of a client to start with. All the inputs must be texts. */
   readonly prompts?: TPrompts;
   /** What a tool does to the world, for clients that decide by it. */
   readonly hints?: { readonly [TName in keyof TOffer]?: Hints };

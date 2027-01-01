@@ -14,7 +14,7 @@ export function events(
   const state: { line?: Promise<Subscriber> | undefined; closed: boolean } = { closed: false };
   const name = (topic: string): string => `${prefix}:events:${topic}`;
 
-  // Redis lets a connection with subscriptions do nothing else, so they get their own.
+  // Redis lets a connection with subscriptions do nothing else, so they get a separate one.
   async function open(): Promise<Subscriber> {
     const line = client.duplicate();
     line.on('error', ignore);

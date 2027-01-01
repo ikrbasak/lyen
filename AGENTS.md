@@ -54,12 +54,12 @@ The general ones are `codebase-design`, `domain-modeling`, `pnpm`, `turborepo` a
 - Write tool configs in TypeScript when the tool supports it.
 - Never weaken a type, skip a test or disable a lint rule to get a green run. A rule that is off in `oxlint.config.ts` needs a written reason.
 - Commit IDs are SHA-256, so 64 characters long. Never assume 40.
-- Work goes to the branch `alpha`, then `beta`, then `main`, with merge commits. All three take changes only through a pull request. A push to one of them that brings a new changeset releases all packages to the channel `alpha`, `beta` or `latest`, after the owner has approved it. Read `RELEASING.md` before you push there. Merge one of them into another with `pnpm release merge <branch>`. Never publish to npm, set a version or edit a changelog by hand.
+- Work goes to the branch `alpha`, then `beta`, then `main`, with merge commits. All three take changes only through a pull request. A push to one of them that brings a new changeset releases all packages to the channel `alpha`, `beta` or `latest`. The owner has to approve only `latest`, on npm. Read `RELEASING.md` before you push there. Merge one of them into another with `pnpm release merge <branch>`. Never publish to npm, set a version or edit a changelog by hand.
 - The owner makes the first release of a new package by hand, before it is merged into `alpha`, because no workflow can do that.
 
 ## Not part of Lyen
 
-A server or REST API, auth, deployers, a studio, a logger of our own, and workflows made from data at runtime. Users build their own API on Lyen, handle auth there, and pass their own Pino logger as `log`.
+A server or REST API, auth, deployers, a studio, a logger, and workflows made from data at runtime. Users build an API on Lyen, handle auth there, and pass a Pino logger as `log`.
 
 ## Add a package
 
@@ -80,7 +80,7 @@ Split the work into targets that each fit in one reviewable commit. Start one on
 5. **Review:** reread the diff against the checklist at the end of `lyen-style`.
 6. **Record:** update `PROGRESS.md`, and this file in the same commit if a package, command, rule or decision in it changed. Then commit the work.
 
-Subagents that write code work in a git worktree of their own. Review their diff, rebase it onto `alpha`, merge it with `--ff-only`, and run every check again before the next one.
+Subagents that write code work in a separate git worktree. Review the diff, rebase it onto `alpha`, merge it with `--ff-only`, and run every check again before the next one.
 
 After three failed attempts at the same problem, stop and report what you tried, the exact error and the likely cause. When resuming, read `PROGRESS.md` and rerun the last proof first.
 

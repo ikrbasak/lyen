@@ -11,7 +11,7 @@ declare const log: Logger;
 declare const base: KnowledgeBase<'team'>;
 
 const kit = createKit<Deps>();
-const about = { id: 'lessons', name: 'Lessons', description: 'What we learned' };
+const about = { id: 'lessons', name: 'Lessons', description: 'What was learned' };
 const tools = knowledgeTools(kit, {
   ...about,
   needs: ['base', 'session'],

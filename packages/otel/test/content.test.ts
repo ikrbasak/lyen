@@ -127,7 +127,7 @@ describe('content in traces', () => {
     ]);
   });
 
-  test('names the files in results without their data', async () => {
+  test('names the files in results without the data', async () => {
     const photo = tool({
       id: 'photo',
       name: 'Photo',

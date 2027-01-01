@@ -2,8 +2,9 @@
 # or `latest`, if it brings a new changeset. RELEASING.md describes it.
 # 1. `check` runs every check. `version` commits the new versions and changelogs to the same branch,
 #    and `sync` merges them back into the branches before it.
-# 2. `stage` sends the packages to the staging area of npm, and `approval` waits until the owner has
-#    approved them there. They are on npm then, but only under the tag `candidate`.
+# 2. The packages get to npm under the tag `candidate`. For an alpha or a beta, the commit of
+#    `version` starts `prerelease.yml`, which publishes them. Here, `stage` only sends a stable
+#    version to the staging area. `live` waits for both, and so for the approval of the owner.
 # 3. `promote` installs and runs them from npm, and moves the tag of the channel for all of them.
 # 4. `tag` makes the GitHub release.
 name: release
@@ -31,9 +32,11 @@ env:
 
 jobs:
   check:
-    # Our app pushes the commit with the versions, whose release is already on its way.
+    # A new branch has nothing that is not released yet. And the GitHub App pushes the commit with the
+    # versions, whose release is already on its way.
     if: >-
-      github.event_name == 'push' && !github.event.deleted && !(github.event.sender.type == 'Bot' &&
+      github.event_name == 'push' && !github.event.created && !github.event.deleted &&
+      !(github.event.sender.type == 'Bot' &&
       startsWith(github.event.head_commit.message, 'chore: release '))
     uses: ./.github/workflows/ci.yml
 
@@ -131,7 +134,7 @@ jobs:
 
   stage:
     needs: version
-    if: needs.version.outputs.version != ''
+    if: github.ref_name == 'main' && needs.version.outputs.version != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -156,14 +159,15 @@ jobs:
           echo "**$VERSION** waits for your approval on
           [npm](https://www.npmjs.com/settings/ikrbasak/staged-packages)." >> "$GITHUB_STEP_SUMMARY"
 
-  approval:
-    name: approval on npm
+  live:
+    name: live on npm
     needs: [version, stage]
+    if: ${{ !cancelled() && needs.version.outputs.version != '' && needs.stage.result != 'failure' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: ${{ github.ref_name == 'main' && 355 || 30 }}
     # A newer version replaces one that still waits.
     concurrency:
-      group: approval-of-${{ github.ref_name }}
+      group: live-of-${{ github.ref_name }}
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -180,8 +184,8 @@ jobs:
         run: node scripts/release.ts wait "$VERSION"
 
   promote:
-    needs: [version, approval]
-    if: ${{ !cancelled() && (needs.approval.result == 'success' || inputs.back != '') }}
+    needs: [version, live]
+    if: ${{ !cancelled() && (needs.live.result == 'success' || inputs.back != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:

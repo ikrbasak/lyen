@@ -2,7 +2,7 @@ import type { Entry, Store } from '@lyen/core';
 import type { Send } from '#src/client';
 import { read, write } from '#src/json';
 
-// Values are in a hash, and a sorted set keeps the order of their keys. Scripts
+// Values are in a hash, and a sorted set keeps the order of the keys. Scripts
 // change both in one step.
 const scripts = {
   set: `

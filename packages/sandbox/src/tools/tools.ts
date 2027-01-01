@@ -183,7 +183,7 @@ export function sandboxTools<TDeps, TKey extends keyof TDeps>(
     search: tool({
       id: `${id}-search`,
       name: `${name}: search`,
-      description: `Searches the files in ${about}, by the text in them, by their name, or both. ${careful}`,
+      description: `Searches the files in ${about}, by the text in them, by the name, or both. ${careful}`,
       input: seeking,
       needs,
       run: async ({ input, deps, run, signal }) =>

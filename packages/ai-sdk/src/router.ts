@@ -44,7 +44,7 @@ export function router<TProviders extends Readonly<Record<string, Provider>>>(
   opts: AdaptOptions = {},
 ): (name: Name<TProviders>) => Model {
   return (name) => {
-    // Only the first slash counts, because gateways have slashes in their ids.
+    // Only the first slash counts, because gateways have slashes in ids.
     const at = name.indexOf('/');
     const key = name.slice(0, at);
     const provider = Object.hasOwn(providers, key) ? providers[key] : undefined;

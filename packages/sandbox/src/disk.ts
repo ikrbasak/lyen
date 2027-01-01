@@ -171,7 +171,7 @@ function kindof(entry: {
   return entry.isSymbolicLink() ? 'link' : 'other';
 }
 
-// A folder can be gone, or closed to us, by the time it is its turn.
+// A folder can be gone, or no longer readable, by the time it is its turn.
 async function entries(folder: string, first: boolean): Promise<readonly Dirent[]> {
   try {
     return await readdir(folder, { withFileTypes: true });

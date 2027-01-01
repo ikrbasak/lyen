@@ -63,7 +63,7 @@ function brake(child: ChildProcessWithoutNullStreams, task: Task): Brake {
   function force(): void {
     state.stuck = true;
     child.kill('SIGKILL');
-    // What the program started may still hold them, and would keep us waiting.
+    // What the program started may still hold them, and would keep this process waiting.
     child.stdout.destroy();
     child.stderr.destroy();
   }

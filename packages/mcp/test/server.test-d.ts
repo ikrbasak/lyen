@@ -49,7 +49,7 @@ describe('server types', () => {
     void own.fetch(request, { context: { user: 1 } });
   });
 
-  test('offers only tools of the app, under their names', () => {
+  test('offers only tools of the app, under the names', () => {
     expectTypeOf(createServer(app, { ...opts, tools: { free } })).toEqualTypeOf<Server>();
 
     // @ts-expect-error the app has no such tool

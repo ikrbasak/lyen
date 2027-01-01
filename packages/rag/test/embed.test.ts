@@ -196,7 +196,7 @@ describe('texts as vectors', () => {
     expect(embedder.embed).toHaveBeenCalledTimes(2);
   });
 
-  test('compares two vectors by their direction', () => {
+  test('compares two vectors by the direction', () => {
     expect(similarity([1, 0], [2, 0])).toBeCloseTo(1);
     expect(similarity([1, 0], [0, 3])).toBe(0);
     expect(similarity([1, 1], [-1, -1])).toBeCloseTo(-1);

@@ -4,7 +4,7 @@ import type { Message, ResultBlock } from '#src/agent/message';
 const cfg = { letters: 4, file: 1500 } as const;
 const known = new WeakMap<Message, number>();
 
-// Without the files of results, which cost a model far less than their length.
+// Without the files of results, which cost a model far less than the length suggests.
 function bare(block: ResultBlock): ResultBlock {
   const { files, ...rest } = block;
   return files ? rest : block;

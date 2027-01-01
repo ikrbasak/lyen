@@ -65,9 +65,9 @@ export default defineConfig({
     // Contradicts the house style in `lyen-style`.
     // The reference `Tool` shape has a `run` method.
     'typescript/method-signature-style': 'off',
-    // Exports sit next to their TSDoc.
+    // Exports sit next to the TSDoc.
     'import/exports-last': 'off',
-    // Exports sit next to their TSDoc.
+    // Exports sit next to the TSDoc.
     'import/group-exports': 'off',
     // Tools read in the order id, input, needs, run.
     'sort-keys': 'off',
@@ -78,7 +78,7 @@ export default defineConfig({
     'oxc/no-rest-spread-properties': 'off',
     'no-ternary': 'off',
 
-    // Agents, workflows and retries run their steps in order.
+    // Agents, workflows and retries run the steps in order.
     'no-await-in-loop': 'off',
 
     // TypeScript already states the type.

@@ -23,7 +23,7 @@ const app = start({ agents: { coder }, context: ['folder'], deps, store, log });
 const server = createServer(app, 'coder', {
   id: 'coder',
   name: 'Coder',
-  description: 'Works on our code',
+  description: 'Works on the code',
   store,
   memory,
   log,

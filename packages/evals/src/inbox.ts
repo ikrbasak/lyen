@@ -50,7 +50,7 @@ function back(time: number): string {
 
 /**
  * Names feedback. The same person has one id for each answer, so that they can
- * change their mind.
+ * change an opinion.
  *
  * @param item - What it is about, and who gave it.
  * @returns The id. It begins with the run, to find all feedback on it.

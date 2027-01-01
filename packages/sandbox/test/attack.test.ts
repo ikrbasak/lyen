@@ -53,7 +53,7 @@ describe('a program that attacks its sandbox', () => {
     expect(tests).toContain('0\n');
   });
 
-  test('sees nothing of our environment, nor the proxy that Docker would pass on', async () => {
+  test('sees nothing of the environment of this process, nor the proxy that Docker would pass on', async () => {
     const folder = await mkdtemp(path.join(tmpdir(), 'lyen-docker-'));
     const proxy = 'http://ada:hunter2@proxy:1';
     const proxies = {

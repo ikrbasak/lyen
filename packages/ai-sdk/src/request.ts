@@ -145,11 +145,11 @@ function toolbox({ tools, hosted = [], choice }: ModelRequest, { runs }: Vendor)
     return { type: 'function', name, description, inputSchema };
   });
   // Some providers drop all other tools if they get one of someone else.
-  const theirs = hosted.flatMap((tool): readonly LanguageModelV4ProviderTool[] => {
+  const provided = hosted.flatMap((tool): readonly LanguageModelV4ProviderTool[] => {
     const { kind: id, name, args } = tool;
     return isid(id) && runs(tool) ? [{ type: 'provider', id, name, args }] : [];
   });
-  const all = [...own, ...theirs];
+  const all = [...own, ...provided];
   // Some providers refuse an empty list, or a choice without tools.
   if (all.length === 0) {
     return {};
@@ -160,7 +160,7 @@ function toolbox({ tools, hosted = [], choice }: ModelRequest, { runs }: Vendor)
   const { tool: toolName } = choice;
   // This model works without a tool that only another provider has.
   const missing =
-    hosted.some(({ name }) => name === toolName) && theirs.every(({ name }) => name !== toolName);
+    hosted.some(({ name }) => name === toolName) && provided.every(({ name }) => name !== toolName);
   return { tools: all, toolChoice: missing ? { type: 'auto' } : { type: 'tool', toolName } };
 }
 

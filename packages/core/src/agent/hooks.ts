@@ -32,7 +32,7 @@ export type HookSetup<TDeps> = {
 /**
  * Code that runs around each tool call of an agent, also around calls of other
  * agents and workflows, tools of skills, and tools that Lyen adds, such as
- * `skill` and `toolbox`. Calls that those agents make have their own hooks.
+ * `skill` and `toolbox`. Calls that those agents make have separate hooks.
  *
  * The order is: `before`, validation of what it returned, approval, the cache,
  * the tool with all its tries, `after`, and the guards for results. A finished

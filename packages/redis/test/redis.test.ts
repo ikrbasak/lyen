@@ -140,7 +140,7 @@ describe('the services in a Redis server', () => {
     await expect(results).resolves.toStrictEqual(inputs);
   });
 
-  test('limits hold for workers with their own connections', async () => {
+  test('limits hold for workers with separate connections', async () => {
     await using own = await open();
     const now = { active: 0, most: 0 };
     const times: number[] = [];

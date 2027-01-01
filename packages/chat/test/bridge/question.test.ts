@@ -25,7 +25,7 @@ async function begin(turns: readonly Turn[], more: Partial<Setup> = {}): Promise
   return { ...site, mock, done };
 }
 
-// Waits for a question with buttons, and returns their values.
+// Waits for a question with buttons, and returns the values.
 async function buttons(mock: SlackMock, at = 0): Promise<readonly string[]> {
   return vi.waitFor(() => {
     const all = mock.shown[at]?.buttons.map(({ value }) => value) ?? [];

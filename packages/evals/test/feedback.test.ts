@@ -99,7 +99,7 @@ describe('feedback of users', () => {
     await expect(box.list({ run: 'run 1', after: last })).resolves.toMatchObject([{ score: 0.9 }]);
   });
 
-  test('a person changes their mind, and others keep theirs', async () => {
+  test('a person changes an opinion, and others keep the old one', async () => {
     const box = setup();
     const old = await box.add({ run: 'one', score: true, comment: 'Good', by: 'ada' });
     vi.advanceTimersByTime(1000);

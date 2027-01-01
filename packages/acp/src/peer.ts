@@ -11,11 +11,11 @@ export type Peer = {
   readonly notify: (method: string, params: Data) => void;
   /** Asks it for something. Rejects if it answers with an error, or if `signal` aborts. */
   readonly ask: (method: string, params: Data, signal: AbortSignal) => Promise<unknown>;
-  /** Resolves when all that was asked of us has an answer. */
+  /** Resolves when every request from the other side has an answer. */
   readonly idle: () => Promise<void>;
 };
 
-/** What we do for the other side. */
+/** What this side does for the other one. */
 export type Act = {
   readonly request: (method: string, params: Data) => Promise<unknown>;
   readonly notice: (method: string, params: Data) => void;

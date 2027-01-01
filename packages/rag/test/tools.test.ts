@@ -20,7 +20,7 @@ function create(store: Store = createStore()): KnowledgeBase<'team'> {
   return createKnowledge({
     id: 'lessons',
     name: 'Lessons',
-    description: 'What we learned',
+    description: 'What was learned',
     store,
     search: createSearch({ keywords: createKeywords() }),
     scope: ['team'],
@@ -33,7 +33,7 @@ function lessons(
   return knowledgeTools(kit, {
     id: 'lessons',
     name: 'Lessons',
-    description: 'What we learned',
+    description: 'What was learned',
     needs: ['base', 'session'],
     open: ({ deps }) => deps.base.within({ team: deps.session.team }, { user: deps.session.user }),
     approve,

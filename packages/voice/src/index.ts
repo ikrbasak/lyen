@@ -3,3 +3,8 @@ export type { SpeakOptions, Speech } from '#src/speak';
 export type { Piece } from '#src/ahead';
 export type { Thread } from '#src/keep';
 export type { Answer } from '#src/source';
+export { createCall } from '#src/call/call';
+export type { Call, CallOptions, CallPart, Turn } from '#src/call/types';
+export { realtime } from '#src/realtime/realtime';
+export type { RealtimeOptions } from '#src/realtime/realtime';
+export type { Live, LiveEvent, LivePart, LiveSession } from '#src/live';

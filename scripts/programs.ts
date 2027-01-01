@@ -46,7 +46,7 @@ import { readSkills } from "@lyen/skills";
 import { ConnectionError, createClient, createServer } from "@lyen/mcp";
 import { createClient as callPeer, createServer as createPeer } from "@lyen/a2a";
 import { createServer as createEditor } from "@lyen/acp";
-import { speak } from "@lyen/voice";
+import { createCall, realtime, speak } from "@lyen/voice";
 import { FileError, html, pdf } from "@lyen/files";
 import { createKnowledge, createSearch, embed, knowledgeTools } from "@lyen/rag";
 import type { KnowledgeBase } from "@lyen/rag";
@@ -186,6 +186,11 @@ const loud = speak((signal) => app.stream("chat", "Hi", { signal }), {
   speaker: { id: "mouth", async *speak(text) { yield { data: new TextEncoder().encode(text), media: "audio/pcm;rate=24000" }; } },
 });
 for await (const { data } of loud) if (new TextDecoder().decode(data) !== "Hello") throw new Error("The voice is wrong");
+const lost: unknown = await createCall({
+  live: realtime({ key: "x", model: "m", url: "ws://127.0.0.1:1" }),
+  reply: ({ text, signal }) => app.stream("chat", text, { signal }),
+}).catch((error: unknown) => error);
+if (!(lost instanceof Error) || !lost.message.includes("is lost")) throw new Error("The call is wrong");
 const near = createClient({
   ...remote,
   server: { url, fetch: async (at, init) => offered.fetch(new Request(at, init)) },

@@ -4,6 +4,10 @@ export type Queue<TItem> = {
   readonly push: (item: TItem) => void;
   /** Ends it once all items are read, with an error if there is one. Only the first time counts. */
   readonly end: (error?: unknown) => void;
+  /** Whether an unread item is like this. */
+  readonly has: (test: (item: TItem) => boolean) => boolean;
+  /** Throws away the unread items that are like this. */
+  readonly drop: (test: (item: TItem) => boolean) => void;
 };
 
 type End = { readonly error?: unknown };
@@ -46,6 +50,10 @@ export function queue<TItem>(over?: Promise<never>): Queue<TItem> {
     end: (...error) => {
       now.end ??= error.length > 0 ? { error: error[0] } : {};
       ring();
+    },
+    has: (test) => items.some((item) => test(item)),
+    drop: (test) => {
+      items.splice(0, items.length, ...items.filter((item) => !test(item)));
     },
   };
   return res;

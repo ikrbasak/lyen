@@ -68,3 +68,89 @@ const speech = speak((signal) => app.follow('chat', run, { signal }), { speaker:
 A stop then only ends the sound, because other people may follow the same conversation. The run goes on, and all of its answer is kept as if it was heard. To change that, wait for the run with `app.result`, and call `memory.threads.cut` with the texts of the pieces that were played.
 
 `speak` takes any other `AsyncIterable<string>` too.
+
+## A live call
+
+Some models hear and speak themselves, which is faster and keeps the tone of a voice. `createCall` connects a person to one of them, and your agent stays in charge:
+
+```ts
+import { createCall, realtime } from '@lyen/voice';
+import type { Model } from '@lyen/core';
+
+const { agent, start } = createKit<{ voice: Model; db: Db }>();
+const chat = agent({
+  ...rest,
+  needs: ['voice'],
+  model: ({ deps }) => deps.voice,
+  memory,
+  tools: { orders },
+});
+const app = start({ agents: { chat }, context: ['voice'], deps: { db }, store, log });
+
+const call = await createCall({
+  live: realtime({ key, model: 'gpt-realtime-2.1', voice: 'marin' }),
+  thread: { memory, id: 't1' },
+  reply: ({ text, voice, signal }) =>
+    app.stream('chat', { prompt: text, thread: 't1' }, { signal, context: { voice } }),
+});
+
+socket.on('message', (data) => call.send(data));
+for await (const part of call) {
+  if (part.type === 'sound') socket.send(part.data);
+  if (part.type === 'interrupted') socket.send('clear');
+}
+```
+
+Each thing the person says starts one run, in the same conversation as your written chats. The live model is only the model of that run. So tools get their typed `deps`, and guards, approval, hooks, limits, memory, usage and traces work as always. The model never acts or speaks without a run.
+
+| Part          | What to do                                                                 |
+| ------------- | -------------------------------------------------------------------------- |
+| `said`        | The person said `text`. Show it, if you like                               |
+| `sound`       | Send `data` to the player at once. `text` is what it says, about           |
+| `interrupted` | The person talks. Stop the player, and throw away what it has not played   |
+| `paused`      | `run` waits for a person, for example for approval of a tool. See below    |
+| `failed`      | The run failed with `error`. The call goes on with the next thing they say |
+
+Send everything the microphone hears, also silence, and use one that takes out the echo of the speaker, as browsers do. Otherwise the agent interrupts itself. Sound is `audio/pcm;rate=24000` both ways: samples of 16 bits in one channel.
+
+### Interruptions
+
+- While the agent speaks, any speech stops the sound, the model and the tools. The conversation keeps what was heard, and the model forgets the rest too.
+- How much that is, is an estimate: the player is taken to play without gaps from the moment you get a piece, and the words to be spread evenly. With a slow connection it can be a few words off.
+- While the agent works in silence, a cough does not stop it. Words do. Something that must go on then, such as a payment, belongs in a run of its own, which a tool starts with `app.queue`.
+- If a person pauses in a sentence, its parts are answered together.
+
+### Approval, greetings and other runs
+
+`call.run` starts a run that no one asked for aloud. Go on with a paused one, or let the agent speak first:
+
+```ts
+await call.run(
+  ({ voice, signal }) => app.resume('chat', id, true, { signal, context: { voice } }),
+  { run: id },
+);
+await call.run(({ voice, signal }) =>
+  app.stream('chat', { prompt: 'Greet the caller.', thread: 't1' }, { signal, context: { voice } }),
+);
+```
+
+A spoken "yes" is never taken for an approval by itself. It starts a new run, and the paused one still waits.
+
+### Guards
+
+- Input guards check the written words of the person. If one changes them, the model gets the changed text instead of the sound. The provider still gets all sound, so a guard cannot keep a secret from it. And what a person says while the agent answers can reach the model before a guard has seen it.
+- Sound is given out only once its text has passed the output guards. If a guard changes an answer, the rest of its sound is held back, because it still has the old words. A guard with `live` lets the sound start early, but then text and sound fit together only roughly. Leave out `live` if a word must never be heard.
+
+### When the connection is lost
+
+The loop throws, and the run is stopped as if the person had interrupted it. A session of OpenAI also ends after 60 minutes. Start a new call with the same `thread`: the model gets the conversation from the memory, as text.
+
+After a crash of your server, runs that were active can go on as all others, with `app.continue` in a new call, or with any other model as `voice`.
+
+### Good to know
+
+- Each answer waits for the words to be written down, which takes a moment. That is what lets guards and the memory see them.
+- A live model gives no structured answers, sees no files, and has no `temperature`, `stop` or `seed`. Agents that other agents use as tools need a model for text.
+- `usage` has the tokens that the model reports, also those of sound. Providers charge more for these than for text, so a single price per token is not exact. What writes the words down is not in it.
+- Use the key only on your server, and take the `thread` from your own session.
+- For another provider, write a `Live`. It hears, says when a person talks, and answers only when it is asked.

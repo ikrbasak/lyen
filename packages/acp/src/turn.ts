@@ -12,7 +12,7 @@ import type { Peer } from '#src/peer';
 import { screen } from '#src/show';
 import type { Screen } from '#src/show';
 
-const cfg = { pause: 20, tries: 100, title: 80 } as const;
+const cfg = { pause: 20, stop: 3000, tries: 100, title: 80 } as const;
 
 /** All that the parts of one server share. */
 export type Desk = {
@@ -54,12 +54,18 @@ async function patient(work: () => Promise<void>): Promise<void> {
 // Stops a run, if it still goes on.
 export async function halt({ app }: Desk, run: string): Promise<void> {
   try {
-    await patient(async () => app.stop(run));
+    await app.stop(run);
   } catch (error) {
     if (!(error instanceof NotFoundError)) {
       throw error;
     }
   }
+}
+
+// Stops a run of an editor that went away. If its process is gone too, this can take until a lease
+// ends. The run is stopped then, and nobody need wait for that.
+export async function leave(desk: Desk, run: string): Promise<void> {
+  await Promise.race([halt(desk, run), setTimeout(cfg.stop, undefined, { ref: false })]);
 }
 
 const choices = [

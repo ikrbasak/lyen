@@ -1,5 +1,5 @@
 import { newid } from '#src/run/id';
-import { NotFoundError } from '#src/run/error';
+import { BusyError, NotFoundError } from '#src/run/error';
 import type { AnswerOptions } from '#src/options';
 import type { Row } from '#src/run/record';
 import { turnof } from '#src/run/progress';
@@ -9,9 +9,10 @@ import type { Part } from '#src/talk/box';
 import { find } from '#src/tool/exec';
 import type { Bag, Unit } from '#src/tool/exec';
 import { parse } from '#src/tool/schema';
+import { haltkey, request } from '#src/worker/halt';
 import { ring } from '#src/worker/hub';
 import type { Hub } from '#src/worker/hub';
-import { announce } from '#src/worker/watch';
+import { announce, watch } from '#src/worker/watch';
 
 const cfg = { max: 3, delay: 1000, keep: 3_600_000 } as const;
 
@@ -79,28 +80,82 @@ export async function reply(
   await ring(hub);
 }
 
+// What came of stopping a run that no process works on. `idle` if it was stopped before.
+type Outcome = 'stopped' | 'idle' | 'over';
+
+// Marks a run as stopped, unless it has ended. Returns undefined while a process has it.
+async function end({ saved, jobs }: Hub, { id, from }: Row): Promise<Outcome | undefined> {
+  try {
+    return await jobs.hold(id, async () => {
+      const now = await saved.peek(id);
+      // One that failed may still get another try, if its process ended before it could say so.
+      if (now?.from !== from || (now.status === 'failed' && now.until === undefined)) {
+        return 'over';
+      }
+      if (now.status === 'stopped') {
+        return 'idle';
+      }
+      await saved.write({ ...now, status: 'stopped' });
+      return 'stopped';
+    });
+  } catch (error) {
+    if (error instanceof BusyError) {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
+// Stops a run that is active here, or in a process that can be reached.
+async function reached(active: Tracker, id: string): Promise<boolean> {
+  try {
+    await active.stop(id);
+    return true;
+  } catch (error) {
+    if (error instanceof NotFoundError) {
+      return false;
+    }
+    throw error;
+  }
+}
+
+// Stops a queued run, whatever has become of the process that had it.
+async function stop(hub: Hub, active: Tracker, run: Row): Promise<void> {
+  const { store } = hub;
+  const { id } = run;
+  const first = run.status === 'running' ? undefined : await end(hub, run);
+  if (!first) {
+    if (await reached(active, id)) {
+      return;
+    }
+    // Whoever has it, or takes it from now on, finds this, also if this process ends.
+    await request(store, run);
+  }
+  const last =
+    first ?? (await watch(hub, id, { signal: undefined, look: async () => end(hub, run) }));
+  if (last === 'over') {
+    await store.delete(haltkey(id));
+  }
+  if (last === 'over' || first === 'idle') {
+    throw new NotFoundError('run', id);
+  }
+  await announce(hub, id);
+}
+
 // `stop` and `drop` that also work on runs no process is working on.
 export function control(hub: Hub, active: Tracker): Pick<Tracker, 'stop' | 'drop'> {
-  const { saved, jobs } = hub;
+  const { store, saved, jobs } = hub;
   const res: Pick<Tracker, 'stop' | 'drop'> = {
     stop: async (id) => {
       const run = await saved.peek(id);
-      if (!run?.job || run.status === 'running') {
-        await active.stop(id);
-        return;
-      }
-      await jobs.hold(id, async () => {
-        const now = await saved.peek(id);
-        if (now?.status !== 'queued' && now?.status !== 'paused') {
-          throw new NotFoundError('run', id);
-        }
-        await saved.write({ ...now, status: 'stopped' });
-      });
-      await announce(hub, id);
+      await (run?.job ? stop(hub, active, run) : active.stop(id));
     },
     drop: async (id) => {
       const run = await saved.peek(id);
       await (run?.job ? jobs.hold(id, async () => active.drop(id)) : active.drop(id));
+      if (run?.job) {
+        await store.delete(haltkey(id));
+      }
       await announce(hub, id);
     },
   };

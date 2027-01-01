@@ -8,6 +8,7 @@ import type { Aged } from '#src/service/pages';
 import type { Store } from '#src/service/store';
 import { isseen, isseenkey } from '#src/talk/box';
 import { sentat } from '#src/worker/dispatch';
+import { haltkey } from '#src/worker/halt';
 import { duekey, wakekey } from '#src/worker/jobs';
 import { take } from '#src/worker/lease';
 
@@ -82,6 +83,7 @@ async function runs(
           return false;
         }
         await store.delete(wakekey(id));
+        await store.delete(haltkey(id));
         await store.clear(mailof(id));
         await (now.until === undefined ? undefined : store.delete(duekey(id, now.until)));
         // The record goes last, so that a crash leaves a run that is found again.

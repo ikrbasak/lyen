@@ -20,7 +20,7 @@ import type {
 import { createPeer } from '#src/peer';
 import type { Act, Peer } from '#src/peer';
 import { replay } from '#src/show';
-import { asked, halt, turn } from '#src/turn';
+import { asked, leave, turn } from '#src/turn';
 import type { Desk, Open } from '#src/turn';
 
 const cfg = {
@@ -114,7 +114,7 @@ const resume: Method = async (room, params, peer) => {
   if (before) {
     before.turn?.abort();
   } else if (entry.run !== undefined && !entry.question) {
-    await halt(desk, entry.run);
+    await leave(desk, entry.run);
   }
   activate(room, peer, id, params);
   return {};

@@ -27,8 +27,13 @@ import type { Bag } from '#src/tool/exec';
 export type Control = {
   /**
    * Stops an active run, and resolves once it has ended and its progress is
-   * saved. Reaches other processes when the app has `events`. The run rejects with a {@link StoppedError}.
-   * Rejects with a {@link NotFoundError} if the run is not active.
+   * saved. The run rejects with a {@link StoppedError}. A run that is queued or paused, or whose
+   * process is gone, does not start again. Rejects with a {@link NotFoundError} if the run has ended.
+   *
+   * Other processes hear of it at once when the app has `events`. Without them, or if the process
+   * is gone or does not answer, stopping a queued run can take as long as the `lease` of its
+   * worker. A run that was started with `app.run` in another process is only found with `events`.
+   *
    * It does not check who asks: make sure that the run belongs to the caller.
    *
    * @example

@@ -1,6 +1,5 @@
 import { NotFoundError } from '@lyen/core';
 import type { Data } from '#src/data';
-import { patient } from '#src/serve/desk';
 import type { Call, Desk } from '#src/serve/desk';
 import { FaultError } from '#src/serve/fault';
 import { settled, updates } from '#src/serve/live';
@@ -40,7 +39,7 @@ async function cancel(desk: Desk, { caller, signal }: Call, params: Data): Promi
     throw new FaultError('final', 'The task is over');
   }
   try {
-    await patient(async () => app.stop(task.id));
+    await app.stop(task.id);
     // Stopping ends when the work does, a moment before the run says so.
     const ends = AbortSignal.any([signal, AbortSignal.timeout(cfg.stop)]);
     await Promise.allSettled([app.result(agent, task.id, { signal: ends })]);
@@ -51,10 +50,7 @@ async function cancel(desk: Desk, { caller, signal }: Call, params: Data): Promi
   }
   const now = await look(desk, task);
   if (now.state !== 'canceled') {
-    throw new FaultError(
-      'final',
-      isover(now.state) ? 'The task is over' : 'It cannot be canceled now',
-    );
+    throw new FaultError('final', 'The task is over');
   }
   return taskof(desk, now);
 }

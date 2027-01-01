@@ -452,6 +452,8 @@ A number in `limits` holds for one worker. `total` and `rate` hold for all worke
 
 The `signal` of a run aborts when it is stopped, but also when it goes on in another process, for example because its worker was stopped. Then `signal.reason` is a `MovedError`. Do not cancel work outside in that case.
 
+`app.stop(id)` also works when the process of a queued run is gone: the run does not start again. It waits until no process can be working on the run any more, which takes as long as the `lease` at most. So it does for a process that is alive but cannot be reached, for example without `events`.
+
 `app.follow('chat', id)` joins a run that is active anywhere, for example after a page was reloaded. It starts with what has happened so far and goes on live. Other processes need `events` for it.
 
 `app.answer(id, value)` answers a queued run that waits for a person. None of the three [checks who asks](#check-who-asks). The clocks of the processes must roughly agree.

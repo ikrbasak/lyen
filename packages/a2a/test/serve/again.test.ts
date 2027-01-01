@@ -102,6 +102,25 @@ describe('messages that come twice, and crashes', () => {
     expect(JSON.stringify(after.made)).toContain('One two');
   });
 
+  test('cancels a task whose process is gone', async () => {
+    const { hook, begun } = held();
+    const retry = { server: { retry: { max: 1 } } };
+    const site = boot({ model: mockModel([[{ name: 'work', input: 'a' }]]), hook, ...retry });
+    site.work();
+    const { id } = seen(await call(site, 'SendMessage', { ...first('a'), ...now }));
+    await begun;
+    const model = mockModel(['Again']);
+    const other = boot({ model, store: await crashed(site.store), ...retry });
+    const canceled = await call(other, 'CancelTask', { id });
+    other.work();
+    const next = await call(other, 'SendMessage', first('b'));
+
+    expect(dataof(dataof(canceled).result).status).toMatchObject({ state: 'TASK_STATE_CANCELED' });
+    expect(seen(next).state).toBe('TASK_STATE_COMPLETED');
+    expect(seen(await call(other, 'GetTask', { id })).state).toBe('TASK_STATE_CANCELED');
+    expect(model.requests).toHaveLength(1);
+  });
+
   test('keeps a question over a crash', async () => {
     const model = mockModel([refund(1), 'Paid']);
     const site = boot({ model, server: { ask: true } });

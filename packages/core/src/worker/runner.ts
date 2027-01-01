@@ -3,6 +3,7 @@ import type { Row, Saved } from '#src/run/record';
 import { open } from '#src/talk/mail';
 import { enter } from '#src/talk/next';
 import { hopeless } from '#src/tool/exec';
+import { guard, requested } from '#src/worker/halt';
 import { tell } from '#src/worker/hub';
 import type { Hub, LooseWork } from '#src/worker/hub';
 import { announce } from '#src/worker/watch';
@@ -49,6 +50,18 @@ async function abandon({ saved, jobs }: Hub, { id, key }: Due, run: Row): Promis
   return error;
 }
 
+// Reads a run to work on. One that had to stop, but whose process did not do it, is stopped now.
+async function read({ store, saved }: Hub, { id, key }: Due): Promise<Saved | undefined> {
+  const run = await saved.read(id);
+  const begun = run?.job !== undefined && run.job.tries > 0 && run.status !== 'stopped';
+  if (begun && (await requested(store, run))) {
+    await saved.write({ ...run, status: 'stopped' });
+    return undefined;
+  }
+  const stale = run?.until === undefined || duekey(id, run.until) !== key;
+  return stale || run.status === 'failed' || run.status === 'stopped' ? undefined : run;
+}
+
 type Why = {
   readonly key: string;
   readonly error: unknown;
@@ -79,11 +92,12 @@ export function runner(hub: Hub, { ttl, gate, done, failed }: Opts, closing: Abo
     }
     await saved.write(run);
     const post = open(hub, run.job, lease);
-    const signal = AbortSignal.any([lease.lost, closing, ...(post ? [post.cut] : [])]);
+    const { signal, close } = guard(store, run, { ttl, ends: [lease.lost, closing, post?.cut] });
     const work = hub.go(run, { lease, signal, mail: post?.mail });
     // Those who follow the run can join from here on.
     void announce(hub, id);
     const [res] = await Promise.allSettled([work]);
+    close();
     post?.close();
     // If another worker took over, it decides from here on.
     if (res.status === 'rejected' && !lease.lost.aborted) {
@@ -96,9 +110,8 @@ export function runner(hub: Hub, { ttl, gate, done, failed }: Opts, closing: Abo
 
   async function claimed(due: Due, lease: Lease): Promise<Ran> {
     const { id, key } = due;
-    const old = await saved.read(id);
-    const stale = old?.until === undefined || duekey(id, old.until) !== key;
-    if (!old?.job || stale || old.status === 'failed' || old.status === 'stopped') {
+    const old = await read(hub, due);
+    if (!old?.job) {
       await jobs.settle(id, key, { retry: true, thread: due.thread });
       return {};
     }

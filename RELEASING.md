@@ -8,7 +8,7 @@ A push to one of three branches releases all packages together, with the same ve
 | `beta`  | `beta`   | `0.2.0-beta.5`  | `npm install @lyen/core@beta`  |
 | `main`  | `latest` | `0.2.0`         | `npm install @lyen/core`       |
 
-The owner approves each release once, on [npm](https://www.npmjs.com/settings/ikrbasak/staged-packages). Everything else happens by itself, in [`release.yml`](.github/workflows/release.yml).
+An alpha or a beta goes to npm by itself. The owner approves each stable version once, on [npm](https://www.npmjs.com/settings/ikrbasak/staged-packages). Everything happens in [`release.yml`](.github/workflows/release.yml).
 
 You never write a version, edit a changelog, or move or delete a changeset. The pipeline does that and commits it to the branch.
 
@@ -24,8 +24,7 @@ You never write a version, edit a changelog, or move or delete a changeset. The 
 1. Describe what users will notice with `pnpm changeset`, and commit that file with the change.
 2. Open the pull request. It runs every check, but releases nothing.
 3. Merge it. That is a push to the branch, so its release starts.
-4. Approve it on npm. The rest finishes alone.
-5. Pull before you go on, because the new versions were committed to the branch.
+4. Pull before you go on, because the new versions were committed to the branch.
 
 Creating one of the three branches releases nothing. Without a new changeset, a push only runs the checks. So documentation and tests release nothing.
 
@@ -89,12 +88,12 @@ So `0.2.0` lists `one` and `fix`, `0.2.1` lists `hot`, and nothing is listed twi
 1. **Check:** build, types, tests, lint, format and the packed packages, on two versions of Ubuntu. A pull request runs the same.
 2. **Version:** [Changesets](https://changesets.dev) enters the pre mode of the channel, or leaves it on `main`, and writes the versions and changelogs. The GitHub App commits them to the same branch, signed by GitHub. The number of a pre-release goes on counting from alpha to beta.
 3. **Sync:** the branch is merged back into those before it, as described above.
-4. **Stage:** the packages go to the staging area of npm, with provenance and without any token. Nobody can install them yet.
-5. **Approval:** the owner approves all of them with a one-time password. They are then public under the tag `candidate`. The workflow looks once a minute, for five and a half hours.
+4. **Publish:** the packages go to npm under the tag `candidate`, with provenance and without any token. Those of a stable version only go to the staging area, where nobody can install them yet.
+5. **Live:** for a stable version, the owner approves all packages with a one-time password. The workflow looks once a minute, for five and a half hours.
 6. **Promote:** the packages are installed from npm, compiled and run. Only then does the tag of the channel move, for all packages.
 7. **Tag:** a Git tag and a GitHub release that lists what is new in all packages.
 
-A newer release of the same branch replaces one that still waits for its approval. Reject the older one on npm.
+A newer stable version replaces one that still waits for its approval. Reject the older one on npm.
 
 ## When something goes wrong
 
@@ -123,10 +122,16 @@ pnpm turbo run build
 pnpm --filter @lyen/NAME publish --access public --tag alpha --no-git-checks
 ```
 
-Then open `https://www.npmjs.com/package/@lyen/NAME/access` and add a trusted publisher: GitHub Actions, user `ikrbasak`, repository `lyen`, workflow `release.yml`, no environment, `npm publish` off and `npm dist-tag` on.
+Then open `https://www.npmjs.com/package/@lyen/NAME/access` and add two trusted publishers. Both are for GitHub Actions, user `ikrbasak`, repository `lyen` and workflow `release.yml`:
+
+| Environment  | `npm publish` | `npm dist-tag` | What it is for                                       |
+| ------------ | ------------- | -------------- | ---------------------------------------------------- |
+| none         | off           | on             | Staging stable versions, and moving the channel tags |
+| `prerelease` | on            | off            | Publishing an alpha or a beta                        |
 
 ## Settings this depends on
 
 - **Branches:** `alpha`, `beta` and `main` take changes only through a pull request with a review and green checks. Only the GitHub App may push to them, for the versions and the merges. The owner may merge without a review, because GitHub lets nobody review a pull request of the same person.
-- **npm:** each package has the trusted publisher above. Staging is allowed and publishing directly is not, so a stolen GitHub account cannot publish.
+- **npm:** each package has the two trusted publishers above.
+- **Environment `prerelease`:** only `alpha` and `beta` may use it, so `main` cannot publish without an approval.
 - **GitHub App:** it may write contents and workflows of this repository. Its client ID is the variable `APP_CLIENT_ID`, and its key the secret `APP_PRIVATE_KEY`. With the token of GitHub Actions itself, a merge back would start no release.

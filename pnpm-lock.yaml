@@ -1004,6 +1004,9 @@ importers:
       '@ai-sdk/provider':
         specifier: 'catalog:'
         version: 4.0.43
+      ws:
+        specifier: 'catalog:'
+        version: 8.23.4
     devDependencies:
       '@lyen/tsconfig':
         specifier: workspace:*
@@ -1011,6 +1014,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      '@types/ws':
+        specifier: 'catalog:'
+        version: 8.18.2
       oxlint:
         specifier: 'catalog:'
         version: 1.100.0

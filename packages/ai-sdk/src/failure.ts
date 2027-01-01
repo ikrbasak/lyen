@@ -42,3 +42,13 @@ export function broken(reason: LanguageModelV4FinishReason): Error | undefined {
     ? new Error(`The model could not finish its answer: ${raw ?? 'no reason given'}`)
     : undefined;
 }
+
+/**
+ * Tells that a model cannot do what it was asked to. Some providers only say so once they are asked.
+ *
+ * @param error - What the provider threw.
+ * @returns Whether another way may work.
+ */
+export function unable(error: unknown): boolean {
+  return error instanceof Error && error.name === 'AI_UnsupportedFunctionalityError';
+}

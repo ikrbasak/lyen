@@ -111,6 +111,29 @@ const recall = { embedder: embedder(openai.embedding('text-embedding-3-small')),
 const memory = createMemory({ store, recall });
 ```
 
+## Sound
+
+`speaker` and `listener` adapt the speech and transcription models of a provider:
+
+```ts
+import { listener, speaker } from '@lyen/ai-sdk';
+
+const voice = speaker(elevenlabs.speech('eleven_flash_v2_5'), { voice: 'Rachel', format: 'mp3' });
+for await (const { data } of voice.speak('Hello there.', signal)) file.write(data);
+
+const ear = listener(openai.transcription('gpt-transcribe'));
+const text = await ear.listen({ data, media: 'audio/webm' }, signal);
+```
+
+[`@lyen/voice`](../voice) makes spoken conversations of them.
+
+- `data` of a recording can also be the pieces as they come. Raw sound, `audio/pcm;rate=24000`, is then sent on while the person still talks, if the model can take it, so the text is there soon after the last word. Everything else is sent once it has ended.
+- Raw sound that is sent as a whole becomes a WAV file first. It must have samples of 16 bits in one channel.
+- A recording that comes in pieces can have up to 25 MB if it has to be sent as a whole.
+- `language`, `speed` and `instructions` of `speaker` are ignored by providers that do not know them.
+- What these models cost is not in the `usage` of a run.
+- **OpenAI** shuts down all models of its speech API on January 6, 2027, so `openai.speech` is only good until then. Its transcription goes on.
+
 ## A chat in the browser
 
 `respond` turns a run into the response that `useChat` of the AI SDK expects. Return it from a route of your own server:

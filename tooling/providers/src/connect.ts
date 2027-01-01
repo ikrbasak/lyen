@@ -1,8 +1,14 @@
-import type { LanguageModelV4 } from '@ai-sdk/provider';
+import type { LanguageModelV4, SpeechModelV4, TranscriptionModelV4 } from '@ai-sdk/provider';
 import { isjson } from '#src/json';
 import type { Api } from '#src/types';
 
-type Make = (opts: Readonly<Record<string, unknown>>) => (id: string) => LanguageModelV4;
+type Make = (opts: Readonly<Record<string, unknown>>) => ((id: string) => LanguageModelV4) & Voices;
+
+/** The models of a provider that have to do with sound. */
+export type Voices = {
+  readonly speech: (id: string) => SpeechModelV4;
+  readonly transcription: (id: string) => TranscriptionModelV4;
+};
 
 function ismake(value: unknown): value is Make {
   return typeof value === 'function';
@@ -68,4 +74,15 @@ export async function connect(api: Api, url: string): Promise<LanguageModelV4> {
   const create = await load(from, make);
   const own = api === 'compatible' ? more : {};
   return create({ apiKey: 'test', baseURL: `${url}${path}`, ...own })(id);
+}
+
+/**
+ * Connects the real package of OpenAI to a server of {@link serveVoice}.
+ *
+ * @param url - The address of the server.
+ * @returns Its models for sound.
+ */
+export async function connectVoice(url: string): Promise<Voices> {
+  const create = await load('openai', 'createOpenAI');
+  return create({ apiKey: 'test', baseURL: `${url}/v1` });
 }

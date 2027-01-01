@@ -111,6 +111,7 @@ export type { MemoryOptions } from '#src/memory/create';
 export type { Memory, Owner, Remembered, Turn as MemoryTurn } from '#src/memory/memory';
 export { createVectors } from '#src/service/vectors';
 export type { Embedder, Match, Vector, VectorQuery, Vectors } from '#src/service/vectors';
+export type { Listener, Recording, Sound, Speaker } from '#src/service/voice';
 export type { Check, Health, HealthOptions } from '#src/health';
 export { createKit } from '#src/kit';
 export type { Kit } from '#src/kit';

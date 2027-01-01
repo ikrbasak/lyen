@@ -19,11 +19,13 @@
     "@ai-sdk/google": "catalog:",
     "@ai-sdk/openai": "catalog:",
     "@ai-sdk/openai-compatible": "catalog:",
-    "@ai-sdk/provider": "catalog:"
+    "@ai-sdk/provider": "catalog:",
+    "ws": "catalog:"
   },
   "devDependencies": {
     "@lyen/tsconfig": "workspace:*",
     "@types/node": "catalog:",
+    "@types/ws": "catalog:",
     "oxlint": "catalog:",
     "tsrs": "catalog:",
     "typescript": "catalog:",

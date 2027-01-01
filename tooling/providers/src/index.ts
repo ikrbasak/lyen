@@ -1,7 +1,12 @@
-export { connect } from '#src/connect';
+export { connect, connectVoice } from '#src/connect';
+export type { Voices } from '#src/connect';
 export { isjson } from '#src/json';
 export type { Json } from '#src/json';
 export { serve } from '#src/serve';
 export type { Server } from '#src/serve';
 export { apis } from '#src/types';
 export type { Answer, Api, Received, Say, Script, Tokens, Trouble } from '#src/types';
+export { serveVoice } from '#src/voice';
+export type { Asked, VoiceScript, VoiceServer } from '#src/voice';
+export type { Session } from '#src/realtime/session';
+export type { Item, Spoken } from '#src/realtime/state';

@@ -859,6 +859,9 @@ importers:
 
   packages/sandbox:
     devDependencies:
+      '@lyen/contract':
+        specifier: workspace:*
+        version: link:../../tooling/contract
       '@lyen/core':
         specifier: workspace:*
         version: link:../core

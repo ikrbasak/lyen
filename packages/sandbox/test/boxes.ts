@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
+import { env } from 'node:process';
 import { text } from 'node:stream/consumers';
 import { docker } from '#src/index';
 import type { DockerOptions, DockerSandboxes } from '#src/index';
@@ -27,7 +28,7 @@ type Own = { readonly boxes: DockerSandboxes; readonly prefix: string } & AsyncD
 
 // Small sandboxes that are removed at the end of the test.
 export function create(opts: Partial<DockerOptions> = {}): Own {
-  const prefix = `lyen-test-${randomUUID()}`;
+  const prefix = `${env.SANDBOX_PREFIX}-${randomUUID()}`;
   const boxes = docker({ prefix, image, ...opts, limits: { ...limits, ...opts.limits } });
   const res: Own = {
     boxes,

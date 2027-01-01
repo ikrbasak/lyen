@@ -6,6 +6,7 @@ export { events } from '#src/events';
 export { keywords } from '#src/keywords';
 export { pruning } from '#src/prune';
 export type { Pruning } from '#src/prune';
+export { guard } from '#src/leftovers';
 export { store } from '#src/store';
 export { talking } from '#src/talk';
 export type { Talk } from '#src/talk';

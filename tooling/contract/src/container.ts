@@ -1,7 +1,6 @@
-import { spawn } from 'node:child_process';
-import { text } from 'node:stream/consumers';
-import { once } from 'node:events';
+import { randomUUID } from 'node:crypto';
 import { setTimeout } from 'node:timers/promises';
+import { docker, guard, label } from '#src/leftovers';
 
 const cfg = { tries: 300, pause: 100 } as const;
 
@@ -22,17 +21,6 @@ export type Container = {
   readonly stop: () => Promise<void>;
 };
 
-async function docker(args: readonly string[]): Promise<string> {
-  const child = spawn('docker', args, { stdio: ['ignore', 'pipe', 'pipe'] });
-  const done = once(child, 'close');
-  const [out, problem] = await Promise.all([text(child.stdout), text(child.stderr)]);
-  await done;
-  if (child.exitCode !== 0) {
-    throw new Error(`docker ${args.join(' ')} failed: ${problem}`);
-  }
-  return out.trim();
-}
-
 async function retry(fn: () => Promise<void>, tries: number = cfg.tries): Promise<void> {
   try {
     await fn();
@@ -49,7 +37,9 @@ async function retry(fn: () => Promise<void>, tries: number = cfg.tries): Promis
 export async function container(opts: ContainerOptions): Promise<Container> {
   const { image, port, env = {}, args = [], ping } = opts;
   const vars = Object.entries(env).flatMap(([name, value]) => ['-e', `${name}=${value}`]);
-  const flags = ['run', '--rm', '--detach', '--publish', `127.0.0.1::${port}`, ...vars];
+  const prefix = await guard();
+  const own = ['--name', `${prefix}-${randomUUID()}`, '--label', `${label}=${prefix}`];
+  const flags = ['run', '--rm', '--detach', '--publish', `127.0.0.1::${port}`, ...own, ...vars];
   const id = await docker([...flags, image, ...args]);
   async function stop(): Promise<void> {
     await docker(['rm', '--force', '--volumes', id]);

@@ -260,8 +260,11 @@ header a:is(:hover, :focus-visible, :active) {
   right: 0;
   width: var(--mark);
 }
-.hero[data-cells] svg {
-  visibility: hidden;
+/* Hidden from the start, or it would be seen for a moment before the squares. */
+@media (scripting: enabled) {
+  .hero:not([data-plain]) svg {
+    visibility: hidden;
+  }
 }
 .hero h1 {
   position: relative;

@@ -13,12 +13,16 @@ const cfg = {
 /**
  * Shows the mark in squares. People who want less motion see it at rest.
  *
- * @param canvas - Where it is drawn. Without WebGL the mark below it stays.
+ * @param canvas - Where it is drawn. Without WebGL the mark below it shows.
  * @param place - Where the mark is.
  */
 export function cells(canvas: HTMLCanvasElement, place: HTMLElement): void {
   const pen = points(canvas);
+  const plain = (): void => {
+    canvas.parentElement?.toggleAttribute('data-plain', true);
+  };
   if (!pen) {
+    plain();
     return;
   }
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -53,10 +57,5 @@ export function cells(canvas: HTMLCanvasElement, place: HTMLElement): void {
     }
   }).observe(canvas);
   calm.addEventListener('change', wake);
-  canvas.addEventListener('webglcontextlost', () => {
-    delete canvas.parentElement?.dataset.cells;
-  });
-  if (canvas.parentElement) {
-    canvas.parentElement.dataset.cells = '';
-  }
+  canvas.addEventListener('webglcontextlost', plain);
 }

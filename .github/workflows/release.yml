@@ -31,9 +31,11 @@ env:
 
 jobs:
   check:
-    # Our app pushes the commit with the versions, whose release is already on its way.
+    # A new branch has nothing that is not released yet. And our app pushes the commit with the
+    # versions, whose release is already on its way.
     if: >-
-      github.event_name == 'push' && !github.event.deleted && !(github.event.sender.type == 'Bot' &&
+      github.event_name == 'push' && !github.event.created && !github.event.deleted &&
+      !(github.event.sender.type == 'Bot' &&
       startsWith(github.event.head_commit.message, 'chore: release '))
     uses: ./.github/workflows/ci.yml
 

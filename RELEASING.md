@@ -27,7 +27,7 @@ You never write a version, edit a changelog, or move or delete a changeset. The 
 4. Approve it on npm. The rest finishes alone.
 5. Pull before you go on, because the new versions were committed to the branch.
 
-Without a new changeset, a push only runs the checks. So documentation and tests release nothing.
+Creating one of the three branches releases nothing. Without a new changeset, a push only runs the checks. So documentation and tests release nothing.
 
 ## Promote: from alpha to beta to latest
 
@@ -49,7 +49,7 @@ git push -u origin promote-beta
 
 Then open a pull request against `beta`, and choose "Create a merge commit". Never squash or rebase here, or the branches no longer know what they have in common.
 
-The very first time is different, because `beta` does not exist and `main` does not have these scripts. Create `beta` from `alpha`, and later open an ordinary pull request from `beta` against `main`, also with a merge commit.
+The very first time, `main` does not have these scripts. Open an ordinary pull request from `beta` against `main` then, also with a merge commit.
 
 ## The way back
 

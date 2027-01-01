@@ -41,12 +41,17 @@ It makes a merge commit on a branch for that, runs every check on it, and only t
 
 ```sh
 git fetch && git switch -c promote-beta origin/beta
-pnpm release merge origin/alpha
+pnpm release merge origin/alpha beta
 git commit -s -S -m 'chore: merge alpha into beta'
 git push -u origin promote-beta
 ```
 
-Then open a pull request against `beta`, and choose "Create a merge commit". Never squash or rebase here, or the branches no longer know what they have in common.
+Then open a pull request against `beta`, and choose "Create a merge commit". A promotion stops if something has not been released on its own branch yet: a changeset still waits there, or its release has not finished. So everything in a beta was an alpha before, and everything in `latest` was a beta. Two things are not held up by this:
+
+- **A hotfix.** It has a pull request of its own against `beta` or `main`, and is released from there.
+- **A merge back**, which brings such a hotfix to the branches before.
+
+Never squash or rebase here, or the branches no longer know what they have in common.
 
 The very first time, `main` does not have these scripts. Open an ordinary pull request from `beta` against `main` then, also with a merge commit.
 
@@ -134,4 +139,5 @@ Then open `https://www.npmjs.com/package/@lyen/NAME/access` and add two trusted 
 - **Branches:** `alpha`, `beta` and `main` take changes only through a pull request with a review and green checks. Only the GitHub App may push to them, for the versions and the merges. The owner may merge without a review, because GitHub lets nobody review a pull request of the same person.
 - **npm:** each package has the two trusted publishers above.
 - **Environment `prerelease`:** only `alpha` and `beta` may use it, so `main` cannot publish without an approval.
+- **Turborepo cache:** the checks share results through Vercel, with the secrets `TURBO_TOKEN` and `TURBO_REMOTE_CACHE_SIGNATURE_KEY` and the variable `TURBO_TEAM`. The jobs that publish do not use it. Without these, everything works, only slower.
 - **GitHub App:** it may write contents and workflows of this repository. Its client ID is the variable `APP_CLIENT_ID`, and its key the secret `APP_PRIVATE_KEY`. With the token of GitHub Actions itself, a merge back would start no release.

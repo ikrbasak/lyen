@@ -54,7 +54,7 @@ The general ones are `codebase-design`, `domain-modeling`, `pnpm`, `turborepo` a
 - Write tool configs in TypeScript when the tool supports it.
 - Never weaken a type, skip a test or disable a lint rule to get a green run. A rule that is off in `oxlint.config.ts` needs a written reason.
 - Commit IDs are SHA-256, so 64 characters long. Never assume 40.
-- Work goes to the branch `alpha`, then `beta`, then `main`, with merge commits. All three take changes only through a pull request. A push to one of them that brings a new changeset releases all packages to the channel `alpha`, `beta` or `latest`. The owner has to approve only `latest`, on npm. Read `RELEASING.md` before you push there. Merge one of them into another with `pnpm release merge <branch>`. Never publish to npm, set a version or edit a changelog by hand.
+- Work goes to the branch `alpha`, then `beta`, then `main`, with merge commits. All three take changes only through a pull request. A push to one of them that brings a new changeset releases all packages to the channel `alpha`, `beta` or `latest`. The owner has to approve only `latest`, on npm. Read `RELEASING.md` before you push there. Merge one of them into another with `pnpm release merge <from> <to>`. Never publish to npm, set a version or edit a changelog by hand.
 - The owner makes the first release of a new package by hand, before it is merged into `alpha`, because no workflow can do that.
 
 ## Not part of Lyen

@@ -1,6 +1,7 @@
 ---
 import { Font } from 'astro:assets';
 import Default from '@astrojs/starlight/components/Head.astro';
+import { proof } from '#src/seo';
 
 // Both are on each page, so they load first. Until then, a font of the system with the same measures
 // takes their place, and no line moves.
@@ -10,3 +11,4 @@ import Default from '@astrojs/starlight/components/Head.astro';
 <Font cssVariable="--font-code" preload />
 <Default />
 <link rel="apple-touch-icon" href="/lyen/apple-touch-icon.png" />
+<meta name="google-site-verification" content={proof} />

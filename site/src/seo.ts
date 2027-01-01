@@ -3,6 +3,9 @@ import type { StarlightRouteData } from '@astrojs/starlight/route-data';
 import { sections } from '#src/sections';
 
 const site = 'https://ikrbasak.github.io/lyen/';
+/** Proves to Google Search Console that the site belongs to the owner. Everybody may see it. */
+export const proof = 'VbECIirfBtwZC3ta6HhKMRiN2ocvuRAmrWY38d0LEcU';
+
 const project = {
   '@type': 'SoftwareSourceCode',
   name: 'Lyen',

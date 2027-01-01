@@ -2,7 +2,6 @@
 import { Font } from 'astro:assets';
 import { room } from '#src/brand/board';
 import { palette, paper, wall } from '#src/brand/palette';
-import { packages } from '#src/brand/weight';
 import { mark } from '#src/mark';
 import { sections } from '#src/sections';
 import { about } from '#src/version';
@@ -11,7 +10,7 @@ import '#src/styles/brand-print.css';
 
 const title = 'Lyen brand guide: logo, colors, type and voice';
 const description =
-  'How Lyen looks, sounds and behaves, and why: the logo and its construction, colors with their contrast, type, voice, keys, speed and weight. With files to download.';
+  'How Lyen looks, sounds and behaves, and why: the logo and its construction, colors with their contrast, type, voice, keys and speed. With files to download.';
 const url = new URL('/lyen/brand/', Astro.site).href;
 const image = new URL('/lyen/social/brand.png', Astro.site).href;
 
@@ -20,17 +19,12 @@ const specimen = 'lien<span data-slot="blink"></span>';
 
 const cfg = {
   sizes: { tab: 16, menu: 24, app: 40, card: 72, page: 128 },
-  /** From here on, a size in kB needs no decimals. */
-  whole: 10,
   /** The page in squares has so many in a row, and so many rows. */
   wide: 20,
   high: 10,
   half: 0.5,
 } as const;
 const sizes = Object.values(cfg.sizes);
-const [core] = packages;
-const most = core?.size ?? 1;
-const round = (size: number): string => size.toFixed(size < cfg.whole ? 1 : 0);
 
 const wrong = [
   ['Turned', 'rotate(18 32 32)'],
@@ -579,25 +573,6 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
           </p>
         </div>
         <canvas aria-hidden="true"></canvas>
-      </section>
-
-      <section class="weigh">
-        <h2>It carries only what you use</h2>
-        <p class="wide">
-          Each square is a package, and its area is the code in it after compression. Core installs
-          one package, and that one has only types. Starting needs no service besides the store that
-          you choose, and that can be a file.
-        </p>
-        <ul class="boxes">
-          {packages.map(({ name, size }) => (
-            <li style={`--size:${Math.sqrt(size / most).toFixed(4)}`}>
-              <span class="box" data-slot={name === core?.name ? '' : undefined}></span>
-              <span class="name">{name.replace('@lyen/', '')}</span>
-              <small>{round(size)} kB</small>
-            </li>
-          ))}
-        </ul>
-        <p class="note">Measured when this page was built, from version {about.version}.</p>
       </section>
 
       <section class="take" id="take">

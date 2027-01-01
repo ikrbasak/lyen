@@ -791,35 +791,6 @@ s {
   }
 }
 
-/* The packages, as large as they are. */
-.boxes {
-  --whole: clamp(9rem, 24vw, 18rem);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2rem clamp(1rem, 2.5vw, 2.25rem);
-  align-items: end;
-  margin-top: clamp(2rem, 5vw, 4rem);
-}
-.boxes li {
-  display: grid;
-  min-width: 4.25rem;
-  line-height: 1.3;
-}
-.box {
-  width: calc(var(--whole) * var(--size));
-  aspect-ratio: 1;
-  margin-bottom: 0.6rem;
-  border-end-start-radius: var(--round);
-}
-.box:not([data-slot]) {
-  display: block;
-  background: var(--line);
-}
-.name {
-  color: var(--white);
-  font: 500 0.875rem var(--font-code);
-}
-
 .files {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));

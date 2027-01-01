@@ -55,22 +55,7 @@
   :is(h2, h3, figcaption) {
     break-after: avoid;
   }
-  :is(
-    p,
-    li,
-    tr,
-    figure,
-    .sheet,
-    .logo,
-    .wall,
-    .keys,
-    .wrong,
-    .boxes,
-    .plan,
-    .split,
-    .rules,
-    .roles li
-  ) {
+  :is(p, li, tr, figure, .sheet, .logo, .wall, .keys, .wrong, .plan, .split, .rules, .roles li) {
     break-inside: avoid;
   }
   p {
@@ -270,11 +255,6 @@
   }
   .colors .note {
     margin-top: 3mm;
-  }
-  .boxes {
-    --whole: 19mm;
-    gap: 4mm 6mm;
-    margin-top: 6mm;
   }
   .key.key {
     width: 18mm;

@@ -34,9 +34,8 @@ function slow(model: Model, now: { active: number; most: number }): Model {
   };
 }
 
-// Answers the second time only.
-function stuck(model: Model): Model {
-  const now = { calls: 0 };
+// Answers the second time only. `now` counts the calls.
+function stuck(model: Model, now: { calls: number }): Model {
   return {
     id: 'stuck',
     async *stream(req) {
@@ -150,13 +149,12 @@ export const talking: readonly Case<Talk>[] = [
     name: 'a message interrupts a run in the other process',
     run: async ([one, two]) => {
       const model = mockModel(['Fine']);
-      const [left, right] = [open(one, stuck(model)), open(two, model)];
+      const now = { calls: 0 };
+      const [left, right] = [open(one, stuck(model, now)), open(two, model)];
       return during([left], async () => {
         const first = await right.say('Think');
-        await poll(async () => {
-          const list = await right.app.runs();
-          return list.find(({ status }) => status === 'running');
-        });
+        // Before the first call of the model, a run only reads the message, and interrupts nothing.
+        await poll(async () => (now.calls > 0 ? now : undefined));
         const second = await right.say('No, stop', { busy: 'stop' });
         return [first.run === second.run, await until(right, 2)];
       });

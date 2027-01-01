@@ -1,5 +1,12 @@
 # @lyen/rag
 
+## 0.2.0-alpha.0
+
+### Patch Changes
+
+- Updated dependencies [[`6246893`](https://github.com/ikrbasak/lyen/commit/6246893faa49b32526de901a1355e95bb97d8d62eb44c97b03895a34927af996), [`6246893`](https://github.com/ikrbasak/lyen/commit/6246893faa49b32526de901a1355e95bb97d8d62eb44c97b03895a34927af996)]:
+  - @lyen/core@0.2.0-alpha.0
+
 ## 0.1.0
 
 ### Minor Changes

@@ -1,6 +1,6 @@
 {
   "name": "@lyen/mcp",
-  "version": "0.1.0-alpha.3",
+  "version": "0.1.0-alpha.4",
   "description": "Use the tools of MCP servers in Lyen, and offer your own as an MCP server",
   "keywords": [
     "agents",

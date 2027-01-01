@@ -1,5 +1,12 @@
 # @lyen/skills
 
+## 0.1.0-alpha.4
+
+### Patch Changes
+
+- Updated dependencies [[`582f6be`](https://github.com/ikrbasak/lyen/commit/582f6be90d15ee4917010558a57c57baec8df9b4d0df4b5a8d54a777fd882221)]:
+  - @lyen/core@0.1.0-alpha.4
+
 ## 0.1.0-alpha.3
 
 ### Patch Changes

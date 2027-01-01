@@ -1,5 +1,11 @@
 # @lyen/core
 
+## 0.1.0-alpha.4
+
+### Patch Changes
+
+- [#1](https://github.com/ikrbasak/lyen/pull/1) [`582f6be`](https://github.com/ikrbasak/lyen/commit/582f6be90d15ee4917010558a57c57baec8df9b4d0df4b5a8d54a777fd882221) - The READMEs and the descriptions in the types are written more plainly, and the changelogs link to the commits.
+
 ## 0.1.0-alpha.3
 
 ### Minor Changes

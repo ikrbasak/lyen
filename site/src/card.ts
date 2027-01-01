@@ -29,10 +29,9 @@ const images = {
     '0 0 288 104',
     `<path fill="#f2f4f5" d="${mark.body}" ${mark.fit}/><path fill="#e87578" d="${mark.piece}" ${mark.fit}/><path fill="#f2f4f5" d="${mark.word}"/>`,
   ),
-  // The body is only a shade, so that the piece is what the eye finds first.
   mark: svg(
     '4 4 56 56',
-    `<path fill="#1a1f23" d="${mark.body}"/><path fill="#e87578" d="${mark.piece}"/>`,
+    `<path fill="#f2f4f5" d="${mark.body}"/><path fill="#e87578" d="${mark.piece}"/>`,
   ),
 } as const;
 
@@ -71,17 +70,30 @@ export async function draw(card: Card): Promise<Uint8Array<ArrayBuffer>> {
   const font = steps.find((one) => chars <= one.chars)?.title;
   const html = `
 <div style="display:flex;position:relative;width:100%;height:100%;background:#0e1113;font-family:'Hanken Grotesk';overflow:hidden">
-  <img src="${images.mark}" style="position:absolute;right:-150px;top:-90px;width:560px;height:560px" />
+  <img src="${images.mark}" style="position:absolute;right:-110px;top:-70px;width:440px;height:440px" />
   <div style="display:flex;flex-direction:column;justify-content:space-between;width:100%;height:100%;padding:64px 72px">
     <img src="${images.logo}" style="width:180px;height:65px" />
-    <div style="display:flex;flex-direction:column;width:860px">
+    <div style="display:flex;flex-direction:column;width:780px">
       <div style="font-size:30px;font-weight:600;color:#e87578">${safe(part)}</div>
-      <div style="margin-top:14px;font-size:${font}px;line-height:1.04;font-weight:700;letter-spacing:-0.03em;color:#f2f4f5;${isCode ? "font-family:'JetBrains Mono';" : ''}">${safe(title)}</div>
-      <div style="margin-top:24px;font-size:32px;line-height:1.35;color:#95a0a6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${safe(about)}</div>
+      <div style="margin-top:14px;font-size:${font}px;line-height:1.04;text-wrap:balance;font-weight:700;letter-spacing:-0.03em;color:#f2f4f5;${isCode ? "font-family:'JetBrains Mono';" : ''}">${safe(title)}</div>
+      <div style="margin-top:24px;font-size:32px;line-height:1.35;text-wrap:balance;color:#95a0a6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${safe(about)}</div>
     </div>
   </div>
 </div>`;
   return renderer.render(html, { ...size, format: 'png' });
+}
+
+/** How large the icon for the home screen of a phone is. */
+const icon = { width: 180, height: 180 } as const;
+
+/**
+ * Draws the icon for the home screen of a phone. The phone rounds its corners.
+ *
+ * @returns A PNG.
+ */
+export async function touch(): Promise<Uint8Array<ArrayBuffer>> {
+  const html = `<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;background:#0e1113"><img src="${images.mark}" style="width:100px;height:100px" /></div>`;
+  return renderer.render(html, { ...icon, format: 'png' });
 }
 
 /**

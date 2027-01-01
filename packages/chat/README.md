@@ -92,7 +92,18 @@ const platform = discord({ token: env.token, bot: '1187654321098765432' });
 2. Messages come over a connection that `chat.work` holds open, so no address is needed. Clicks come over it too. If you set an "Interactions Endpoint URL", point it to `chat.respond` and pass the public key as `key`.
 3. For the text of messages that do not name the bot, turn on the "Message Content Intent" and pass `all: true`. A reply in a channel to a question without buttons needs it.
 
-Every process with `chat.work` holds a connection, so that there is no gap when one stops. Discord allows 1000 new ones a day. Bots in more than 2500 servers need sharding, which is not there yet.
+Every process with `chat.work` holds a connection, so that there is no gap when one stops. Discord allows 1000 new ones a day, and takes the token away from a bot that begins more. So when 10 are left, no new one is begun until the day is over, and the log says so.
+
+A connection is for 2500 servers at most. Discord says how many a bot needs, and by default each process holds all of them. If the bot gets too large while it runs, the connections are made again with the new number. Spread them over processes when one is not enough:
+
+```ts
+const platform = discord({
+  ...rest,
+  shards: { count: 32, own: [0, 1, 2, 3] },
+});
+```
+
+Every number from 0 to below `count` must be in some process, or the servers of that part get no answers. Direct messages come to 0. Connections begin one after the other, about 5 seconds apart, unless Discord allows more at once. A process does not know of the others, so start them one by one.
 
 ## Telegram
 

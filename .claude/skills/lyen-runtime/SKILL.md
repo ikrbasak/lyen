@@ -20,7 +20,7 @@ A run pauses by throwing `SuspendedError` with its state, and goes on by running
 - **An answer belongs to one call.** It is passed on only to the call that was paused.
 - **State from an older version must still load.** New fields in `State` are optional.
 
-State must be plain data. Wrap a finished piece in `item(...)` when it is made: each save then writes only what is new. Never change a piece after that, because the change would not be saved. `State` is saved as a whole, also with background calls (`agent/crew.ts`), so no part may save alone and overwrite the others.
+State must be plain data. Wrap a finished piece in `item(...)` when it is made: each save then writes only what is new. Never change a piece after that, because the change would not be saved. A list or record that grows with the run is a `book(...)`, changed only with `put`, so that each save writes only what was added. `State` is saved as a whole, also with background calls (`agent/crew.ts`), so no part may save alone and overwrite the others.
 
 ## Signals, errors and events
 

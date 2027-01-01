@@ -1,3 +1,4 @@
+import { book, put as change, isbook } from '#src/run/book';
 import { SuspendedError } from '#src/run/error';
 import { item } from '#src/run/item';
 import { details, wait } from '#src/run/scope';
@@ -32,7 +33,12 @@ function isopen(part: unknown): part is Open {
 
 function saved({ state, answer }: Scope): unknown[] {
   const old: readonly unknown[] = Array.isArray(state) ? state : [];
-  return answer ? [...old, item({ value: answer.value })] : [...old];
+  // One that is still empty becomes a book with its first entry, since most tools have none.
+  const done = old.length > 0 || answer ? book([...old], old) : [];
+  if (answer) {
+    change(done, done.length, item({ value: answer.value }));
+  }
+  return done;
 }
 
 // How often a run that no worker runs looks for its event.
@@ -92,7 +98,7 @@ export function context(tool: string, scope: Scope): Context {
     return done[next - 1];
   }
   async function put(at: number, part: unknown): Promise<void> {
-    done[at] = part;
+    change(isbook(done) ? done : book(done), at, part);
     await scope.save?.(done);
   }
   const ctx: Context = {

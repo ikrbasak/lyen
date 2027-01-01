@@ -1,4 +1,6 @@
 import type { Message } from '#src/agent/message';
+import { book, kept } from '#src/run/book';
+import type { Book } from '#src/run/book';
 import { item, pack, unpack } from '#src/run/item';
 import type { Store, Entry as Stored } from '#src/service/store';
 
@@ -37,8 +39,8 @@ export type Write = (state: unknown, inbox: readonly Message[]) => Promise<strin
 /** The progress of all runs. Each save adds an entry with only what is new. */
 export type Progress = {
   read(id: string): Promise<(from: string) => Reached | undefined>;
-  /** Reads all states that were saved, oldest first. */
-  history(id: string, from: string): Promise<readonly unknown[]>;
+  /** Reads the states that were saved, newest first, each only when it is asked for. */
+  history(id: string, from: string): Promise<Iterable<unknown>>;
   open(start: Start): Write;
   clear(id: string): Promise<void>;
 };
@@ -79,15 +81,14 @@ function pieces(entries: readonly Entry[]): ReadonlyMap<number, unknown> {
 type Part = {
   readonly id: string;
   readonly from: string;
-  /** Whether to restore every entry instead of only the last. */
-  readonly whole: boolean;
 };
 
 export function progress(store: Store): Progress {
   // The numbers of saved pieces. They count only for the run they are from.
   const known = new WeakMap<object, { readonly run: string; readonly at: number }>();
 
-  function restore({ id, from, whole }: Part, list: readonly Stored[]): readonly Reached[] {
+  // Newest first.
+  function* restore({ id, from }: Part, list: readonly Stored[]): Generator<Reached, void> {
     const entries = list.flatMap(({ key, value }) => {
       const last = key.slice(folder(id).length);
       return isentry(value) && last > from ? [{ ...value, last }] : [];
@@ -101,22 +102,32 @@ export function progress(store: Store): Progress {
       known.set(item(piece), { run: from + id, at });
       return piece;
     }
-    return (whole ? entries : entries.slice(-1)).map(({ state, inbox, last, first, items }) => ({
-      state: unpack(state, find),
-      inbox,
-      last,
-      next: first + items.length,
-    }));
+    function shelve(parts: Book, at: number): void {
+      kept(book(parts), { run: from + id, at }, 0);
+    }
+    for (const { state, inbox, last, first, items } of entries.toReversed()) {
+      yield { state: unpack(state, { find, shelve }), inbox, last, next: first + items.length };
+    }
   }
 
   const res: Progress = {
     read: async (id) => {
       const list = await store.list(folder(id));
-      return (from) => restore({ id, from, whole: false }, list)[0];
+      return (from) => {
+        const [last] = restore({ id, from }, list);
+        return last;
+      };
     },
     history: async (id, from) => {
       const list = await store.list(folder(id));
-      return restore({ id, from, whole: true }, list).map(({ state }) => state);
+      const states: Iterable<unknown> = {
+        *[Symbol.iterator]() {
+          for (const { state } of restore({ id, from }, list)) {
+            yield state;
+          }
+        },
+      };
+      return states;
     },
     open: ({ id, from, last, next: first }) => {
       const run = from + id;
@@ -129,12 +140,15 @@ export function progress(store: Store): Progress {
       }
       return async (state, inbox) => {
         const key = `${turn}/${String(count).padStart(cfg.count, '0')}`;
-        const { state: rest, fresh } = pack(state, next, find);
+        const { state: rest, fresh, books } = pack(state, run, next, find);
         const entry: Entry = { items: fresh, first: next, state: rest, inbox };
         await store.set(folder(id) + key, entry);
         // Only now, because a write that failed must be repeated.
         for (const [at, piece] of fresh.entries()) {
           known.set(piece, { run, at: next + at });
+        }
+        for (const { book: parts, at, count: changes } of books) {
+          kept(parts, { run, at }, changes);
         }
         count += 1;
         next += fresh.length;

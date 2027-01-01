@@ -9,6 +9,8 @@ import type { In, Out, Schema } from '#src/tool/schema';
 import type { AnyTool, Approve, Options, Tool } from '#src/tool/tool';
 import { draw } from '#src/workflow/draw';
 import type { Graph } from '#src/workflow/draw';
+import { line, once } from '#src/workflow/line';
+import type { Line } from '#src/workflow/line';
 import { unreached } from '#src/workflow/rewind';
 import type { Rewind } from '#src/workflow/rewind';
 import {
@@ -193,17 +195,20 @@ function names(stages: readonly Stage[]): readonly string[] {
 }
 
 // The data that a stage began with is in every state saved before or in it.
-function back(steps: readonly string[], at: number, states: readonly unknown[]): unknown {
+function back(steps: readonly string[], at: number, states: Iterable<unknown>): unknown {
   if (at === 0) {
     return undefined;
   }
+  const [now] = states;
   // After going back once, there can be later states that no longer count.
-  const now = states.at(-1);
-  const old = states.filter((state) => isstate(state)).findLast((state) => state.at === at);
-  if (!old || !isstate(now) || now.at < at) {
-    throw unreached(steps[at]);
+  if (isstate(now) && now.at >= at) {
+    for (const state of states) {
+      if (isstate(state) && state.at === at) {
+        return { at, data: state.data } satisfies State;
+      }
+    }
   }
-  return { at, data: old.data } satisfies State;
+  throw unreached(steps[at]);
 }
 
 // A workflow whose types no longer matter.
@@ -222,22 +227,33 @@ type Loose = {
 } & Rewind &
   Unit;
 
-function chain(opts: WorkflowOptions<Schema>, stages: readonly Stage[]): Loose {
+function chain(opts: WorkflowOptions<Schema>, stages: Line<Stage>): Loose {
   function add(stage: Stage): Loose {
-    return chain(opts, [...stages, stage]);
+    return chain(opts, stages.add(stage));
   }
   const { approve = false, ...rest } = opts;
-  const parts = stages.flatMap((stage) => stage.parts);
-  const steps = names(stages);
+  // Only the last of a long chain is used, so the others must not cost anything.
+  const parts = once(() => stages.all().flatMap((stage) => stage.parts));
+  const needs = once(() => [...new Set(parts().flatMap((part) => part.needs))]);
+  const steps = once(() => names(stages.all()));
+  const graph = once(() => draw(stages.all()));
   const flow: Loose = {
     ...rest,
-    steps,
-    rewind: (at, states) => back(steps, at, states),
+    get steps() {
+      return steps();
+    },
+    rewind: (at, states) => back(steps(), at, states),
     approve: typeof approve === 'boolean' ? (): boolean => approve : approve,
-    parts,
-    needs: [...new Set(parts.flatMap(({ needs }) => needs))],
-    graph: draw(stages),
-    run: async ({ input, deps, scope = root() }) => play(stages, { input, deps, scope }),
+    get parts() {
+      return parts();
+    },
+    get needs() {
+      return needs();
+    },
+    get graph() {
+      return graph();
+    },
+    run: async ({ input, deps, scope = root() }) => play(stages.all(), { input, deps, scope }),
     step: (tool) => add(step(tool)),
     map: (change) => add(map(change)),
     parallel: (tools) => add(parallel(tools)),
@@ -257,5 +273,5 @@ export function begin<TDeps, TSchema extends Schema>(
   opts: WorkflowOptions<TSchema>,
 ): Workflow<TDeps, never, TSchema, Out<TSchema>>;
 export function begin(opts: WorkflowOptions<Schema>): Unit {
-  return chain(opts, []);
+  return chain(opts, line());
 }

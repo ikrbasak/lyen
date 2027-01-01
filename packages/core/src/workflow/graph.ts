@@ -1,13 +1,14 @@
 import type { Data } from '#src/tool/tools';
-import { many, without } from '#src/run/many';
+import { back, draw, sort, walk } from '#src/workflow/order';
+import type { LooseOptions, Node, Spot } from '#src/workflow/order';
 import { details, root } from '#src/run/scope';
-import type { Run, Scope } from '#src/run/scope';
-import { exec } from '#src/tool/exec';
-import type { Bag, Unit } from '#src/tool/exec';
+import type { Run } from '#src/run/scope';
+import type { Unit } from '#src/tool/exec';
 import type { In, Out, Schema } from '#src/tool/schema';
 import type { AnyTool, Tool } from '#src/tool/tool';
-import type { Graph, GraphEdge, GraphNode } from '#src/workflow/draw';
-import { unreached } from '#src/workflow/rewind';
+import type { Graph } from '#src/workflow/draw';
+import { line, once } from '#src/workflow/line';
+import type { Line } from '#src/workflow/line';
 import type { Rewind } from '#src/workflow/rewind';
 import type { WorkflowOptions } from '#src/workflow/workflow';
 
@@ -158,16 +159,6 @@ export type GraphTool<TDeps, TKey extends keyof TDeps, TSchema extends Schema, T
 > &
   Nodes<TDeps, TKey, TSchema, TResults>;
 
-type Spot = Place<Bag, unknown>;
-
-type LooseOptions = NodeOptions<Spot, string, unknown> & Partial<Condition<Spot>> & Fanout;
-
-type Node = LooseOptions & {
-  readonly name: string;
-  readonly tool: Unit;
-  readonly list: boolean;
-};
-
 type Make = (at: Spot) => unknown;
 
 // A graph whose types no longer matter.
@@ -179,99 +170,36 @@ type Loose = {
 } & Rewind &
   Unit;
 
-function draw(nodes: readonly Node[]): Graph {
-  const used = new Set(nodes.flatMap(({ after = [] }) => after));
-  const boxes = nodes.map(({ name, list }): GraphNode => ({
-    id: `s_${name}`,
-    kind: list ? 'each' : 'step',
-    label: list ? `each: ${name}` : name,
-  }));
-  const edges = nodes.flatMap(({ name, after = [], when }) => {
-    const from = after.length > 0 ? after.map((id) => `s_${id}`) : ['start'];
-    const to = `s_${name}`;
-    return from.map((id): GraphEdge => (when ? { from: id, to, label: 'if' } : { from: id, to }));
-  });
-  const last = nodes.filter(({ name }) => !used.has(name)).map(({ name }) => `s_${name}`);
-  return {
-    nodes: [
-      { id: 'start', kind: 'start', label: 'start' },
-      ...boxes,
-      { id: 'end', kind: 'end', label: 'end' },
-    ],
-    edges: [...edges, ...last.map((from): GraphEdge => ({ from, to: 'end' }))],
-  };
-}
-
-async function visit(
-  node: Node,
-  at: Spot,
-  { deps, scope }: { deps: Bag; scope: Scope },
-): Promise<unknown> {
-  const { name, tool, when, list, limit } = node;
-  // A node that has begun is not asked again.
-  if (scope.state === undefined && when && !(await when(at))) {
-    return undefined;
-  }
-  const input = await node.with(at);
-  if (!list) {
-    return exec({ name, tool, deps, input, scope });
-  }
-  const items: readonly unknown[] = Array.isArray(input) ? input : [];
-  return many(scope, { count: items.length, limit }, async (place, own) =>
-    exec({ name, tool, deps, input: items[place], scope: own }),
-  );
-}
-
-// Forgets a node and all that depend on it, directly or not.
-function back(nodes: readonly Node[], at: number, states: readonly unknown[]): unknown {
-  const first = nodes[at];
-  const gone = new Set([first?.name]);
-  // A node only waits for earlier ones, so one pass finds them all.
-  for (const { name, after = [] } of nodes) {
-    if (after.some((other) => gone.has(other))) {
-      gone.add(name);
-    }
-  }
-  const places = nodes.flatMap(({ name }, place) => (gone.has(name) ? [place] : []));
-  const needs = nodes.flatMap(({ name }, place) =>
-    (first?.after ?? []).includes(name) ? [place] : [],
-  );
-  const state = without(states.at(-1), places);
-  if (!needs.every((place) => place in state.done)) {
-    throw unreached(first?.name);
-  }
-  return state;
-}
-
-function chain(opts: WorkflowOptions<Schema>, nodes: readonly Node[], make: Make): Loose {
+function chain(opts: WorkflowOptions<Schema>, nodes: Line<Node>, make: Make): Loose {
   const { approve = false, ...rest } = opts;
-  const parts = nodes.map(({ tool }) => tool);
-  const place = new Map(nodes.map(({ name }, at) => [name, at]));
-  const after = nodes.map((node) => (node.after ?? []).flatMap((name) => place.get(name) ?? []));
+  // Only the last of a long chain is used, so the others must not cost anything.
+  const parts = once(() => nodes.all().map(({ tool }) => tool));
+  const needs = once(() => [...new Set(parts().flatMap((part) => part.needs))]);
+  const steps = once(() => nodes.all().map(({ name }) => name));
+  const graph = once(() => draw(nodes.all()));
+  const order = once(() => sort(nodes.all()));
   function add(name: string, tool: Unit, more: LooseOptions, list: boolean): Loose {
-    return chain(opts, [...nodes, { ...more, name, tool, list }], make);
+    return chain(opts, nodes.add({ ...more, name, tool, list }), make);
   }
   const flow: Loose = {
     ...rest,
     approve: typeof approve === 'boolean' ? (): boolean => approve : approve,
-    parts,
-    needs: [...new Set(parts.flatMap(({ needs }) => needs))],
-    graph: draw(nodes),
-    steps: nodes.map(({ name }) => name),
-    rewind: (at, states) => back(nodes, at, states),
+    get parts() {
+      return parts();
+    },
+    get needs() {
+      return needs();
+    },
+    get graph() {
+      return graph();
+    },
+    get steps() {
+      return steps();
+    },
+    rewind: (at, states) => back(nodes.all(), at, states),
     run: async ({ input, deps, scope = root() }) => {
       const run = details(scope);
-      const all = await many(scope, { count: nodes.length, after }, async (at, own, result) => {
-        const node = nodes[at];
-        const list = (node?.after ?? []).map((name): [string, unknown] => [
-          name,
-          result(place.get(name) ?? -1),
-        ]);
-        const known: Bag = Object.fromEntries(list);
-        const spot: Spot = { input, run, results: known };
-        return node && visit(node, spot, { deps, scope: own });
-      });
-      const results = Object.fromEntries(nodes.map(({ name }, at) => [name, all[at]]));
+      const results = await walk(order(), { input, run, deps, scope });
       return make({ input, run, results });
     },
     node: (name, tool, more) => add(name, tool, more, false),
@@ -286,5 +214,5 @@ export function open<TDeps, TSchema extends Schema>(
   opts: WorkflowOptions<TSchema>,
 ): GraphTool<TDeps, never, TSchema, Record<never, never>>;
 export function open(opts: WorkflowOptions<Schema>): Unit {
-  return chain(opts, [], ({ results }) => results);
+  return chain(opts, line(), ({ results }) => results);
 }

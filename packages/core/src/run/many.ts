@@ -1,4 +1,5 @@
 import { SuspendedError } from '#src/run/error';
+import { book, put } from '#src/run/book';
 import { item } from '#src/run/item';
 import { nest } from '#src/run/nest';
 import { automatic } from '#src/run/topic';
@@ -56,24 +57,30 @@ type Queue = {
 };
 
 function queue({ count, after = [] }: Plan, done: Readonly<Record<string, unknown>>): Queue {
-  const all = Array.from({ length: count }, (_item, at) => at);
-  const left = new Set(all.filter((at) => !(at in done)));
+  const first: number[] = [];
+  // How many parts each one still waits for, and which ones wait for it.
+  const left = new Map<number, number>();
   const next = new Map<number, number[]>();
-  for (const [at, list] of after.entries()) {
-    for (const from of list) {
-      next.set(from, [...(next.get(from) ?? []), at]);
+  for (let at = 0; at < count; at += 1) {
+    const needs = new Set((after[at] ?? []).filter((need) => !(need in done)));
+    if (at in done) {
+      needs.clear();
+    } else if (needs.size === 0) {
+      first.push(at);
+    }
+    left.set(at, needs.size);
+    for (const need of needs) {
+      const list = next.get(need) ?? [];
+      list.push(at);
+      next.set(need, list);
     }
   }
-  function take(from: readonly number[]): readonly number[] {
-    const res = from.filter(
-      (at) => left.has(at) && (after[at] ?? []).every((need) => need in done),
-    );
-    for (const at of res) {
-      left.delete(at);
-    }
-    return res;
+  function free(at: number): boolean {
+    const more = (left.get(at) ?? 0) - 1;
+    left.set(at, more);
+    return more === 0;
   }
-  return { first: take(all), freed: (at) => take(next.get(at) ?? []) };
+  return { first, freed: (at) => (next.get(at) ?? []).filter((to) => free(to)) };
 }
 
 /**
@@ -130,8 +137,8 @@ type Work = (at: number, scope: Scope, result: (at: number) => unknown) => Promi
 export async function many(scope: Scope, plan: Plan, work: Work): Promise<readonly unknown[]> {
   const { count, limit = count } = plan;
   const old: State = isstate(scope.state) ? scope.state : { done: {}, open: {} };
-  const done: Record<string, { readonly value?: unknown }> = { ...old.done };
-  const open: Record<string, unknown> = { ...old.open };
+  const done: Record<string, { readonly value?: unknown }> = book({ ...old.done }, old.done);
+  const open: Record<string, unknown> = book({ ...old.open }, old.open);
   const paused: Pause[] = [];
   const failed: unknown[] = [];
   const stop = new AbortController();
@@ -146,15 +153,15 @@ export async function many(scope: Scope, plan: Plan, work: Work): Promise<readon
     const inner: Scope = { ...scope, signal, answer: at === old.next ? scope.answer : undefined };
     const saved = open[at] === undefined && at !== old.next ? undefined : { state: open[at] };
     function wrap(state: unknown): State {
-      open[at] = state;
+      put(open, at, state);
       return { done, open };
     }
     try {
       const value = await nest(inner, saved, wrap, async (own) =>
         work(at, own, (from) => done[from]?.value),
       );
-      done[at] = item({ value });
-      open[at] = undefined;
+      put(done, at, item({ value }));
+      put(open, at);
       await scope.save?.({ done, open });
     } catch (error) {
       if (error instanceof SuspendedError) {

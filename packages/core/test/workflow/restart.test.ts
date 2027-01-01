@@ -104,6 +104,20 @@ describe('restart', () => {
     await worker.stop();
   });
 
+  test('goes back to a later step of a workflow that was approved', async () => {
+    const hook = vi.fn<Deps['hook']>(plus);
+    const asks = workflow({ ...about, id: 'asks', approve: true })
+      .step(add)
+      .step(last);
+    const app = start({ workflows: { asks }, deps: { hook }, store: createStore(), log });
+    hook.mockImplementationOnce(plus).mockImplementationOnce(down);
+
+    await expect(app.run('asks', 'a', { id: 'one' })).rejects.toThrow('waiting');
+    await expect(app.resume('asks', 'one', true)).rejects.toThrow('down');
+    await expect(app.restart('asks', 'one', { from: 'last' })).resolves.toBe('a++');
+    expect(hook.mock.calls).toStrictEqual([['a'], ['a+'], ['a+']]);
+  });
+
   test('a graph repeats a node and all that depend on it', async () => {
     const hook = vi.fn<Deps['hook']>(plus);
     const net = graph({ ...about, id: 'net' })

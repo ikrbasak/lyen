@@ -116,7 +116,7 @@ export type Show = {
  * @returns What changes them, if the browser can draw.
  */
 export function board(): Show | undefined {
-  const canvas = document.querySelector('canvas');
+  const canvas = document.querySelector<HTMLCanvasElement>('.speed canvas');
   const pen = canvas?.getContext('2d');
   if (!canvas || !pen) {
     return undefined;

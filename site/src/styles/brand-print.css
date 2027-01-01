@@ -59,7 +59,6 @@
     .plan,
     .split,
     .rules,
-    .pages,
     .roles li
   ) {
     break-inside: avoid;
@@ -124,7 +123,7 @@
     color: var(--white);
   }
 
-  :is(.split, .plan, .faces, .facts, .pages) {
+  :is(.split, .plan, .faces, .facts) {
     grid-template-columns: 1fr 1fr;
     gap: 6mm 10mm;
   }
@@ -147,23 +146,23 @@
   .colors {
     break-before: page;
   }
-  .pages > :last-child {
-    padding-top: 0;
-  }
-  .pages > div {
-    display: grid;
-    align-content: space-between;
-  }
   .wall {
-    gap: 0.6mm;
-    margin-top: 4mm;
-    padding: 3mm;
+    gap: 0.8mm;
+    margin-top: 5mm;
+    max-width: 120mm;
+    padding: 4mm;
+    background: #0e1113;
   }
   .wall span {
+    animation: none !important;
     opacity: 1 !important;
   }
+  .wall [data-of='Ground'],
+  .wall [data-of='Panel'] {
+    box-shadow: inset 0 0 0 1px #252b30;
+  }
   :root .wall [data-of='Rose'][data-slot] {
-    background: var(--rose);
+    background: var(--own);
   }
   .roles {
     margin-top: 4mm;

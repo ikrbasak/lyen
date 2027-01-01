@@ -20,6 +20,8 @@ const cfg = {
   /** The part of a way in which it takes the shape of a socket, and its size in between. */
   stretch: 0.4,
   most: 22,
+  /** It starts and stops within this part of the window, or it would leave the window on a long way. */
+  ramp: 0.2,
   /** So many points draw a way. */
   points: 96,
   time: 1000,
@@ -46,6 +48,15 @@ type Hold = { readonly stop: Stop; readonly from: number; readonly to: number };
 // From 0 to 1 with a soft start and end. The same as `3 * part ** 2 - 2 * part ** 3`.
 function soft(part: number): number {
   return part * part * (1 + (1 - part) + (1 - part));
+}
+
+// From 0 to 1: faster until `ramp`, then evenly, and slower at the end.
+function go(part: number, ramp: number): number {
+  const speed = 1 / (1 - ramp);
+  const edge = Math.min(part, 1 - part, ramp);
+  const near = (speed * edge * edge) / (ramp + ramp);
+  const way = near + speed * Math.max(Math.min(part, 1 - part) - ramp, 0);
+  return part > cfg.half ? 1 - way : way;
 }
 
 // Where a socket is in the window once the page was scrolled.
@@ -98,9 +109,10 @@ function plan(stops: readonly Stop[], end: number): readonly Hold[] {
 function between(one: Hold, two: Hold): readonly Point[] {
   const [from, to] = [one.stop.box, two.stop.box];
   const long = Math.min((two.from - one.to) / innerHeight, 1);
+  const ramp = Math.min((innerHeight * cfg.ramp) / Math.abs(to.top - from.top), cfg.half);
   return Array.from({ length: cfg.points + 1 }, (_none, index) => {
     const part = index / cfg.points;
-    const at = soft(part);
+    const at = go(part, ramp);
     const mix = (first: number, next: number): number => first + (next - first) * at;
     const [width, height] = [mix(from.width, to.width), mix(from.height, to.height)];
     const own = soft(Math.min(part / cfg.stretch, (1 - part) / cfg.stretch, 1)) * long;
@@ -177,11 +189,12 @@ function lay(
   ways.set(piece, play(piece, moves, ways.get(piece)));
   const skin = piece.querySelector('i');
   if (skin) {
-    // The rose gets darker all the way to the socket on paper, and lighter all the way from there.
+    // The rose gets darker while it is in the page that turns into paper, and lighter on its way out.
     const colors = holds.flatMap(({ stop, from, to }) =>
       [from, to].map((scroll) => ({
         offset: part(scroll),
-        backgroundColor: stop.one.dataset.slot === 'paper' ? 'var(--dark)' : 'var(--rose)',
+        backgroundColor:
+          stop.one.dataset.slot === 'paper' && scroll === to ? 'var(--dark)' : 'var(--rose)',
       })),
     );
     ways.set(skin, play(skin, colors, ways.get(skin)));

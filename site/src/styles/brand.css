@@ -520,21 +520,11 @@ pre [data-slot]::after,
   margin-top: 1.5rem;
 }
 
-/* A page in two hundred squares, once on the dark and once on a light ground. Then each color with its
-   partner. */
-.pages {
-  display: grid;
-  gap: 3.5rem clamp(2rem, 4vw, 4rem);
-}
-.pages h3 {
-  margin: 0 0 1rem;
-}
+/* A page in two hundred squares. It turns into paper from one corner to the other while it is read.
+   Where that is not possible, or not wanted, half of it is paper. */
 .wall {
-  margin-top: 2rem;
-  padding: clamp(0.75rem, 2vw, 2rem);
-  border: 1px solid var(--line);
-  background: var(--ground);
   display: grid;
+  margin-top: clamp(2.5rem, 6vw, 5rem);
   grid-template-columns: repeat(20, 1fr);
   gap: clamp(2px, 0.4vw, 6px);
 }
@@ -546,8 +536,12 @@ pre [data-slot]::after,
 .chip {
   background: var(--own);
 }
-.wall [data-slot] {
-  color: var(--white);
+/* More exact than the rules for other sockets. */
+:root .wall [data-slot='paper']:is([data-full], :not([data-live] *)) {
+  background: var(--own);
+}
+.wall span[data-light] {
+  background: var(--partner);
 }
 .wall [data-of='Ground'] {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 55%, transparent);
@@ -941,13 +935,6 @@ s {
   .rules > p:nth-of-type(n + 4) {
     padding-block: 0.75rem 0;
   }
-  .pages {
-    grid-template-columns: 1fr 1fr;
-  }
-  /* Further down, so that the piece goes from one to the other. */
-  .pages > :last-child {
-    padding-top: clamp(8rem, 16vw, 16rem);
-  }
   :is(.faces, .facts) {
     grid-template-columns: 1fr 1fr;
   }
@@ -955,6 +942,24 @@ s {
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
+  }
+  @supports (animation-timeline: view()) {
+    .wall {
+      view-timeline: --page;
+    }
+    .wall span {
+      --from: var(--own);
+      --to: var(--partner);
+      --start: calc(25% + var(--turn) * 20%);
+      /* A variable, or the build moves it into `animation`, where no browser reads it. */
+      --when: --page;
+    }
+    .wall span:not([data-slot]),
+    .wall [data-slot][data-full] {
+      animation: paper linear both;
+      animation-timeline: var(--when);
+      animation-range: cover var(--start) cover calc(var(--start) + 5%);
+    }
   }
   /* The circles are drawn while the drawing comes into view. */
   @supports (animation-timeline: view()) {
@@ -966,6 +971,14 @@ s {
       animation-timeline: view();
       animation-range: entry 40% cover 38%;
     }
+  }
+}
+@keyframes paper {
+  from {
+    background: var(--from);
+  }
+  to {
+    background: var(--to);
   }
 }
 @keyframes draw {

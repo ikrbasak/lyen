@@ -23,6 +23,10 @@ const cfg = {
   sizes: { tab: 16, menu: 24, app: 40, card: 72, page: 128 },
   /** From here on, a size in kB needs no decimals. */
   whole: 10,
+  /** The page in squares has so many in a row, and so many rows. */
+  wide: 20,
+  high: 10,
+  half: 0.5,
 } as const;
 const sizes = Object.values(cfg.sizes);
 const [core] = packages;
@@ -81,6 +85,13 @@ const partners = new Map(roles.map(({ dark, light }) => [dark.name, light]));
 const lights = roles
   .flatMap(({ dark, light }) => (light ? [`--${dark.name.toLowerCase()}:${light.hex}`] : []))
   .join(';');
+
+// When a square turns into paper, from 0 to 1: first at the bottom right, last at the top left.
+const turn = (index: number): number => {
+  const across = (index % cfg.wide) / cfg.wide;
+  const down = Math.floor(index / cfg.wide) / cfg.high;
+  return 1 - (across + down) * cfg.half;
+};
 
 /** Where the letters turn: the middle of a corner in each. */
 const turns = ['122 54', '154 54', '208 48', '262 48'];
@@ -398,39 +409,21 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
 
       <section class="colors">
         <h2>One square in two hundred</h2>
-        <div class="pages">
-          <div>
-            <p>
-              A color that is everywhere says nothing. Here is a page of the documentation in two
-              hundred squares: the menu, a heading, text and code. One of them is rose, for the page
-              that is open.
-            </p>
-            <div class="wall" style={vars} aria-hidden="true">
-              {wall.map((name) => (
-                <span
-                  data-slot={name === 'Rose' ? '' : undefined}
-                  data-of={name}
-                  style={name === 'Rose' ? undefined : `--own:${hexes.get(name)}`}
-                />
-              ))}
-            </div>
-          </div>
-          <div>
-            <h3>On paper it gets darker</h3>
-            <p>
-              The same page on a light ground. Rose would be pale there, so each color has a partner
-              with the same role.
-            </p>
-            <div class="wall" style={lights} aria-hidden="true">
-              {wall.map((name) => (
-                <span
-                  data-slot={name === 'Rose' ? 'paper' : undefined}
-                  data-of={name}
-                  style={name === 'Rose' ? undefined : `--own:${partners.get(name)?.hex}`}
-                />
-              ))}
-            </div>
-          </div>
+        <p class="wide">
+          A color that is everywhere says nothing. Here is a page of the documentation in two
+          hundred squares: the menu, a heading, text and code. One of them is rose, for the page
+          that is open. On paper rose would be pale, so each color has a partner there with the same
+          role.
+        </p>
+        <div class="wall" aria-hidden="true">
+          {wall.map((name, index) => (
+            <span
+              data-slot={name === 'Rose' ? 'paper' : undefined}
+              data-of={name}
+              data-light={turn(index) < cfg.half ? '' : undefined}
+              style={`--own:${hexes.get(name)};--partner:${partners.get(name)?.hex};--turn:${turn(index).toFixed(2)}`}
+            />
+          ))}
         </div>
         <ul class="roles">
           <li aria-hidden="true">

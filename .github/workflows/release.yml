@@ -1,7 +1,7 @@
 # A push to `alpha`, `beta` or `main` releases all packages together to the channel `alpha`, `beta`
 # or `latest`, if it brings a new changeset. RELEASING.md describes it.
 # 1. `check` runs every check. `version` commits the new versions and changelogs to the same branch,
-#    and `sync` merges them back into the branches before it.
+#    and `merge.yml` takes them back into the branches before it.
 # 2. The packages get to npm under the tag `candidate`. For an alpha or a beta, the commit of
 #    `version` starts `prerelease.yml`, which publishes them. Here, `stage` only sends a stable
 #    version to the staging area. `live` waits for both, and so for the approval of the owner.
@@ -79,58 +79,28 @@ jobs:
           GITHUB_TOKEN: ${{ steps.app.outputs.token }}
         run: node scripts/release.ts version "$CHANNEL"
 
-  sync:
+  # The branches before this one take it back. A stable version comes first, because `alpha` starts
+  # again from it.
+  main-into-beta:
+    needs: version
+    if: github.ref_name == 'main'
+    uses: ./.github/workflows/merge.yml
+    with: { from: main, to: beta }
+    secrets: inherit
+
+  main-into-alpha:
     needs: version
     if: github.ref_name != 'alpha'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    concurrency:
-      group: sync
-    steps:
-      - id: app
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
-        with:
-          client-id: ${{ vars.APP_CLIENT_ID }}
-          private-key: ${{ secrets.APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-workflows: write
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
-        with:
-          version: 2026.12.5
-          install: false
-      - run: mise install --locked
-      - name: Look up who commits
-        env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
-          BOT: ${{ steps.app.outputs.app-slug }}[bot]
-        run: |
-          id=$(gh api "users/$BOT" --jq .id)
-          echo "BOT=$BOT <$id+$BOT@users.noreply.github.com>" >> "$GITHUB_ENV"
-      - env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
-        run: |
-          git config user.name "${BOT%% <*}"
-          git config user.email "$(sed 's/.*<\(.*\)>/\1/' <<< "$BOT")"
-          bring() {
-            git fetch --quiet origin
-            git rev-parse --verify --quiet "origin/$2" > /dev/null || return 0
-            git checkout --quiet --force --detach "origin/$2"
-            node scripts/release.ts merge "origin/$1" "$2"
-          }
-          failed=0
-          if [ "$GITHUB_REF_NAME" = main ]; then
-            bring main beta || failed=1
-          fi
-          # A stable version comes first, because `alpha` starts again from it.
-          bring main alpha || failed=1
-          if [ "$GITHUB_REF_NAME" = beta ] && [ "$failed" = 0 ]; then
-            bring beta alpha || failed=1
-          fi
-          exit "$failed"
+    uses: ./.github/workflows/merge.yml
+    with: { from: main, to: alpha }
+    secrets: inherit
+
+  beta-into-alpha:
+    needs: main-into-alpha
+    if: github.ref_name == 'beta'
+    uses: ./.github/workflows/merge.yml
+    with: { from: beta, to: alpha }
+    secrets: inherit
 
   stage:
     needs: version

@@ -33,23 +33,30 @@ export type PdfOptions = {
   readonly password?: string;
   /** Replaces the list of pages in the file. */
   readonly kids?: string;
+  /** The pages are already packed with Flate. */
+  readonly packed?: boolean;
+  /** Replaces the font. */
+  readonly font?: string;
 };
+
+const helvetica = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>';
 
 // Makes a PDF with one page per item, which is what the page draws.
 export function make(pages: readonly string[], opts: PdfOptions = {}): Buffer {
-  const { title, password, kids = pages.map((_page, at) => `${at * 2 + 4} 0 R`).join(' ') } = opts;
+  const { title, password, packed = false, font = helvetica } = opts;
+  const { kids = pages.map((_page, at) => `${at * 2 + 4} 0 R`).join(' ') } = opts;
   const locked = password === undefined ? undefined : lock(password);
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     `<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>`,
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    font,
     ...pages.flatMap((draw, at) => {
       const id = at * 2 + 5;
-      const plain = Buffer.from(draw, 'latin1');
-      const data = locked?.hide(plain) ?? plain;
+      const raw = Buffer.from(draw, 'latin1');
+      const data = locked?.hide(raw) ?? raw;
       return [
         `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents ${id} 0 R /Resources << /Font << /F1 3 0 R >> >> >>`,
-        `<< /Length ${data.length} >>\nstream\n${data.toString('latin1')}\nendstream`,
+        `<< /Length ${data.length} ${packed ? '/Filter /FlateDecode' : ''} >>\nstream\n${data.toString('latin1')}\nendstream`,
       ];
     }),
     ...(title === undefined ? [] : [`<< /Title (${title}) >>`]),
@@ -71,4 +78,25 @@ export function make(pages: readonly string[], opts: PdfOptions = {}): Buffer {
 // Draws lines of text. An empty line leaves a gap.
 export function lines(...texts: readonly string[]): string {
   return `BT /F1 12 Tf 72 720 Td ${texts.map((text) => `(${text}) Tj 0 -14 Td`).join(' ')} ET`;
+}
+
+// Draws texts line by line, each row from left to right at the given places.
+export function rows(places: readonly number[], ...all: readonly (readonly string[])[]): string {
+  return all
+    .flatMap((texts, row) =>
+      texts.map((text, at) => {
+        const place = `${places[at] ?? 0} ${700 - row * 14}`;
+        return text === '' ? '' : `BT /F1 10 Tf ${place} Td (${text}) Tj ET`;
+      }),
+    )
+    .join(' ');
+}
+
+// A font without a table of its own that says which characters its codes are.
+export function asian(codes: string, order: string): string {
+  const about = `/CIDSystemInfo << /Registry (Adobe) /Ordering (${order}) /Supplement 2 >>`;
+  const shape =
+    '<< /Type /FontDescriptor /FontName /Any /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 80 >>';
+  const inner = `<< /Type /Font /Subtype /CIDFontType0 /BaseFont /Any ${about} /FontDescriptor ${shape} >>`;
+  return `<< /Type /Font /Subtype /Type0 /BaseFont /Any /Encoding /${codes} /DescendantFonts [${inner}] >>`;
 }

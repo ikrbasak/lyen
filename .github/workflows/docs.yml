@@ -1,0 +1,76 @@
+# Puts the documentation of the newest stable release on GitHub Pages, after each run of `release` on
+# `main`, also one that failed: another job may fail when the packages are already live. It is never too
+# early, because `release` makes the GitHub release, which this builds, only once they are.
+# Alphas and betas have none of their own: the site always describes what `latest` installs.
+name: docs
+
+on:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      found: ${{ steps.find.outputs.found }}
+    steps:
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="$(gh release list --exclude-pre-releases --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // ""')"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          # Releases from before the site have nothing to build.
+          if [ -n "$tag" ] && gh api "repos/$GH_REPO/contents/site/package.json?ref=$tag" > /dev/null; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.find.outputs.found
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.find.outputs.tag }}
+          persist-credentials: false
+      - if: steps.find.outputs.found
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          version: 2026.12.5
+          install: false
+      - if: steps.find.outputs.found
+        run: mise install --locked
+      - if: steps.find.outputs.found
+        run: pnpm install --frozen-lockfile
+      - if: steps.find.outputs.found
+        env:
+          DOCS_RELEASED: 'true'
+        run: pnpm turbo run build --filter=@lyen/site
+      - if: steps.find.outputs.found
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site/dist
+          # For `.well-known/security.txt`.
+          include-hidden-files: true
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.found
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

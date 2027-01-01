@@ -1,0 +1,25 @@
+---
+// The picture of the first screen. It leaves what has `data-near` next to it in peace.
+---
+
+<canvas data-rings aria-hidden="true"></canvas>
+
+<script>
+  import { shine } from '#src/light';
+  import { rings } from '#src/scenes';
+
+  for (const canvas of document.querySelectorAll<HTMLCanvasElement>('[data-rings]')) {
+    shine(canvas, rings);
+  }
+</script>
+
+<style>
+  canvas {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+</style>

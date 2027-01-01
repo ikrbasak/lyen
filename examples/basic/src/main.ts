@@ -1,25 +1,28 @@
-import { ValidationError } from '@lyen/core';
+import { openai } from '@ai-sdk/openai';
+import { adapt } from '@lyen/ai-sdk';
 import { pino } from 'pino';
-import { greet, start, user } from '#src/tools';
+import { agent, start, time, user } from '#src/tools';
+
+const greeter = agent({
+  id: 'greeter',
+  name: 'Greeter',
+  description: 'Greets users',
+  // The key comes from `OPENAI_API_KEY`. Any other provider of the AI SDK works too.
+  model: adapt(openai('gpt-6.2-sol')),
+  instructions: 'Greet the user by name, as it fits the time of the day. Say which plan they have.',
+  tools: { user, time },
+});
 
 // No tool needs `mail`, so `start` does not ask for it.
 const app = start({
-  log: pino({ level: 'warn' }),
-  tools: { user, greet },
+  agents: { greeter },
   deps: {
-    db: new Map([['1', { name: 'Ada' }]]),
-    clock: { now: () => new Date('2026-01-01T09:00:00Z') },
+    db: new Map([['1', { name: 'Ada', plan: 'pro' }]]),
+    clock: { now: () => new Date() },
   },
+  log: pino({ level: 'warn' }),
 });
 
-const found = await app.run('user', { id: '1' });
-console.log(await app.run('greet', { name: found?.name ?? 'stranger' }));
-
-try {
-  await app.run('greet', { name: ' ' });
-} catch (error) {
-  if (!(error instanceof ValidationError)) {
-    throw error;
-  }
-  console.log(error.message);
-}
+const { text, usage } = await app.run('greeter', 'I am user 1');
+console.log(text);
+console.log(`${usage.input} tokens in, ${usage.output} out`);

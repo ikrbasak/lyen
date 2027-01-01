@@ -1,30 +1,9 @@
 // Runs in a thread of its own, so that no file can block or stop the app.
 import { parentPort } from 'node:worker_threads';
 import { clean } from '#src/clean';
+import { layout } from '#src/layout';
 import type { Order, Page, Reply } from '#src/reply';
 import { load } from '#src/unpdf';
-import type { Item } from '#src/unpdf';
-
-// Lines that are further apart than this many heights are two paragraphs.
-const cfg = { gap: 1.7 } as const;
-
-function join(items: readonly Item[]): string {
-  let text = '';
-  let last = { height: 0, place: 0 };
-  for (const { str, y: place, fontSize, hasEOL } of items) {
-    const gap = Math.max(fontSize, last.height) * cfg.gap;
-    if (text.endsWith('\n') && Math.abs(last.place - place) > gap) {
-      text += '\n';
-    }
-    text += hasEOL ? `${str}\n` : str;
-    last = str.trim() === '' ? last : { height: fontSize, place };
-  }
-  return clean(text)
-    .replaceAll(/[^\S\n]+/gu, ' ')
-    .replaceAll(/ ?\n ?/gu, '\n')
-    .replaceAll(/\n{3,}/gu, '\n\n')
-    .trim();
-}
 
 async function read({ data, password }: Order): Promise<Reply> {
   const kit = await load('unpdf');
@@ -36,7 +15,7 @@ async function read({ data, password }: Order): Promise<Reply> {
   const pages: Page[] = [];
   for (let page = 1; page <= pdf.numPages; page += 1) {
     const { items } = await kit.extractTextItems(pdf, { pages: [page] });
-    pages.push({ page, text: join(items.flat()) });
+    pages.push({ page, text: layout(items.flat()) });
   }
   return { title: clean(info.Title ?? '').trim(), pages };
 }

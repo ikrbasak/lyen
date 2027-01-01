@@ -1,0 +1,54 @@
+# Puts the packages of each pull request on https://pkg.pr.new, so that they can be tried before a
+# release: `pnpm add https://pkg.pr.new/@lyen/core@<number>`. Nothing gets to npm.
+# It is only a help. Whatever fails here leaves a warning and no failed check, and no rule of a branch
+# asks for it. `ci.yml` is what decides.
+name: preview
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    # Each step has a limit of its own, because a job that runs too long fails in any case.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        continue-on-error: true
+        timeout-minutes: 3
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        continue-on-error: true
+        timeout-minutes: 3
+        with:
+          version: 2026.12.5
+          install: false
+      # This has no secrets, also not those of the cache, because it runs the code of the pull request
+      # and sends the result to another service.
+      - id: build
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          mise install --locked
+          pnpm install --frozen-lockfile
+          pnpm turbo run build --filter='./packages/*'
+      # The versions are `0.0.0-preview-<commit>`, so that none is taken for a release. Packages ask for
+      # exactly that version of core.
+      - id: publish
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: >-
+          pnpm exec pkg-pr-new publish './packages/*' --pnpm --previewVersion --peerDeps
+          --no-template --packageManager=pnpm
+      - if: steps.publish.outcome != 'success'
+        continue-on-error: true
+        run: echo "::warning title=No preview::The packages of this pull request are not on pkg.pr.new. This does not stop a merge."

@@ -1,0 +1,27 @@
+{
+  "name": "@lyen/example-recovery",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#src/*": "./src/*.ts"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "typecheck": "tsrs --noEmit",
+    "lint": "oxlint --deny-warnings --no-error-on-unmatched-pattern ."
+  },
+  "dependencies": {
+    "@lyen/core": "workspace:*",
+    "@lyen/sqlite": "workspace:*",
+    "pino": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@lyen/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "oxlint": "catalog:",
+    "tsrs": "catalog:",
+    "typescript": "catalog:"
+  }
+}

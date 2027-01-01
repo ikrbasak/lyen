@@ -27,6 +27,34 @@ export function failure(from: unknown): Error {
 }
 
 /**
+ * Keeps the request out of logs. The errors of the AI SDK carry all that was sent, and a logger
+ * writes each field of an error that it can list. So the conversation would be in the log.
+ *
+ * @param error - What the provider threw. Code that reads the field by its name still gets it.
+ * @returns The same error.
+ */
+export function quiet(error: unknown): unknown {
+  if (error instanceof Error && 'requestBodyValues' in error) {
+    Reflect.defineProperty(error, 'requestBodyValues', { enumerable: false });
+  }
+  return error;
+}
+
+/**
+ * Asks a provider, and keeps the request out of logs if that fails.
+ *
+ * @param ask - Calls the provider.
+ * @returns What it answered.
+ */
+export async function calmly<TData>(ask: () => PromiseLike<TData>): Promise<TData> {
+  try {
+    return await ask();
+  } catch (error) {
+    throw quiet(error);
+  }
+}
+
+/**
  * Tells an answer that broke off from a whole one. A connection can also end as
  * if all was sent, so providers note that the last event never came.
  *

@@ -1,0 +1,69 @@
+---
+import Search from 'virtual:starlight/components/Search';
+import SiteTitle from 'virtual:starlight/components/SiteTitle';
+import SocialIcons from 'virtual:starlight/components/SocialIcons';
+import Notice from '#src/components/Notice.astro';
+import Menu from '#src/components/Menu.astro';
+import Keys from '#src/components/Keys.astro';
+import Tabs from '#src/components/Tabs.astro';
+
+const { hasSidebar } = Astro.locals.starlightRoute;
+---
+
+<Notice />
+<div class="bar">
+  <div class="title">
+    <SiteTitle />
+  </div>
+  <div class="tabs sl-hidden md:sl-flex">
+    <Tabs />
+  </div>
+  <div class="tools">
+    <Search />
+    <div class="more sl-hidden md:sl-flex">
+      <SocialIcons />
+    </div>
+    <Keys />
+  </div>
+</div>
+{!hasSidebar && <Menu />}
+
+<style>
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 1.75rem;
+    height: calc(100% - var(--alpha));
+    margin-top: var(--alpha);
+  }
+  .title {
+    flex: none;
+  }
+  .title :global(img) {
+    height: 1.5rem;
+  }
+  .tabs {
+    height: 100%;
+  }
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-inline-start: auto;
+  }
+  .more {
+    align-items: center;
+    gap: 1rem;
+  }
+  .more :global(a) {
+    color: var(--sl-color-gray-3);
+  }
+  .more :global(a:hover) {
+    color: var(--sl-color-white);
+  }
+  @media (max-width: 50rem) {
+    .bar {
+      gap: 1.25rem;
+    }
+  }
+</style>

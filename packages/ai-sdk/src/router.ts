@@ -34,7 +34,7 @@ export type Name<TProviders> = {
  *   name: "Chat",
  *   description: "Answers questions",
  *   // The second one is used when the first one fails.
- *   model: [model("anthropic/claude-sonnet-5-6"), model("openrouter/openai/gpt-5")],
+ *   model: [model("anthropic/claude-sonnet-5-6"), model("openrouter/openai/gpt-6.2-sol")],
  *   instructions: "Be brief.",
  * });
  * ```

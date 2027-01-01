@@ -1,9 +1,13 @@
 # Lyen
 
+[![npm](https://img.shields.io/npm/v/@lyen/core)](https://www.npmjs.com/package/@lyen/core) [![npm alpha](https://img.shields.io/npm/v/@lyen/core/alpha)](https://www.npmjs.com/package/@lyen/core?activeTab=versions) [![release](https://github.com/ikrbasak/lyen/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/ikrbasak/lyen/actions/workflows/release.yml) [![license](https://img.shields.io/github/license/ikrbasak/lyen)](LICENSE) [![pkg.pr.new](https://pkg.pr.new/badge/ikrbasak/lyen)](https://pkg.pr.new/~/ikrbasak/lyen) [![maintained with changesets](https://img.shields.io/badge/maintained%20with-changesets-176de3)](https://github.com/changesets/changesets) [![built with Starlight](https://astro.badg.es/v2/built-with-starlight/tiny.svg)](https://starlight.astro.build)
+
 > [!WARNING]
 > Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
 
 A lightweight, TypeScript-first framework for AI tools with typed dependency injection. The name is a respelling of the French _lien_, meaning "link".
+
+The [documentation](https://ikrbasak.github.io/lyen/) has guides, examples and the reference.
 
 Tools declare the clients they need. The runtime passes them in, fully typed, with no factory wrappers.
 
@@ -135,7 +139,7 @@ await user.run({ input: { id: '1' }, deps: { db: fake } });
 
 ## Status
 
-Early development. All packages are on npm with one shared version. The tests use local servers that speak the formats of model providers and chat platforms, and none of these has been tried for real yet. See [`examples/basic`](examples/basic) for a program that runs, [`docs/scope.md`](docs/scope.md) for what Lyen does not do, and [`docs/adr`](docs/adr) for the reasons behind it.
+Early development. All packages are on npm with one shared version. The tests use local servers that speak the formats of model providers and chat platforms, and none of these has been tried for real yet. See [`examples`](examples) for programs that run, [`docs/scope.md`](docs/scope.md) for what Lyen does not do, and [`docs/adr`](docs/adr) for the reasons behind it.
 
 ## Development
 

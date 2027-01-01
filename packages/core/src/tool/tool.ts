@@ -111,13 +111,17 @@ export type Approve<TInput, TDeps> =
 
 /** What the `tool` function of a kit takes. */
 export type Definition<TDeps, TKey extends keyof TDeps, TSchema extends Schema, TData> = {
+  /** What it takes, as a schema of Zod or ArkType. A model sees it as JSON Schema. */
   readonly input: TSchema;
+  /** The dependencies that `run` gets in `deps`. All others are compile errors there. */
   readonly needs: readonly TKey[];
   /** Asks a person before a run: always, or when the function returns true. */
   readonly approve?: Approve<Out<TSchema>, Pick<TDeps, TKey>>;
   /** Reuses results for a while instead of running again. */
   readonly cache?: Keep<Out<TSchema>, Pick<TDeps, TKey>>;
+  /** Turns the result into what a model sees. Without it, the model sees the whole result. */
   show?(data: NoInfer<TData>): unknown;
+  /** Does the work. It gets the checked input, its dependencies and the tools of a {@link Context}. */
   run(ctx: { input: Out<TSchema>; deps: Pick<TDeps, TKey> } & Context): Promise<TData>;
 } & Options;
 

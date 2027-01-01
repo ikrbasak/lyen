@@ -81,6 +81,7 @@ export type StartOptions<
   TFlows extends Workflows<TDeps>,
   TLate extends keyof TDeps,
 > = {
+  /** Agents by the name that `app.run` and the other methods take. */
   readonly agents?: TAgents;
   /** Workflows and graphs. */
   readonly workflows?: TFlows;

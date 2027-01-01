@@ -67,4 +67,35 @@ describe('evaluate types', () => {
 
     expectTypeOf(report.scores).toEqualTypeOf<Readonly<Record<'includes' | 'calls', number>>>();
   });
+
+  test('cases can differ', async () => {
+    const report = await evaluate({
+      id: 'a',
+      name: 'A',
+      description: 'Tests',
+      cases: [
+        { input: 'a', expected: 'b' },
+        { input: 'c', expected: 'd' },
+      ],
+      run: async ({ input }) => ({ text: input, messages: [] }),
+      scorers: [includes(), calls({ tools: [] })],
+      min: { includes: 1 },
+    });
+
+    expectTypeOf(report.scores).toEqualTypeOf<Readonly<Record<'includes' | 'calls', number>>>();
+  });
+
+  test('every case needs what a scorer reads', () => {
+    const report = evaluate({
+      id: 'a',
+      name: 'A',
+      description: 'Tests',
+      cases: [{ input: 'a', expected: 'b' }, { input: 'c' }],
+      run: async ({ input }) => input,
+      // @ts-expect-error the second case has nothing that is expected
+      scorers: [includes()],
+    });
+
+    expectTypeOf(report).not.toBeAny();
+  });
 });

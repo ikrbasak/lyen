@@ -84,7 +84,7 @@ const chat = agent({
   id: "chat",
   name: "Chat",
   description: "Answers",
-  model: model("openai/gpt-5"),
+  model: model("openai/gpt-6.2-sol"),
   instructions: "Be brief.",
   skills: await readSkills("skills"),
 });

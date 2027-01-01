@@ -75,6 +75,16 @@ const css = [
 
 const vars = palette.map(({ name, hex }) => `--${name.toLowerCase()}:${hex}`).join(';');
 
+// Each color of the dark with the one that has the same role on a light ground, in the same order.
+const roles = palette.map((dark, index) => ({ dark, light: paper[index] }));
+const partners = new Map(roles.map(({ dark, light }) => [dark.name, light]));
+const lights = roles
+  .flatMap(({ dark, light }) => (light ? [`--${dark.name.toLowerCase()}:${light.hex}`] : []))
+  .join(';');
+
+/** Where the letters turn: the middle of a corner in each. */
+const turns = ['122 54', '154 54', '208 48', '262 48'];
+
 const data = {
   '@context': 'https://schema.org',
   '@type': 'WebPage',
@@ -302,71 +312,65 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
           </div>
         </div>
         <h3>The word has the same corner</h3>
-        <div class="word">
-          <div class="logo">
-            <svg viewBox="0 0 288 104" role="img" aria-label="The logo: the mark and the word lyen">
+        <div class="rules">
+          <div class="drawn">
+            <svg
+              viewBox="-21.700 -34 331.400 174"
+              role="img"
+              aria-label="The logo with empty room around it, as wide as the stroke of the mark, and the circles that its letters turn on"
+            >
+              <path
+                class="unit"
+                d="M-21.700-21.700H4V4h-25.700zM284-21.700h25.700V4H284zM-21.700 102H4v25.700h-25.700zM284 102h25.700v25.700H284z"
+              />
+              <path class="edge" d="M-21.700-21.700h331.400v149.400H-21.700zM4 4h280v98H4z" />
               <path transform="translate(-1.143 -1.143) scale(1.2857)" d={mark.body} />
               <path d={mark.word} />
+              <g class="turns">
+                {turns.map((at) => (
+                  <g transform={`translate(${at})`}>
+                    <circle r="11" />
+                    <circle r="22" />
+                  </g>
+                ))}
+              </g>
+              <path
+                class="lead"
+                d="M-21.700-34v12.300M88.800-34v6h16.700V4M199.200-34v6H208v54M-21.700 140v-6H40V76M88.800 140v-38M199.200 140v-6H262V76"
+              />
             </svg>
             <span data-slot></span>
           </div>
           <p>
-            Each letter has a stroke of 11, and turns on circles of 11 and 22. They are drawn and
-            not typed, so never set the word in a font.
+            <b>Room</b> As wide as the stroke of the mark. Nothing else stands in it, also not the
+            edge of a page.
           </p>
-        </div>
-        <h3>Room around it, and no smaller than this</h3>
-        <div class="room">
-          <svg
-            class="clear"
-            viewBox="-22 -22 332 150"
-            role="img"
-            aria-label="The logo with empty room around it, as wide as the stroke of the mark"
-          >
-            <path class="edge" d="M-21.700-21.700h331.400v149.400H-21.700zM4 4h280v98H4z" />
-            <path
-              class="unit"
-              d="M-21.700-21.700H4V4h-25.700zM284-21.700h25.700V4H284zM-21.700 102H4v25.700h-25.700zM284 102h25.700v25.700H284z"
-            />
-            <path
-              transform="translate(-1.143 -1.143) scale(1.2857)"
-              d={`${mark.body}${mark.piece}`}
-            />
-            <path d={mark.word} />
-          </svg>
-          <div>
-            <p>
-              Keep as much room around the logo as the stroke of the mark is wide. Nothing else
-              stands in it, also not the edge of a page.
-            </p>
-            <dl class="least">
-              <div>
-                <dt>
-                  <svg class="tiny" viewBox="4 4 56 56" aria-hidden="true">
-                    <path d={`${mark.body}${mark.piece}`} />
-                  </svg>
-                </dt>
-                <dd>
-                  <b>The mark</b> 16 px, or 5 mm in print
-                </dd>
-              </div>
-              <div>
-                <dt>
-                  <svg class="small" viewBox="4 4 280 98" aria-hidden="true">
-                    <path
-                      transform="translate(-1.143 -1.143) scale(1.2857)"
-                      d={`${mark.body}${mark.piece}`}
-                    />
-                    <path d={mark.word} />
-                  </svg>
-                </dt>
-                <dd>
-                  <b>The logo</b> 64 px wide, or 20 mm in print
-                </dd>
-              </div>
-            </dl>
-            <p>Any smaller, and the gap is too thin to see, so the two parts become one.</p>
-          </div>
+          <p>
+            <b>Stroke</b> 11 wide in each letter.
+          </p>
+          <p>
+            <b>Corner</b> Each letter turns on circles of 11 and 22.
+          </p>
+          <p>
+            <svg class="tiny" viewBox="4 4 56 56" aria-hidden="true">
+              <path d={`${mark.body}${mark.piece}`} />
+            </svg>
+            <b>The smallest mark</b> 16 px, or 5 mm in print. Any smaller, and the gap is too thin
+            to see.
+          </p>
+          <p>
+            <svg class="small" viewBox="4 4 280 98" aria-hidden="true">
+              <path
+                transform="translate(-1.143 -1.143) scale(1.2857)"
+                d={`${mark.body}${mark.piece}`}
+              />
+              <path d={mark.word} />
+            </svg>
+            <b>The smallest logo</b> 64 px wide, or 20 mm in print.
+          </p>
+          <p>
+            <b>Drawn, not typed</b> So never set the word in a font.
+          </p>
         </div>
         <h3>Leave it as it is</h3>
         <ul class="wrong">
@@ -392,88 +396,91 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
         </p>
       </section>
 
-      <section class="paper">
-        <div class="sheet-light">
-          <svg viewBox="4 4 56 56" aria-hidden="true">
-            <path d={mark.body} />
-          </svg>
-          <span class="in" data-slot="paper"></span>
-        </div>
-        <div>
-          <h2>On paper it gets darker</h2>
-          <p>
-            Rose is made for the dark. On a light ground it would be pale, so the piece becomes{' '}
-            <code>#c2484c</code> and the body <code>#14171a</code>.
-          </p>
-        </div>
-        <div class="light">
-          <h3>The colors for a light ground</h3>
-          <ul class="list">
-            {paper.map(({ name, hex, use, contrast }, index) => (
-              <li>
-                <button type="button" data-copy={hex} data-name={`${name} for a light ground`}>
-                  <i class="chip" style={`--own:${hex}`} />
-                  <b>{name}</b>
-                  <code>{hex}</code>
-                  <span>{use}</span>
-                  <small>{index === 0 ? '' : `${contrast} to 1`}</small>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
       <section class="colors">
         <h2>One square in two hundred</h2>
-        <p class="wide">
-          A color that is everywhere says nothing. Here is a page of the documentation in two
-          hundred squares: the menu, a heading, text and code. One of them is rose, for the page
-          that is open.
-        </p>
-        <div class="share">
-          <div class="wall" aria-hidden="true">
-            {wall.map((name) => (
-              <span
-                data-slot={name === 'Rose' ? '' : undefined}
-                data-of={name}
-                style={name === 'Rose' ? undefined : `--own:${hexes.get(name)}`}
-              />
-            ))}
-          </div>
-          <ul class="list">
-            {palette
-              .filter(({ squares }) => squares > 0)
-              .map(({ name, hex, use, contrast, squares }) => (
-                <li>
-                  <button type="button" data-copy={hex} data-name={name}>
-                    <i class="chip" data-of={name} style={`--own:${hex}`} />
-                    <b>{name}</b>
-                    <code>{hex}</code>
-                    <span>
-                      {use}, {squares} of 200
-                    </span>
-                    <small>{name === 'Ground' ? '' : `${contrast} to 1`}</small>
-                  </button>
-                </li>
+        <div class="pages">
+          <div>
+            <p>
+              A color that is everywhere says nothing. Here is a page of the documentation in two
+              hundred squares: the menu, a heading, text and code. One of them is rose, for the page
+              that is open.
+            </p>
+            <div class="wall" style={vars} aria-hidden="true">
+              {wall.map((name) => (
+                <span
+                  data-slot={name === 'Rose' ? '' : undefined}
+                  data-of={name}
+                  style={name === 'Rose' ? undefined : `--own:${hexes.get(name)}`}
+                />
               ))}
-          </ul>
+            </div>
+          </div>
+          <div>
+            <h3>On paper it gets darker</h3>
+            <p>
+              The same page on a light ground. Rose would be pale there, so each color has a partner
+              with the same role.
+            </p>
+            <div class="wall" style={lights} aria-hidden="true">
+              {wall.map((name) => (
+                <span
+                  data-slot={name === 'Rose' ? 'paper' : undefined}
+                  data-of={name}
+                  style={name === 'Rose' ? undefined : `--own:${partners.get(name)?.hex}`}
+                />
+              ))}
+            </div>
+          </div>
         </div>
-        <h3>Three more for the dark, for rare cases</h3>
-        <ul class="list rare">
-          {palette
-            .filter(({ squares }) => squares === 0)
-            .map(({ name, hex, use, contrast }) => (
-              <li>
-                <button type="button" data-copy={hex} data-name={name}>
-                  <i class="chip" data-of={name} style={`--own:${hex}`} />
-                  <b>{name}</b>
-                  <code>{hex}</code>
-                  <span>{use}</span>
-                  <small>{contrast} to 1</small>
-                </button>
-              </li>
+        <ul class="roles">
+          <li aria-hidden="true">
+            <span />
+            {[vars, lights].map((style) => (
+              <span class="cell" style={style}>
+                <svg viewBox="0 0 288 104">
+                  <g transform="translate(-1.143 -1.143) scale(1.2857)">
+                    <path d={mark.body} />
+                    <path class="rose" d={mark.piece} />
+                  </g>
+                  <path d={mark.word} />
+                </svg>
+              </span>
             ))}
+          </li>
+          {roles.map(({ dark, light }) => (
+            <li>
+              <p>
+                <b>{dark.name}</b>
+                <small>
+                  {dark.use}
+                  {dark.squares > 0 && <span>, {dark.squares} of 200</span>}
+                </small>
+              </p>
+              {[
+                { one: dark, style: vars, place: 'the dark' },
+                { one: light, style: lights, place: 'a light ground' },
+              ].map(({ one, style, place }) =>
+                one ? (
+                  <button
+                    type="button"
+                    class="cell"
+                    style={style}
+                    data-copy={one.hex}
+                    data-name={`${one.name} for ${place}`}
+                    data-role={dark.name}
+                  >
+                    <i class="chip" style={`--own:${one.hex}`} />
+                    <code>{one.hex}</code>
+                    <small>{dark.name === 'Ground' ? '' : `${one.contrast} to 1`}</small>
+                  </button>
+                ) : (
+                  <span class="cell" style={style}>
+                    <small>Only for the dark</small>
+                  </span>
+                ),
+              )}
+            </li>
+          ))}
         </ul>
         <p class="note">
           <span class="screen">Press a color to copy it.</span> The last number is its contrast on

@@ -41,14 +41,16 @@ async function put(name: string, value: string): Promise<void> {
 
 function copy(): void {
   for (const button of document.querySelectorAll<HTMLElement>('[data-copy]')) {
-    const { copy: value = '', name = '' } = button.dataset;
+    const { copy: value = '', name = '', role } = button.dataset;
     button.addEventListener('click', () => {
       void put(name, value);
     });
-    // The squares of a color light up with its name.
+    // The squares of a color light up with its name, on both pages.
     const mark = (isOn: boolean): void => {
-      document.querySelector('.wall')?.toggleAttribute('data-some', isOn);
-      for (const one of document.querySelectorAll(`.wall [data-of="${name}"]`)) {
+      for (const one of document.querySelectorAll('.wall')) {
+        one.toggleAttribute('data-some', isOn && role !== undefined);
+      }
+      for (const one of document.querySelectorAll(`.wall [data-of="${role}"]`)) {
         one.toggleAttribute('data-lit', isOn);
       }
     };

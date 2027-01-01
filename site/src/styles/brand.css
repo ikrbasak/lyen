@@ -431,24 +431,6 @@ pre [data-slot]::after,
   color: var(--quiet);
   font-size: 0.875rem;
 }
-.word {
-  display: grid;
-  gap: 1.5rem clamp(2rem, 6vw, 6rem);
-  align-items: end;
-  margin-top: 1.5rem;
-}
-.logo {
-  position: relative;
-  width: min(100%, 34rem);
-}
-/* Where the piece of the mark is in the logo, which is 288 by 104. */
-.logo > [data-slot] {
-  position: absolute;
-  top: calc(4 / 104 * 100%);
-  left: calc(34.857 / 288 * 100%);
-  width: calc(41.143 / 288 * 100%);
-  aspect-ratio: 1;
-}
 .wrong {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
@@ -476,42 +458,57 @@ pre [data-slot]::after,
   stroke-width: 4.5;
 }
 
-/* The room around the logo, and the smallest sizes, drawn at exactly that size. */
-.room {
+/* The logo with everything that holds for it. Each text stands at the end of a line that leads to what
+   it is about. */
+.rules {
   display: grid;
-  gap: clamp(2rem, 6vw, 6rem);
-  align-items: center;
   margin-top: 1.5rem;
 }
-.clear {
-  width: min(100%, 40rem);
-  fill: var(--white);
+.drawn {
+  position: relative;
+  grid-row: 1;
+  /* The lines are only for a window with room for three texts next to each other. */
+  margin-block: -3%;
 }
-.clear :is(.edge, .unit) {
+.drawn > svg {
+  width: 100%;
+  overflow: visible;
+}
+.drawn :is(.edge, .unit, .lead, circle) {
   fill: none;
   stroke: var(--quiet);
-  stroke-width: 0.5;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
 }
-.clear .edge {
-  stroke-dasharray: 2 2;
+.drawn .edge {
+  stroke-dasharray: 4 4;
 }
-.clear .unit {
+.drawn .unit {
   fill: color-mix(in srgb, var(--quiet) 18%, transparent);
+  stroke: none;
 }
-.least {
-  margin-block: 1.5rem;
+.drawn .lead {
+  display: none;
+  stroke: var(--white);
 }
-.least div {
+/* Where the piece of the mark is in the drawing, which is 331.4 by 174. */
+.drawn > [data-slot] {
+  position: absolute;
+  top: calc(38 / 174 * 100%);
+  left: calc(56.557 / 331.4 * 100%);
+  width: calc(41.143 / 331.4 * 100%);
+  aspect-ratio: 1;
+}
+.rules > p {
   display: grid;
-  grid-template-columns: 5.5rem 1fr;
-  align-items: center;
-  min-height: 3rem;
-  margin-top: -1px;
-  border-block: var(--edge);
+  align-content: start;
+  justify-items: start;
+  margin: 0;
+  padding-block: 1rem;
+  border-top: var(--edge);
 }
-.least svg {
-  display: block;
-  fill: var(--white);
+.rules p > svg {
+  margin-bottom: 0.6rem;
 }
 .tiny {
   width: 16px;
@@ -523,58 +520,20 @@ pre [data-slot]::after,
   margin-top: 1.5rem;
 }
 
-/* The one light place. */
-.paper {
+/* A page in two hundred squares, once on the dark and once on a light ground. Then each color with its
+   partner. */
+.pages {
   display: grid;
-  gap: clamp(2rem, 6vw, 6rem);
-  align-items: center;
-  margin-inline: calc(var(--side) * -1);
-  padding: var(--side);
-  background: var(--white);
-  color: #3a4247;
+  gap: 3.5rem clamp(2rem, 4vw, 4rem);
 }
-.paper :is(h2, code) {
-  color: #14171a;
-}
-.light {
-  --white: #14171a;
-  --quiet: #566067;
-  --line: #cfd5d9;
-  --panel: #e6eaec;
-  /* The one of the page has the color of its lines in it. */
-  --edge: 1px solid var(--line);
-  grid-column: 1 / -1;
-}
-.light h3 {
-  margin: 0 0 1.5rem;
-}
-.sheet-light {
-  position: relative;
-  width: min(100%, 26rem);
-  margin: clamp(0rem, 4vw, 3rem) auto;
-}
-.sheet-light svg {
-  fill: #14171a;
-}
-.in {
-  position: absolute;
-  top: 0;
-  left: 42.857%;
-  width: 57.143%;
-  height: 57.143%;
-}
-:root[data-live] .in[data-slot] {
-  color: #14171a;
-}
-
-/* A page in two hundred squares, and its colors next to it. */
-.share {
-  display: grid;
-  gap: clamp(2rem, 5vw, 5rem);
-  align-items: center;
-  margin-top: clamp(2rem, 5vw, 4rem);
+.pages h3 {
+  margin: 0 0 1rem;
 }
 .wall {
+  margin-top: 2rem;
+  padding: clamp(0.75rem, 2vw, 2rem);
+  border: 1px solid var(--line);
+  background: var(--ground);
   display: grid;
   grid-template-columns: repeat(20, 1fr);
   gap: clamp(2px, 0.4vw, 6px);
@@ -587,6 +546,9 @@ pre [data-slot]::after,
 .chip {
   background: var(--own);
 }
+.wall [data-slot] {
+  color: var(--white);
+}
 .wall [data-of='Ground'] {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 55%, transparent);
 }
@@ -596,51 +558,66 @@ pre [data-slot]::after,
 .wall[data-some] span:not([data-lit], [data-slot]) {
   opacity: 0.2;
 }
-.list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  column-gap: clamp(2rem, 4vw, 4rem);
+/* The roles go down, and the two grounds go along. Each has its own colors, so the right one is a strip
+   of paper. */
+.roles {
+  margin-top: clamp(2.5rem, 6vw, 5rem);
 }
-.list li {
-  margin-top: -1px;
-  border-block: var(--edge);
-}
-.list button {
+.roles li {
   display: grid;
-  grid-template-columns: 1.75rem 1fr auto;
-  gap: 0.1rem 1rem;
-  align-items: baseline;
-  width: 100%;
-  min-height: 3rem;
-  padding-block: 0.45rem;
-  line-height: 1.4;
+  grid-template-columns: 1fr auto auto;
+}
+.roles p {
+  display: grid;
+  align-content: center;
+  max-width: none;
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  border-top: var(--edge);
+  line-height: 1.35;
+}
+.roles .cell {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 0.5rem;
+  align-content: center;
+  align-items: center;
+  width: clamp(6.6rem, 27vw, 22rem);
+  min-height: 3.5rem;
+  padding: 0.5rem clamp(0.5rem, 2vw, 2rem);
+  border-top: 1px solid var(--line);
+  background: var(--ground);
+  color: var(--text);
+  line-height: 1.3;
   text-align: start;
 }
-.list button:is(:hover, :focus-visible) {
+.roles button.cell:is(:hover, :focus-visible) {
   background: var(--panel);
 }
-.list :is(span, small) {
-  color: var(--quiet);
-  font-size: 0.875rem;
+.roles .cell svg {
+  grid-column: 1 / -1;
+  width: min(100%, 9rem);
+  margin-block: 1rem;
 }
-.list span {
+.roles .rose {
+  fill: var(--rose);
+}
+.roles .cell small {
   grid-column: 2;
 }
-.list :is(code, small) {
-  text-align: end;
+.roles .cell small:only-child {
+  grid-column: 1 / -1;
+}
+.roles li:first-child > * {
+  border-top: 0;
 }
 /* It has the shape of the piece, and a faint edge, because some are as dark as the ground. */
 .chip {
   grid-row: 1 / 3;
   align-self: center;
-  width: 1.75rem;
+  width: clamp(1rem, 3vw, 1.75rem);
   aspect-ratio: 1;
   border-end-start-radius: var(--round);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--white) 18%, transparent);
-}
-
-.rare {
-  margin-top: 1.5rem;
 }
 
 /* The two faces. */
@@ -939,39 +916,39 @@ s {
   .split {
     grid-template-columns: 1fr 1.15fr;
   }
-  .word {
+  .plan {
     grid-template-columns: 1.2fr 1fr;
   }
-  :is(.plan, .room) {
-    grid-template-columns: 1.2fr 1fr;
+  .rules {
+    grid-template-columns: repeat(3, 1fr);
   }
-  .paper {
-    grid-template-columns: 1fr 1.2fr;
+  .drawn {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin: 0;
   }
-  :is(.faces, .facts) {
+  .drawn .lead {
+    display: block;
+  }
+  .rules > p {
+    max-width: none;
+    padding: 0 2rem 0.75rem 0;
+    border: 0;
+  }
+  .rules > p:nth-of-type(-n + 3) {
+    align-content: end;
+  }
+  .rules > p:nth-of-type(n + 4) {
+    padding-block: 0.75rem 0;
+  }
+  .pages {
     grid-template-columns: 1fr 1fr;
   }
-}
-@media (min-width: 76rem) {
-  .share {
-    grid-template-columns: 1.7fr 1fr;
-    gap: 3.5rem;
+  /* Further down, so that the piece goes from one to the other. */
+  .pages > :last-child {
+    padding-top: clamp(8rem, 16vw, 16rem);
   }
-  .share .list {
-    grid-template-columns: 1fr;
-  }
-}
-/* Here the mark is above the title. */
-@media (max-width: 64rem) and (orientation: portrait) {
-  .hero {
-    --title: clamp(2.75rem, 1rem + 7vw, 7rem);
-    padding-top: calc(5rem + min(74vw, 48svh) + 2.5rem);
-  }
-  .hero .giant {
-    top: 5rem;
-    width: min(74vw, 48svh);
-  }
-  .facts-of {
+  :is(.faces, .facts) {
     grid-template-columns: 1fr 1fr;
   }
 }

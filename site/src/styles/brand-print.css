@@ -45,7 +45,23 @@
   :is(h2, h3, figcaption) {
     break-after: avoid;
   }
-  :is(p, li, tr, figure, .sheet, .logo, .wall, .keys, .wrong, .boxes, .plan, .split, .paper) {
+  :is(
+    p,
+    li,
+    tr,
+    figure,
+    .sheet,
+    .logo,
+    .wall,
+    .keys,
+    .wrong,
+    .boxes,
+    .plan,
+    .split,
+    .rules,
+    .pages,
+    .roles li
+  ) {
     break-inside: avoid;
   }
   p {
@@ -108,36 +124,18 @@
     color: var(--white);
   }
 
-  :is(.split, .plan, .faces, .facts, .word, .room) {
+  :is(.split, .plan, .faces, .facts, .pages) {
     grid-template-columns: 1fr 1fr;
     gap: 6mm 10mm;
   }
   pre {
     font-size: 7.5pt;
   }
-  .paper {
-    grid-template-columns: 30mm 1fr;
-    gap: 5mm 10mm;
-    margin-inline: 0;
-    padding: 0;
-    background: none;
-  }
-  .sheet-light {
-    width: 30mm;
-    margin: 0;
-  }
   .tiny {
     width: 5mm;
   }
   .small {
     width: 20mm;
-  }
-  .least {
-    margin-block: 3mm;
-  }
-  .least div {
-    grid-template-columns: 25mm 1fr;
-    min-height: 9mm;
   }
   .scale {
     flex-wrap: nowrap;
@@ -149,37 +147,65 @@
   .colors {
     break-before: page;
   }
-  .share {
-    gap: 4mm;
-    margin-top: 4mm;
+  .pages > :last-child {
+    padding-top: 0;
+  }
+  .pages > div {
+    display: grid;
+    align-content: space-between;
   }
   .wall {
-    padding: 4mm;
-    background: #0e1113;
+    gap: 0.6mm;
+    margin-top: 4mm;
+    padding: 3mm;
   }
   .wall span {
     opacity: 1 !important;
   }
-  .wall [data-of='Ground'] {
-    box-shadow: inset 0 0 0 1px #1b2024;
+  :root .wall [data-of='Rose'][data-slot] {
+    background: var(--rose);
   }
-  .wall [data-of='Panel'] {
-    box-shadow: inset 0 0 0 1px #252b30;
+  .roles {
+    margin-top: 4mm;
   }
-  .wall [data-of='Rose'][data-slot] {
-    background: #e87578;
+  .roles li {
+    grid-template-columns: 1fr 45mm 45mm;
   }
-  .list {
-    grid-template-columns: 1fr 1fr;
-    column-gap: 10mm;
-  }
-  .list button {
+  .roles .cell {
+    width: auto;
     min-height: 0;
-    padding-block: 1.2mm;
-    line-height: 1.3;
+    padding: 0.7mm 4mm;
   }
-  .list .chip.chip {
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, #14171a 22%, transparent);
+  .roles p {
+    padding-block: 0.7mm;
+  }
+  .roles .cell svg {
+    width: 20mm;
+    margin-block: 1mm;
+  }
+  .rules {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .drawn {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .drawn .lead {
+    display: block;
+  }
+  .rules {
+    max-width: 150mm;
+    font-size: 9pt;
+  }
+  .rules > p {
+    align-content: end;
+    padding: 0 4mm 2mm 0;
+    border: 0;
+  }
+  .rules > p:nth-of-type(n + 4) {
+    align-content: start;
+    padding-block: 2mm 0;
   }
 
   .specimen {
@@ -194,9 +220,6 @@
   }
   .colors h3 {
     margin-top: 5mm;
-  }
-  .colors .rare {
-    margin-top: 3mm;
   }
   .colors .note {
     margin-top: 3mm;

@@ -139,4 +139,5 @@ Then open `https://www.npmjs.com/package/@lyen/NAME/access` and add two trusted 
 - **Branches:** `alpha`, `beta` and `main` take changes only through a pull request with a review and green checks. Only the GitHub App may push to them, for the versions and the merges. The owner may merge without a review, because GitHub lets nobody review a pull request of the same person.
 - **npm:** each package has the two trusted publishers above.
 - **Environment `prerelease`:** only `alpha` and `beta` may use it, so `main` cannot publish without an approval.
+- **Turborepo cache:** the checks share results through Vercel, with the secrets `TURBO_TOKEN` and `TURBO_REMOTE_CACHE_SIGNATURE_KEY` and the variable `TURBO_TEAM`. The jobs that publish do not use it. Without these, everything works, only slower.
 - **GitHub App:** it may write contents and workflows of this repository. Its client ID is the variable `APP_CLIENT_ID`, and its key the secret `APP_PRIVATE_KEY`. With the token of GitHub Actions itself, a merge back would start no release.

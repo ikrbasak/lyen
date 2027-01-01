@@ -86,7 +86,9 @@ stat -c %s "./$b" || exit ${codes.denied}
 tail -c "+$2" "./$b" | head -c "$3"`;
 
 // Writes next to the file first, so that nobody sees half of it. The size tells whether all of it
-// came, because the input also ends when a write is cut off.
+// came, because the input also ends when a write is cut off. It also tells when to stop: Docker can
+// lose the end of the input if it comes before the program has started. The `head` of BusyBox does not
+// say that the disk is full, but `cat` does.
 const write = `${enter}
 enter "$1" make
 [ -L "./$b" ] && link=old || link=new
@@ -94,7 +96,7 @@ follow "$link"
 if [ -e "./$b" ] && [ ! -f "./$b" ]; then exit ${codes.type}; fi
 f=./.$$.part
 trap 'rm -f "$f"' EXIT
-cat > "$f" || exit ${codes.denied}
+head -c "$2" | cat > "$f" || exit ${codes.denied}
 [ "$(wc -c < "$f")" -eq "$2" ] || exit ${codes.short}
 if [ -e "./$b" ]; then chmod "$(stat -c %a "./$b")" "$f" || exit ${codes.denied}; fi
 mv -f "$f" "./$b" || exit ${codes.denied}`;

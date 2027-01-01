@@ -1,5 +1,12 @@
 # @lyen/skills
 
+## 0.2.0-beta.0
+
+### Patch Changes
+
+- Updated dependencies [[`6246893`](https://github.com/ikrbasak/lyen/commit/6246893faa49b32526de901a1355e95bb97d8d62eb44c97b03895a34927af996), [`4778cf2`](https://github.com/ikrbasak/lyen/commit/4778cf2b44c1e5eda9d7ae30749049a34e984bcfd789fe97083200a89a57391c), [`6246893`](https://github.com/ikrbasak/lyen/commit/6246893faa49b32526de901a1355e95bb97d8d62eb44c97b03895a34927af996)]:
+  - @lyen/core@0.2.0-beta.0
+
 ## 0.1.0
 
 ### Minor Changes

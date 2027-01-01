@@ -1,6 +1,6 @@
 {
   "name": "@lyen/otel",
-  "version": "0.1.0",
+  "version": "0.2.0-beta.0",
   "description": "Send the traces of a Lyen app to OpenTelemetry",
   "keywords": [
     "agents",

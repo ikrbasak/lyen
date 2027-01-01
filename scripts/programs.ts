@@ -44,6 +44,8 @@ import { calls, createFeedback, evaluate, includes } from "@lyen/evals";
 import { otel } from "@lyen/otel";
 import { readSkills } from "@lyen/skills";
 import { ConnectionError, createClient, createServer } from "@lyen/mcp";
+import { createClient as callPeer, createServer as createPeer } from "@lyen/a2a";
+import { createServer as createEditor } from "@lyen/acp";
 import { FileError, html, pdf } from "@lyen/files";
 import { createKnowledge, createSearch, embed, knowledgeTools } from "@lyen/rag";
 import type { KnowledgeBase } from "@lyen/rag";
@@ -56,7 +58,7 @@ import type { Pool } from "@lyen/postgres";
 import { redis } from "@lyen/redis";
 import type { Client } from "@lyen/redis";
 import { sqlite } from "@lyen/sqlite";
-import { createKit } from "@lyen/core";
+import { createKit, createMemory } from "@lyen/core";
 import type { Logger } from "@lyen/core";
 
 const skip = (): void => {};
@@ -159,6 +161,25 @@ const url = "https://shop.test/mcp";
 const platform = slack({ token: "x", secret: "x", bot: "U1" });
 const team = createChat(app, "chat", { ...remote, platform, store, allow: () => false });
 if ((await team.respond(new Request(url))).status !== 405) throw new Error("The chat is wrong");
+const peer = createPeer(app, "chat", { ...remote, url, store });
+const asked = await peer.fetch(new Request(url, { method: "POST" }), { caller: "ada" });
+if (asked.status !== 415 || peer.describe().status !== 200) throw new Error("The A2A server is wrong");
+const peers = start({
+  agents: { chat }, log,
+  tools: { far: callPeer({ ...remote, id: "far", url, fetch: async (at, init) => init.method === "GET" ? peer.describe() : peer.fetch(new Request(at, init), { caller: "ada" }) }).tool({ approve: false }) },
+});
+const helped = app.work({ poll: 10 });
+const far = await peers.run("far", { prompt: "Hi" });
+await helped.stop();
+if (far.text !== "Hello") throw new Error("The A2A client is wrong");
+const screen: string[] = [];
+// This project has no types of Node, so the output is made by hand.
+const output = { writable: true, write: (text: string) => screen.push(text) > 0, on: skip, off: skip };
+async function* typed() { yield JSON.stringify(hello) + "\\n"; }
+const hello = { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: 1 } };
+const editor = createEditor(app, "chat", { ...remote, store, memory: createMemory({ store }) });
+await editor.serve({ input: typed(), output });
+if (!screen.join("").includes('"protocolVersion":1')) throw new Error("The ACP server is wrong");
 void [discord({ token: "x", bot: "1" }), telegram({ token: "1:x", secret: "x", bot: "b" })];
 const near = createClient({
   ...remote,

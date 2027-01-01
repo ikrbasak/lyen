@@ -40,6 +40,8 @@ const data = await app.run('user', { id: '1' });
 - [`@lyen/chat`](packages/chat) lets agents talk to people on Slack, Discord and Telegram.
 - [`@lyen/skills`](packages/skills) loads skills from `SKILL.md` files.
 - [`@lyen/mcp`](packages/mcp) uses the tools of MCP servers, and offers an app as one.
+- [`@lyen/a2a`](packages/a2a) uses agents of other frameworks over the A2A protocol, and offers your own to them.
+- [`@lyen/acp`](packages/acp) lets people use an agent in their editor over the Agent Client Protocol.
 - [`@lyen/otel`](packages/otel) sends traces to OpenTelemetry.
 - [`@lyen/evals`](packages/evals) measures how good the answers are.
 - [Zod](https://zod.dev) and [ArkType](https://arktype.io) are the supported validators.

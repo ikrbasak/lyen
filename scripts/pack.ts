@@ -35,6 +35,8 @@ const names = [
   'otel',
   'skills',
   'mcp',
+  'a2a',
+  'acp',
 ];
 
 function run(cmd: string, args: string[], cwd: string): void {

@@ -117,7 +117,7 @@ export default defineConfig({
     {
       // These use what Node itself offers instead of a dependency.
       files: [
-        'packages/{a2a,acp,browser,chat,evals,files,mcp,postgres,rag,sandbox,skills,sqlite}/**',
+        'packages/{a2a,acp,browser,chat,evals,files,mcp,postgres,rag,sandbox,skills,sqlite,voice}/**',
         // The global `crypto` has no `randomUUIDv7`.
         'packages/core/src/run/id.ts',
       ],

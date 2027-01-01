@@ -354,9 +354,12 @@ await app.run('chat', { prompt: 'Where should I go in May?', thread: 't1', user:
 | `memory.threads.set(id, change)`     | Changes the name or `data`                                              |
 | `memory.threads.turns(id)`           | Reads every turn, word for word, with the id of its run                 |
 | `memory.threads.copy(id, { until })` | Branches a conversation, after the run `until` or at its end            |
+| `memory.threads.cut(id, turn)`       | Takes out of an answer what the person did not get                      |
 | `memory.delete({ thread })`          | Forgets a conversation. With `user`, all of theirs and their notes      |
 
 A run that names the thread of another user rejects with a `NotFoundError`. `memory.threads` does not know who asks, so check the `user` of a thread before you show or change it.
+
+A run that is stopped leaves nothing in the conversation. If the person did get a part of the answer, for example because a voice read it out, abort with that part: `stop.abort(new CutError(text))`. The agent then keeps the question, what its tools have done, and `text`. [`@lyen/voice`](../voice) does this for you.
 
 ## Talk to a conversation
 

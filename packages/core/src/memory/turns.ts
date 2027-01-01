@@ -11,11 +11,14 @@ import type { Turn } from '#src/memory/memory';
 import { writer } from '#src/memory/summary';
 import type { Summary, Writer } from '#src/memory/summary';
 import type { ThreadTurn } from '#src/memory/threads';
+import { trim } from '#src/memory/trim';
 import type { Scope } from '#src/run/scope';
+import type { Entry, Store } from '#src/service/store';
 
 const defaults = { last: 20, keep: 4 } as const;
 // The part of the limit at which a summary begins, so that it is done before it is needed.
-const cfg = { begin: 0.6 } as const;
+// `near` is where a turn is looked for first: it is usually one of the last.
+const cfg = { begin: 0.6, near: 5 } as const;
 
 function issummary(value: unknown): value is Summary {
   return typeof value === 'object' && value !== null && 'text' in value && 'until' in value;
@@ -38,6 +41,27 @@ export function talk(messages: readonly Message[]): string {
     .join('\n');
 }
 
+function latest(entries: readonly Entry[], run: string): Kept | undefined {
+  return turns(entries).findLast(({ key }) => runof(key) === run);
+}
+
+// Leaves of what the agent said in a turn only the text that the person got.
+async function shorten(
+  store: Store,
+  thread: string,
+  { run, text }: { readonly run: string; readonly text: string },
+): Promise<Kept | undefined> {
+  const prefix = prefixof(thread);
+  const near = latest(await store.list(prefix, { last: cfg.near }), run);
+  const old = near ?? latest(await store.list(prefix), run);
+  if (!old) {
+    return undefined;
+  }
+  const { messages } = trim(old.messages, text);
+  await store.set(old.key, { messages });
+  return { key: old.key, messages };
+}
+
 export type Recent = {
   readonly summary?: Summary;
   readonly list: readonly Kept[];
@@ -54,6 +78,8 @@ export type Talks = {
   readonly turns: (thread: string, last?: number) => Promise<readonly ThreadTurn[]>;
   /** Copies the turns up to one run, or all. Returns the copies, none if there is no such run. */
   readonly copy: (from: string, to: string, until: string | undefined) => Promise<readonly Kept[]>;
+  /** Shortens what the agent said in one turn. Returns the turn, if there is one. */
+  readonly cut: (thread: string, run: string, text: string) => Promise<Kept | undefined>;
   readonly drop: (thread: string) => Promise<void>;
   /** Removes the turns that began until a time. A run that ends meanwhile keeps its own. */
   readonly fade: (thread: string, until: number, opts: Omit<Aged, 'age'>) => Promise<void>;
@@ -162,6 +188,7 @@ export function talks(opts: MemoryOptions): Talks {
       }
       return turns(copies);
     },
+    cut: async (thread, run, text) => shorten(store, thread, { run, text }),
     fade: async (thread, until, more) => {
       for await (const { key } of pages(store, prefixof(thread), more)) {
         if (Number(markof(key).split('/')[0]) <= until) {

@@ -15,8 +15,14 @@ import { fence } from '#src/guard/guard';
 import type { Guards } from '#src/guard/guard';
 import type { Remembered } from '#src/memory/memory';
 import { details, root } from '#src/run/scope';
+import type { Scope } from '#src/run/scope';
 import type { Bag } from '#src/tool/exec';
 import type { Out, Schema } from '#src/tool/schema';
+
+// What is kept of a run that was stopped must not be stopped too.
+function lasting(scope: Scope): Scope {
+  return scope.signal.aborted ? { ...scope, signal: new AbortController().signal } : scope;
+}
 
 const defaults = { steps: 20 } as const;
 const nothing: Remembered = { facts: [], messages: [], tools: {} };
@@ -84,7 +90,7 @@ export function build(
         system: [system, goal ? `Your goal: ${goal.text}` : '', ...known.facts],
         history: known.messages,
         messages: input.messages,
-        keep: memory && (async (turn): Promise<void> => memory.save(input, turn, scope)),
+        keep: memory && (async (turn): Promise<void> => memory.save(input, turn, lasting(scope))),
         tools: { ...mine, ...known.tools },
         skills: gear.skills,
         search: gear.search,

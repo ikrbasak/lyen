@@ -87,6 +87,7 @@ export {
   SuspendedError,
   ValidationError,
 } from '#src/run/error';
+export { CutError } from '#src/run/cut';
 export { MovedError } from '#src/run/moved';
 export type { Finished } from '#src/run/finish';
 export type { RunInfo, Status } from '#src/run/record';

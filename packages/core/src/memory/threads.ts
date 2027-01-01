@@ -65,4 +65,19 @@ export type Threads = {
     id: string,
     opts?: { readonly id?: string; readonly until?: string; readonly name?: string },
   ) => Promise<ThreadInfo>;
+  /**
+   * Takes out of a turn what the person did not get, for example because they interrupted the voice
+   * that read the answer out. `text` is what they got of all answers of the run, word for word. What
+   * tools have done stays. Rejects with a {@link NotFoundError} if there is no such turn. A summary
+   * that was made before keeps what it says. For a run that is not over, see {@link CutError}.
+   *
+   * @example
+   * ```ts
+   * await memory.threads.cut("t1", { run, text: "It is sunny in Rome." });
+   * ```
+   */
+  readonly cut: (
+    id: string,
+    turn: { readonly run: string; readonly text: string },
+  ) => Promise<void>;
 };

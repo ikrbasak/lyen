@@ -37,6 +37,7 @@ const names = [
   'mcp',
   'a2a',
   'acp',
+  'voice',
 ];
 
 function run(cmd: string, args: string[], cwd: string): void {

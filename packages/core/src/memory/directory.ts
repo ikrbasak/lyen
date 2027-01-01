@@ -77,6 +77,14 @@ function manage({ list, kept, notes, recall }: Parts): Threads {
       await list.put(info);
       return info;
     },
+    cut: async (id, { run, text }) => {
+      const { user } = await need(id);
+      const turn = await kept.cut(id, run, text);
+      if (!turn) {
+        throw new NotFoundError('run', run);
+      }
+      await recall.learn({ thread: id, user }, [turn], new AbortController().signal);
+    },
   };
   return threads;
 }

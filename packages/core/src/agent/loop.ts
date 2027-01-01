@@ -4,7 +4,7 @@ import { checked, write } from '#src/agent/checked';
 import { compacted } from '#src/agent/compact';
 import { hire } from '#src/agent/crew';
 import type { Crew } from '#src/agent/crew';
-import { finish, silent } from '#src/agent/finish';
+import { finish, leave, silent } from '#src/agent/finish';
 import { hear } from '#src/agent/heard';
 import type { Job, Reply, State } from '#src/agent/job';
 import { spend, within } from '#src/agent/limit';
@@ -35,9 +35,11 @@ async function think(job: Job, old: State): Promise<State> {
     : append(next, [{ role: 'assistant', content: step.blocks }]);
 }
 
-async function work(first: Job, crew: Crew, start: State): Promise<Reply<unknown>> {
+type Now = { state: State };
+
+async function work(first: Job, crew: Crew, now: Now): Promise<Reply<unknown>> {
   const { scope } = first;
-  let state = start;
+  let { state } = now;
   let job = first;
   for (;;) {
     const before = state;
@@ -61,6 +63,7 @@ async function work(first: Job, crew: Crew, start: State): Promise<Reply<unknown
       state = await think(job, state);
     }
     if (state !== before) {
+      now.state = state;
       await scope.save?.(state);
     }
   }
@@ -80,8 +83,12 @@ export async function loop(first: Job): Promise<Reply<unknown>> {
   const crew = hire(first.scope, tasks ? { ...state, tasks } : state, async (call, scope) =>
     runaside(job, call, scope),
   );
+  const now: Now = { state };
   try {
-    return await work({ ...job, scope: crew.scope }, crew, state);
+    return await work({ ...job, scope: crew.scope }, crew, now);
+  } catch (error) {
+    await leave(job, now.state, state.messages.length);
+    throw error;
   } finally {
     job.press?.close();
     await crew.close();

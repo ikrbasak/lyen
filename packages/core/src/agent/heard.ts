@@ -32,8 +32,16 @@ function isresult(value: unknown): value is ResultBlock {
   return typeof value === 'object' && value !== null && 'failed' in value;
 }
 
-// Gives up the calls that have not finished, so that the model can answer.
-function giveup({ scope }: Job, state: State, calls: readonly CallBlock[]): State {
+/**
+ * Gives up the calls that have not finished, so that the model can answer.
+ *
+ * @param job - The agent's settings and the run it is part of.
+ * @param state - How far the agent is.
+ * @param calls - The open calls.
+ * @returns The state with a result for each call.
+ */
+export function giveup(job: Job, state: State, calls: readonly CallBlock[]): State {
+  const { scope } = job;
   const done = doneof(state.calls);
   const content = calls.map((call, at): ResultBlock => {
     const { id, name } = call;

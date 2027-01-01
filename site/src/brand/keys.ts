@@ -16,20 +16,14 @@ function chapter(step: 1 | -1): void {
 }
 
 /**
- * Makes `j`, `k` and `g h` work, and lights up each key that is pressed.
+ * Makes `j` and `k` work, and `g` with a second key, which leads to another page.
  *
- * @param home - Where `g h` leads.
+ * @param pages - Where each second key leads.
  */
-export function keys(home: string): void {
-  let first = 0;
-  document.querySelector('[data-next]')?.addEventListener('click', () => {
-    chapter(1);
-  });
+export function keys(pages: ReadonlyMap<string, string>): void {
+  let first = Number.NEGATIVE_INFINITY;
   document.addEventListener('keydown', (event) => {
     const { key, metaKey, ctrlKey, altKey, timeStamp, target } = event;
-    document
-      .querySelector(`[data-key="${CSS.escape(key.toLowerCase())}"]`)
-      ?.toggleAttribute('data-down', true);
     if (
       metaKey ||
       ctrlKey ||
@@ -38,19 +32,16 @@ export function keys(home: string): void {
     ) {
       return;
     }
-    if (key === 'j') {
+    const page = timeStamp - first < cfg.pair ? pages.get(key) : undefined;
+    first = Number.NEGATIVE_INFINITY;
+    if (page !== undefined) {
+      location.assign(page);
+    } else if (key === 'j') {
       chapter(1);
     } else if (key === 'k') {
       chapter(-1);
     } else if (key === 'g') {
       first = timeStamp;
-    } else if (key === 'h' && timeStamp - first < cfg.pair) {
-      location.assign(home);
-    }
-  });
-  document.addEventListener('keyup', () => {
-    for (const one of document.querySelectorAll<HTMLElement>('[data-down]')) {
-      delete one.dataset.down;
     }
   });
 }

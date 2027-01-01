@@ -1,8 +1,11 @@
-// The colors as `theme.css` has them, so that the brand page cannot say something else.
+// The colors as the styles have them, so that the brand page cannot say something else.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-const css = readFileSync(path.resolve('src/styles/theme.css'), 'utf8');
+const styles = {
+  dark: readFileSync(path.resolve('src/styles/theme.css'), 'utf8'),
+  light: readFileSync(path.resolve('src/styles/brand-print.css'), 'utf8'),
+} as const;
 
 const cfg = {
   /** How bright each part of a color looks, and the numbers of WCAG 2.2. */
@@ -12,10 +15,11 @@ const cfg = {
   places: 1,
 } as const;
 
-function value(name: string): string {
-  const found = new RegExp(`${name}: (?<hex>#[0-9a-f]{6});`, 'u').exec(css)?.groups?.hex;
+function value(name: string, from: keyof typeof styles = 'dark'): string {
+  const line = new RegExp(`${name}: (?<hex>#[0-9a-f]{6})(?: !important)?;`, 'u');
+  const found = line.exec(styles[from])?.groups?.hex;
   if (found === undefined) {
-    throw new Error(`theme.css has no ${name}`);
+    throw new Error(`The ${from} styles have no ${name}`);
   }
   return found;
 }
@@ -39,41 +43,79 @@ function contrast(one: string, two: string): number {
 
 const ground = value('--sl-color-black');
 
+// A page of the documentation in squares: the header, the menu with the chosen page, a heading, text
+// and code. Each letter is the first one of a color.
+const page = [
+  'WW............LLLL.Q',
+  'LLLLLLLLLLLLLLLLLLLL',
+  'QQQ.L..WWWWWWW......',
+  'QQ..L...............',
+  'RWW.L..TTTTTTTTTTT..',
+  'QQQ.L..TTTTTTT......',
+  'QQ..L..PPPPPPPPPPPP.',
+  '....L..PTTPQQQQPPPP.',
+  'QQQ.L..PPPQQTTTTPPP.',
+  'QQ..L..PPPPPPPPPPPP.',
+].flatMap((row) => row.split(''));
+
 const colors = [
-  { name: 'Ground', variable: '--sl-color-black', use: 'The page', squares: 118 },
-  { name: 'Panel', variable: '--panel', use: 'Code, notes, dialogs', squares: 38 },
-  { name: 'Line', variable: '--line', use: 'Borders', squares: 16 },
-  { name: 'Quiet', variable: '--sl-color-gray-3', use: 'What is read second', squares: 10 },
-  { name: 'Text', variable: '--sl-color-gray-2', use: 'Text', squares: 12 },
+  { letter: '.', name: 'Ground', variable: '--sl-color-black', use: 'The page' },
+  { letter: 'P', name: 'Panel', variable: '--panel', use: 'Code, notes, dialogs' },
+  { letter: 'L', name: 'Line', variable: '--line', use: 'Borders' },
+  { letter: 'Q', name: 'Quiet', variable: '--sl-color-gray-3', use: 'What is read second' },
+  { letter: 'T', name: 'Text', variable: '--sl-color-gray-2', use: 'Text' },
   {
+    letter: 'W',
     name: 'White',
     variable: '--sl-color-white',
-    use: 'Headings, the body of the logo',
-    squares: 5,
+    use: 'Headings and the logo',
   },
   {
+    letter: 'R',
     name: 'Rose',
     variable: '--sl-color-accent',
-    use: 'What fits, what is chosen, what matters now',
-    squares: 1,
+    use: 'What fits, or is chosen',
   },
   {
+    letter: '',
     name: 'Pale',
     variable: '--sl-color-accent-high',
     use: 'Rose on a rose background',
-    squares: 0,
   },
-  { name: 'Deep', variable: '--sl-color-accent-low', use: 'A background for rose', squares: 0 },
+  { letter: '', name: 'Deep', variable: '--sl-color-accent-low', use: 'A background for rose' },
   {
+    letter: '',
     name: 'Amber',
     variable: '--wrong',
-    use: 'Errors. Red next to rose would look the same',
-    squares: 0,
+    use: 'Errors, as red looks like rose',
   },
 ] as const;
 
-/** Each color: its name, its variable, what it is for, and how many of 200 squares it gets. */
-export const palette = colors.map(({ name, variable, use, squares }) => {
+/** Each color: its name, its variable, what it is for, and how many squares of the page have it. */
+export const palette = colors.map(({ letter, name, variable, use }) => {
   const hex = value(variable);
+  const squares = page.filter((one) => one === letter).length;
   return { name, variable, use, squares, hex, contrast: contrast(hex, ground).toFixed(cfg.places) };
 });
+
+const prints = [
+  { name: 'Paper', variable: '--ground', use: 'The page' },
+  { name: 'Panel', variable: '--panel', use: 'Code and notes' },
+  { name: 'Line', variable: '--line', use: 'Borders' },
+  { name: 'Quiet', variable: '--quiet', use: 'What is read second' },
+  { name: 'Text', variable: '--text', use: 'Text' },
+  { name: 'Ink', variable: '--white', use: 'Headings and the logo' },
+  { name: 'Dark rose', variable: '--rose', use: 'What fits, or is chosen' },
+] as const;
+
+/** The colors for a light ground, such as paper, with their contrast on it. */
+export const paper = prints.map(({ name, variable, use }) => {
+  const hex = value(variable, 'light');
+  const ratio = contrast(hex, value('--ground', 'light')).toFixed(cfg.places);
+  return { name, use, hex, contrast: ratio };
+});
+
+/** The color of each square of the page, row by row. There are 200, and exactly one is rose. */
+export const wall = page.map(
+  (letter) => colors.find((one) => one.letter === letter)?.name ?? 'Ground',
+);

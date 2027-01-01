@@ -1,0 +1,47 @@
+# The brand page
+
+`/brand/` tells how Lyen looks, sounds and behaves, like a case study. It must be unlike every other page, and prove what it says. `docs/design.md` says what each part does now. This file says what must stay true when it changes.
+
+## Screen
+
+- No usual header or footer. The only way out at the top is the logo, which turns into an arrow with `home`. The head of the arrow gets rose while it forms. `--part` drives the arrow and the word, so they cannot drift apart.
+- **The rose piece is the thread.** It lies above everything (`z-index` 10), except the dark copies of words.
+- It goes **straight** from socket to socket. Lanes at the side that avoid words were tried and dropped, because it looked lost there.
+- A socket takes it at **80%** of the height of the window, from the top, and lets it go at **50%**.
+- The gap between body and piece is as wide in the bend as on the straight parts, because their corners are circles around one point. So the piece always has the corner `--round`. Measure the gap after any change to a socket.
+- Each section with a place for it has a socket, also the logo below "The word has the same corner".
+- Always the same socket: `G` of the keys, `core` of the packages. It does not follow the mouse.
+- The first picture follows the cover of the printed guide, which the owner likes: the whole mark with room around it, the title, and a line of facts. Dropped before: a body in a shade of the ground (hard to see), a small mark in the corner (bland), and a mark cut off by the window with the title across it.
+- On the way to the socket on paper the rose gets darker bit by bit, and lighter again after it. Never switch a color at once when the piece arrives.
+- The edge of a socket stays until the piece fills it.
+- A word in a socket is white on the page and dark on the piece, cut exactly at its edge. `ink.ts` does that with a copy, and a socket must not have a layer of its own, or the copy lies below the piece.
+- The full stop of "lien" is the piece. It grows with the weight of the type, and blinks.
+- `G`, `E` and `R` are links to the quickstart, the examples and the reference, and work as `g g`, `g e` and `g r`, as in the documentation. The one that is pointed at gets a rose border.
+- The run starts only when Run is clicked, and Run can only be clicked while the piece is in it. With less motion it always can. It never starts by itself. Its squares are gray, in the shape of the piece, and come one by one, row by row, within a second. A wave through them was dropped. While it measures, only the text says so. Runs that fly through sockets and a line that fills were both dropped.
+- The drawing of the mark has its lines where the mark has edges: 4, 24, 28 and 60 across, and 4, 36, 40 and 60 down. The piece covers the two small circles while it is there. Nothing is drawn on it.
+- Circles of the drawing are closed: a dash as long as the circle leaves a gap, so it is a little longer.
+- The guide says what somebody needs who uses the logo: the room around it (as wide as the stroke), the smallest sizes (the mark 16 px or 5 mm, the logo 64 px or 20 mm wide), what not to do, both sets of colors with their contrast, and how to write the name. The colors for a light ground are read from `brand-print.css`.
+- Nothing about the weight of the page or the number of its requests. Sizes of packages are fine, and measured.
+- In the last section the piece becomes the cursor behind `pnpm add @lyen/core`, and blinks. The command is as wide as the page and copies itself on a click. Dropped before: a mark in the middle (boring), a field of small marks, and the window as a logo (it looked different on each screen).
+- The line at the end is "Now build something that fits.", which the owner chose over others.
+
+## Motion
+
+- The way is worked out once, as keyframes on a `ScrollTimeline`. Never move the piece from a scroll event. Without that timeline, a paused animation follows the scroll.
+- Give each keyframe every value that the animation changes. Without one, the browser drifts to the next that has it.
+- Change a running way with `setKeyframes`. A new animation shows one frame without it.
+- At both ends of a way the piece rests on the page, so that there is no jolt.
+- With less motion, or without the script, each socket is full and nothing else moves. Check both.
+- Fade between colors of the same kind. From `color-mix()` to a plain color, Chrome shows yellow on the way.
+
+## Paper
+
+`brand-print.css` has the looks, and `print.ts` the date. The button "Print this guide" and the print command of the browser give the same.
+
+- It is a document and not a picture of the screen: a cover, then sections, with dark ink on white and the rose for a light ground, `#c2484c`.
+- The cover has the mark and the title, and not the logo at the top as well. It says what it is, the version, the address of the newest one, and **when it was printed**, in UTC, such as `Friday, 1st Jan, 2027 (UTC)`. The date is made at the moment of printing (`beforeprint`) and is **only on the cover**. The other pages have only their number.
+- The end of the screen is not printed. The owner will decide on a last page later.
+- All sockets are full. Samples of colors and the picture of two hundred squares keep the colors of the screen.
+- Leave out what needs a screen: the slider, the run, downloads, and words such as "press" or "follow". Mark those words with `screen`, and what is only for paper with `paper-only`.
+- No heading at the bottom of a page without its text, no picture across two pages, and no page with one line. Check A4 and Letter.
+- Sizes that are named are true: a mark of 128 px is larger than one of 72.

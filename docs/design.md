@@ -37,6 +37,8 @@ The mark fills a square of 56, with a stroke of 20, a gap of 4 and a piece of 32
 
 - `site/src/assets/logo-dark.svg` is the logo, and `site/public/favicon.svg` the mark alone.
 - Never turn, outline or stretch it, and never give the body a color.
+- Keep as much room around it as its stroke is wide. The mark is at least 16 px or 5 mm, and the logo 64 px or 20 mm wide.
+- On a light ground the colors are those of `brand-print.css`. With one ink, or on a picture, the logo is white or black.
 - In a large picture the mark may be cut off at the edge, as in the previews.
 
 ## Parts
@@ -46,7 +48,7 @@ The mark fills a square of 56, with a stroke of 20, a gap of 4 and a piece of 32
 - **Mosaic** (`mosaic.ts`): the piece as a sun over hills, in squares of 13 px. Only on the first page. It is dim behind words, which `data-words` marks, and stands still for people who want less motion.
 - **Previews** (`card.ts`): one picture for each page, made at build time.
 - **Drawings of workflows and graphs** (`scripts/draw.ts`, `flow.css`): made from `.graph` of the code on the page, never by hand. Steps have the shape of the piece, small boxes are what runs between them, cards behind a box mean once for each item, and broken lines are ways that may not be taken. A rose light goes along in the order of the run, and is off for people who want less motion. From left to right where that fits, else from top to bottom.
-- **Brand page** (`brand.astro`, `brand.css`, `src/brand`): this document as a story, at `/brand/`. It has no header or footer, only a link home. Exactly one thing on it is rose: the piece, which goes from socket to socket and waits at the side in between, so that it covers no words. Without the script, or for less motion, each socket is full. Its colors, sizes and contrasts are read from the code when it is built, and its speed is measured on the device of the reader. Never write a number there by hand.
+- **Brand page** (`brand.astro`, `brand.css`, `src/brand`): this document as a story, at `/brand/`. It has no header or footer, only a link home. The piece is the only rose thing on it, besides the sample of the color and the head of the arrow. It goes from socket to socket and always takes the straight way, as a small square. A socket holds it from 80% to 50% of the height of the window. Of the keys, `G` always has it, and the one that is pointed at gets a rose border. Words turn dark exactly where the piece lies on them (`ink.ts`). The first picture is laid out like the cover of the printed guide: the whole mark, the title and a line of facts. On the way to the light section the piece slowly takes the rose for a light ground. The run starts when Run is clicked, which works only while the piece is in it, and never by itself. Its picture has a gray square for each run, in the shape of the piece, and they come one by one, row by row. The two hundred squares are a page of the documentation (`palette.ts`), with exactly one in rose. At the end the piece is the cursor behind the command that installs Lyen. On paper (`brand-print.css`, `print.ts`) it has a cover, dark ink on white, all sockets full, and the date of the print in UTC on the cover. The browser moves it together with the page (`ScrollTimeline`), so do not move it from a scroll event. The logo at the top is white, and turns into an arrow when pointed at: the body is its head, which turns rose, the piece its shaft, and the word becomes `home` in the same letters. Without the script, or for less motion, each socket is full. Its colors, sizes and contrasts are read from the code when it is built, and its speed is measured on the device of the reader. Never write a number there by hand.
 - **Footer** (`Footer.astro`): where to learn, the project, and security. Quiet, and the same on each page.
 - **Notes**: a quiet panel. Only `caution` and `danger` have a rose edge.
 - **Buttons**: at most one filled button on a page. The others are links.
@@ -57,4 +59,5 @@ The mark fills a square of 56, with a stroke of 20, a gap of 4 and a piece of 32
 - **The header is the same on each page**, also on a phone: logo, version, search, menu.
 - **Phones first get room, then looks.** No page scrolls sideways at 320 px, and a finger gets at least 44 px (`pointer: coarse` in `theme.css`).
 - **One key for one action.** `src/keys.ts` has them all, and `?` shows them. Each control can be reached with the keyboard, and shows where the focus is.
+- **Pages that are printed are documents**, with a cover, the date in UTC on it, and page numbers.
 - Plain words, short sentences, no exclamation marks, no emoji.

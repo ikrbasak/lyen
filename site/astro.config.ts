@@ -88,7 +88,8 @@ export default defineConfig({
       options: { variants: variants('jetbrains-mono') },
     },
   ],
-  vite: { worker: { format: 'es', plugins: () => [browser()] } },
+  // The server for writing does not read the plugins of workers, and the build reads only those.
+  vite: { plugins: [browser()], worker: { format: 'es', plugins: () => [browser()] } },
   integrations: [
     home(),
     starlight({

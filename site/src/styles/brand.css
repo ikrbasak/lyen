@@ -3,10 +3,18 @@
 :root {
   --side: clamp(1.25rem, 6vw, 7rem);
   --gap: clamp(7rem, 20vh, 14rem);
+  /* What stands in a large square. */
+  --big: clamp(1.5rem, 5vw, 3.5rem);
   --edge: 1px solid var(--line);
   --round: 37.5%;
+  /* The size of the title on the first picture. */
+  --title: clamp(2.5rem, min(1rem + 5vw, 12svh), 7rem);
+  /* The rose for a light ground. */
+  --dark: #c2484c;
   color-scheme: dark;
   scrollbar-gutter: stable;
+  /* Both need it: the one of the body alone would count for the window, and not for the body. */
+  overflow-x: clip;
   background: var(--ground);
   color: var(--text);
   font: 400 clamp(1.0625rem, 1rem + 0.3vw, 1.25rem) / 1.55 var(--font-text);
@@ -86,6 +94,10 @@ small,
 .note {
   margin-top: 1.5rem;
 }
+/* Only for paper, see `brand-print.css`. */
+.paper-only {
+  display: none;
+}
 ul {
   padding: 0;
   list-style: none;
@@ -121,17 +133,30 @@ header {
   left: var(--side);
 }
 header a {
-  display: inline-flex;
-  gap: 0.5em;
-  align-items: center;
-  min-height: 2.75rem;
-  margin-top: 1rem;
-  font-size: 1rem;
-  font-weight: 560;
-  text-decoration: none;
+  display: block;
+  padding-block: 1rem;
 }
-header a:hover {
-  text-decoration: underline;
+header svg {
+  height: 1.6rem;
+  overflow: visible;
+}
+/* Point at the logo, and `src/brand/arrow.ts` turns it into an arrow, while the word says where it
+   leads. Both follow `--part`, which goes from 0 to 1, so they are always equally far. It is white
+   here, because rose is for what is chosen: the head of the arrow turns rose. */
+header a {
+  --part: 0;
+}
+header a:is(:hover, :focus-visible, :active) {
+  --part: 1;
+}
+header .head {
+  fill: color-mix(in srgb, var(--rose) calc(var(--part) * 100%), var(--white));
+}
+.old {
+  transform: translateY(calc(var(--part) * -104px));
+}
+.new {
+  transform: translateY(calc((1 - var(--part)) * 104px));
 }
 
 /* The piece and its sockets. Without the script, and for less motion, each socket is full. */
@@ -144,40 +169,71 @@ header a:hover {
   color: var(--ground);
 }
 [data-slot='paper'] {
-  background: #c2484c;
+  background: var(--dark);
+}
+/* The dark copy of a word, cut to where the piece is. */
+.ink {
+  position: absolute;
+  z-index: 12;
+  inset: 0;
+  display: none;
+  place-items: center;
+  clip-path: inset(100%);
+  color: var(--ground);
+  user-select: none;
+  pointer-events: none;
+}
+:root[data-live] .ink {
+  display: grid;
 }
 .piece {
   display: none;
 }
 :root[data-live] {
+  /* It lies above everything else on the page, except the dark copies of words, see `ink.ts`. */
   & .piece {
     position: absolute;
-    z-index: 1;
+    z-index: 10;
     top: 0;
     left: 0;
     display: block;
-    background: var(--rose);
+    width: var(--base);
+    height: var(--base);
+    transform-origin: 0 0;
+    will-change: transform;
     pointer-events: none;
-    transition:
-      background 0.3s,
-      transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
   }
-  & .piece[data-deep] {
-    background: #c2484c;
+  & .piece i {
+    display: block;
+    height: 100%;
+    border-end-start-radius: var(--round);
+    background: var(--rose);
+    transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
   }
-  & .piece[data-gone] {
+  & .piece[data-gone] i {
     transform: translate(38%, -38%);
   }
   & [data-slot] {
     background: none;
     color: var(--white);
+    /* No layer of its own, or the copy of its word could not lie above the piece. */
+    z-index: auto;
     box-shadow: inset 0 0 0 1px color-mix(in srgb, currentcolor 28%, transparent);
-    transition: color 0.2s;
   }
+  & [data-gone] .ink {
+    visibility: hidden;
+  }
+  /* The socket takes the color itself, so that its edges are sharp at each size. */
   & [data-full]:not([data-gone]) {
-    box-shadow: none;
+    z-index: 11;
+    background: var(--rose);
     color: var(--ground);
+    box-shadow: none;
   }
+}
+
+:root[data-live] [data-slot='paper'][data-full] {
+  background: var(--dark);
 }
 /* A piece that was taken out of a socket, without motion. */
 :root:not([data-live]) [data-gone] {
@@ -208,19 +264,40 @@ header a:hover {
   width: 57.143%;
   height: 57.143%;
 }
+/* As on the cover of the printed guide: the whole mark with room around it, the title, and a line of
+   facts. The mark is as large as the title beside it allows. */
 .hero .giant {
   position: absolute;
-  top: max(-4vh, -3rem);
-  right: calc(var(--side) * -0.4);
-  width: min(88vh, 62vw);
+  top: clamp(4.5rem, 11svh, 7rem);
+  right: 0;
+  width: min(62svh, 100vw - 2 * var(--side) - 6.9 * var(--title));
 }
 .hero .giant > svg {
-  fill: var(--panel);
+  fill: var(--white);
 }
-.hero .say {
-  position: relative;
-  z-index: 3;
-  pointer-events: none;
+.hero h1 {
+  font-size: var(--title);
+}
+.facts-of {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.25rem 2rem;
+  margin-top: clamp(2rem, 6svh, 4rem);
+  padding-top: 1.25rem;
+  border-top: var(--edge);
+  font-size: 1rem;
+}
+.facts-of dt {
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+.facts-of dd {
+  color: var(--white);
+}
+.facts-of button {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
 }
 .hero p {
   max-width: 27rem;
@@ -243,10 +320,13 @@ figcaption {
   color: var(--quiet);
   font-size: 1rem;
 }
+.code {
+  container-type: inline-size;
+}
 pre {
-  overflow-x: auto;
   color: var(--quiet);
-  font-size: clamp(0.7rem, 0.45rem + 1.1vw, 0.9375rem);
+  /* The longest line has 41 letters and the room around `db`, so no code has to scroll. */
+  font-size: min(0.9375rem, calc(100cqi / 26.5));
   line-height: 1.9;
 }
 pre code {
@@ -308,10 +388,10 @@ pre [data-slot]::after,
 }
 .sheet .spot {
   position: absolute;
-  top: calc(10 / 84 * 100%);
-  left: calc(34 / 84 * 100%);
-  width: calc(32 / 84 * 100%);
-  height: calc(32 / 84 * 100%);
+  top: calc(17 / 92 * 100%);
+  left: calc(34 / 92 * 100%);
+  width: calc(32 / 92 * 100%);
+  height: calc(32 / 92 * 100%);
 }
 .sheet .body {
   fill: var(--panel);
@@ -360,8 +440,17 @@ pre [data-slot]::after,
   align-items: end;
   margin-top: 1.5rem;
 }
-.word svg {
+.logo {
+  position: relative;
   width: min(100%, 34rem);
+}
+/* Where the piece of the mark is in the logo, which is 288 by 104. */
+.logo > [data-slot] {
+  position: absolute;
+  top: calc(4 / 104 * 100%);
+  left: calc(34.857 / 288 * 100%);
+  width: calc(41.143 / 288 * 100%);
+  aspect-ratio: 1;
 }
 .wrong {
   display: grid;
@@ -390,6 +479,53 @@ pre [data-slot]::after,
   stroke-width: 4.5;
 }
 
+/* The room around the logo, and the smallest sizes, drawn at exactly that size. */
+.room {
+  display: grid;
+  gap: clamp(2rem, 6vw, 6rem);
+  align-items: center;
+  margin-top: 1.5rem;
+}
+.clear {
+  width: min(100%, 40rem);
+  fill: var(--white);
+}
+.clear :is(.edge, .unit) {
+  fill: none;
+  stroke: var(--quiet);
+  stroke-width: 0.5;
+}
+.clear .edge {
+  stroke-dasharray: 2 2;
+}
+.clear .unit {
+  fill: color-mix(in srgb, var(--quiet) 18%, transparent);
+}
+.least {
+  margin-block: 1.5rem;
+}
+.least div {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  align-items: center;
+  min-height: 3rem;
+  margin-top: -1px;
+  border-block: var(--edge);
+}
+.least svg {
+  display: block;
+  fill: var(--white);
+}
+.tiny {
+  width: 16px;
+}
+.small {
+  width: 64px;
+}
+.after-wrong {
+  margin-top: 1.5rem;
+}
+
 /* The one light place. */
 .paper {
   display: grid;
@@ -402,6 +538,18 @@ pre [data-slot]::after,
 }
 .paper :is(h2, code) {
   color: #14171a;
+}
+.light {
+  --white: #14171a;
+  --quiet: #566067;
+  --line: #cfd5d9;
+  --panel: #e6eaec;
+  /* The one of the page has the color of its lines in it. */
+  --edge: 1px solid var(--line);
+  grid-column: 1 / -1;
+}
+.light h3 {
+  margin: 0 0 1.5rem;
 }
 .sheet-light {
   position: relative;
@@ -422,60 +570,115 @@ pre [data-slot]::after,
   color: #14171a;
 }
 
-/* Two hundred squares. */
+/* A page in two hundred squares, and its colors next to it. */
+.share {
+  display: grid;
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: center;
+  margin-top: clamp(2rem, 5vw, 4rem);
+}
 .wall {
   display: grid;
   grid-template-columns: repeat(20, 1fr);
-  gap: clamp(3px, 0.6vw, 8px);
-  margin-block: clamp(2rem, 5vw, 4rem);
+  gap: clamp(2px, 0.4vw, 6px);
 }
 .wall span {
   aspect-ratio: 1;
   transition: opacity 0.2s;
 }
+.wall span:not([data-slot]),
+.chip {
+  background: var(--own);
+}
 .wall [data-of='Ground'] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 55%, transparent);
+}
+.wall [data-of='Panel'] {
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .wall[data-some] span:not([data-lit], [data-slot]) {
-  opacity: 0.25;
+  opacity: 0.2;
+}
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  column-gap: clamp(2rem, 4vw, 4rem);
 }
 .list li {
-  border-top: var(--edge);
+  margin-top: -1px;
+  border-block: var(--edge);
 }
 .list button {
   display: grid;
-  grid-template-columns: 7rem 7rem 1fr auto;
-  gap: 0.25rem 1rem;
+  grid-template-columns: 1.75rem 1fr auto;
+  gap: 0.1rem 1rem;
   align-items: baseline;
   width: 100%;
-  min-height: 3.25rem;
-  padding-block: 0.75rem;
+  min-height: 3rem;
+  padding-block: 0.45rem;
+  line-height: 1.4;
   text-align: start;
 }
-.list button:hover {
+.list button:is(:hover, :focus-visible) {
   background: var(--panel);
 }
+.list :is(span, small) {
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+.list span {
+  grid-column: 2;
+}
+.list :is(code, small) {
+  text-align: end;
+}
+/* It has the shape of the piece, and a faint edge, because some are as dark as the ground. */
+.chip {
+  grid-row: 1 / 3;
+  align-self: center;
+  width: 1.75rem;
+  aspect-ratio: 1;
+  border-end-start-radius: var(--round);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--white) 18%, transparent);
+}
 
-/* The two faces. The piece is the dot of an i. */
+.rare {
+  margin-top: 1.5rem;
+}
+
+/* The two faces. */
 .specimen {
   max-width: none;
   color: var(--white);
   font-size: clamp(5rem, 27vw, 24rem);
-  font-weight: 660;
+  --weight: 660;
+  font-weight: var(--weight);
   letter-spacing: -0.05em;
   line-height: 1;
   white-space: nowrap;
 }
-.i {
-  position: relative;
+/* The piece is the full stop. It is a little wider than the strokes of the letters, and grows and
+   shrinks with them. */
+.specimen [data-slot] {
+  --dot: calc(0.14em + (var(--weight) - 660) * 0.00016em);
+  display: inline-block;
+  width: var(--dot);
+  height: var(--dot);
+  margin-inline-start: 0.07em;
 }
-.i [data-slot] {
-  position: absolute;
-  top: 0.205em;
-  left: 50%;
-  width: 0.14em;
-  height: 0.14em;
-  margin-left: -0.07em;
+/* It blinks like a cursor while it is there. The piece itself hides, or it would fill the pause. */
+:root[data-live] {
+  & .piece[data-blink] i {
+    visibility: hidden;
+  }
+  & [data-slot='blink'][data-full] {
+    animation: blink 1.1s steps(1) infinite;
+  }
+}
+@keyframes blink {
+  55% {
+    opacity: 0;
+  }
 }
 .weight {
   display: grid;
@@ -542,13 +745,22 @@ s {
   flex-wrap: wrap;
   gap: clamp(0.75rem, 4vw, 3rem);
 }
-.keys div {
+.keys a {
   width: min-content;
   min-width: clamp(4.5rem, 18vw, 11rem);
   display: grid;
   gap: 0.75rem;
   color: var(--quiet);
   font-size: 1rem;
+  text-decoration: none;
+}
+.keys a:is(:hover, :focus-visible) {
+  & > span {
+    color: var(--white);
+  }
+  & .key.key.key.key {
+    box-shadow: inset 0 0 0 1px var(--rose);
+  }
 }
 .key.key {
   display: grid;
@@ -559,15 +771,12 @@ s {
   border-end-start-radius: var(--round);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--white);
-  font: 500 clamp(1.5rem, 5vw, 3.5rem) var(--font-code);
-  transition: background 0.15s;
+  font: 500 var(--big) var(--font-code);
+  transition: box-shadow 0.15s;
 }
-button.key[data-full],
-:root:not([data-live]) button.key {
+:root .key[data-full],
+:root:not([data-live]) .key[data-slot] {
   color: var(--ground);
-}
-kbd.key[data-down] {
-  background: var(--line);
 }
 .facts {
   display: grid;
@@ -585,15 +794,18 @@ kbd.key[data-down] {
   align-items: center;
   margin-top: clamp(2rem, 5vw, 4rem);
 }
-.race button {
+.run {
   flex: none;
+  display: grid;
+  place-items: center;
   width: clamp(6rem, 20vw, 12rem);
   aspect-ratio: 1;
-  font-size: 1.5em;
-  font-weight: 650;
+  /* With the keyboard, the page stops where the piece is in the square. */
+  scroll-margin-top: 30vh;
+  font: 500 var(--big) var(--font-code);
 }
-.race button:disabled {
-  cursor: progress;
+.run[aria-disabled='true'] {
+  cursor: default;
 }
 .race p {
   min-height: 9.5rem;
@@ -659,33 +871,48 @@ kbd.key[data-down] {
   border-color: var(--white);
 }
 
+/* The piece ends as the cursor behind the first command. The line is as wide as the page. */
 .end {
   display: grid;
-  place-items: center;
+  align-content: center;
   min-height: 100svh;
+  container-type: inline-size;
 }
-.end a {
-  display: grid;
-  gap: 2.5rem;
-  justify-items: center;
-  text-decoration: none;
-}
-.end .giant {
-  width: min(52vh, 70vw);
-}
-.go.go {
+.end h2 {
   max-width: none;
-  margin: 0;
-  font-size: clamp(1.5rem, 1rem + 2.5vw, 3rem);
-  font-weight: 660;
-  letter-spacing: -0.03em;
-  text-align: center;
+  margin-bottom: clamp(1rem, 2.5vw, 2rem);
+  font-size: clamp(1.5rem, 1rem + 1.6vw, 2.75rem);
 }
-.end a:hover .go {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
+.command {
+  color: var(--white);
+  font: 500 7.8cqi / 1.25 var(--font-code);
+  letter-spacing: -0.02em;
+  text-align: start;
 }
-
+.command span {
+  white-space: nowrap;
+}
+.command [data-slot] {
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  margin-inline-start: 0.14em;
+}
+.end p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  max-width: none;
+  margin-top: clamp(2rem, 6vw, 4rem);
+}
+@media (max-width: 40rem) {
+  .command {
+    font-size: 14cqi;
+  }
+  .command > span {
+    display: block;
+  }
+}
 .said {
   position: fixed;
   z-index: 4;
@@ -709,7 +936,7 @@ kbd.key[data-down] {
   .word {
     grid-template-columns: 1.2fr 1fr;
   }
-  .plan {
+  :is(.plan, .room) {
     grid-template-columns: 1.2fr 1fr;
   }
   .paper {
@@ -719,23 +946,27 @@ kbd.key[data-down] {
     grid-template-columns: 1fr 1fr;
   }
 }
-@media (max-width: 40rem) {
+@media (min-width: 76rem) {
+  .share {
+    grid-template-columns: 1.7fr 1fr;
+    gap: 3.5rem;
+  }
+  .share .list {
+    grid-template-columns: 1fr;
+  }
+}
+/* Here the mark is above the title. */
+@media (max-width: 64rem) and (orientation: portrait) {
+  .hero {
+    --title: clamp(2.75rem, 1rem + 7vw, 7rem);
+    padding-top: calc(5rem + min(74vw, 48svh) + 2.5rem);
+  }
   .hero .giant {
     top: 5rem;
-    right: 0;
-    width: min(100%, 50vh);
+    width: min(74vw, 48svh);
   }
-  .list button {
-    grid-template-columns: 1fr auto;
-  }
-  .list span {
-    grid-row: 2;
-  }
-  .list small {
-    grid-row: 2;
-  }
-  .wall {
-    grid-template-columns: repeat(10, 1fr);
+  .facts-of {
+    grid-template-columns: 1fr 1fr;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -745,15 +976,17 @@ kbd.key[data-down] {
   /* The circles are drawn while the drawing comes into view. */
   @supports (animation-timeline: view()) {
     .rings circle {
-      stroke-dasharray: 1;
+      /* A little longer than the circle, or rounding leaves a gap where its ends meet. */
+      stroke-dasharray: 1.02;
+      stroke-linecap: square;
       animation: draw linear both;
       animation-timeline: view();
-      animation-range: entry 40% cover 45%;
+      animation-range: entry 40% cover 38%;
     }
   }
 }
 @keyframes draw {
   from {
-    stroke-dashoffset: 1;
+    stroke-dashoffset: 1.02;
   }
 }

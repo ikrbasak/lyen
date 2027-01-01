@@ -1,10 +1,12 @@
 ---
 import { Font } from 'astro:assets';
-import { palette } from '#src/brand/palette';
+import { palette, paper, wall } from '#src/brand/palette';
 import { packages } from '#src/brand/weight';
 import { mark } from '#src/mark';
+import { sections } from '#src/sections';
 import { about } from '#src/version';
 import '#src/styles/brand.css';
+import '#src/styles/brand-print.css';
 
 const title = 'Lyen brand guide: logo, colors, type and voice';
 const description =
@@ -12,10 +14,9 @@ const description =
 const url = new URL('/lyen/brand/', Astro.site).href;
 const image = new URL('/lyen/social/brand.png', Astro.site).href;
 
-// The squares of the wall, dark to light, so that it reads like a scale.
-const wall = palette.flatMap(({ name, hex, squares }) =>
-  Array.from({ length: squares }, () => ({ name, hex })),
-);
+// Each in one piece, because a line break before the dot or the cursor would be a space.
+const specimen = 'lien<span data-slot="blink"></span>';
+const command = '@lyen/core<span data-slot="blink"></span>';
 
 const cfg = {
   sizes: { tab: 16, menu: 24, app: 40, card: 72, page: 128 },
@@ -52,13 +53,24 @@ const files = [
   ['lyen-mark-black', 'Mark in black'],
 ];
 
+const [, examples, reference] = sections;
 const rows = [
-  ['g', 'then H: home'],
-  ['j', 'Next chapter'],
-  ['k', 'Chapter before'],
-];
+  ['g', 'Get started', '/lyen/start/quickstart/'],
+  ['e', 'Examples', `/lyen/${examples?.home}/`],
+  ['r', 'Reference', `/lyen/${reference?.home}/`],
+] as const;
 
-const css = `:root {\n${palette.map(({ name, hex }) => `  --lyen-${name.toLowerCase()}: ${hex};`).join('\n')}\n}`;
+const hexes = new Map(palette.map(({ name, hex }) => [name, hex]));
+
+const line = ({ name, hex }: { name: string; hex: string }, place: string): string =>
+  `  --lyen-${place}${name.toLowerCase().replace(' ', '-')}: ${hex};`;
+const css = [
+  ':root {',
+  ...palette.map((one) => line(one, '')),
+  '  /* For a light ground. */',
+  ...paper.map((one) => line(one, 'light-')),
+  '}',
+].join('\n');
 
 const vars = palette.map(({ name, hex }) => `--${name.toLowerCase()}:${hex}`).join(';');
 
@@ -100,11 +112,25 @@ const data = {
   </head>
   <body>
     <header>
-      <a href="/lyen/">
-        <span aria-hidden="true">←</span> Lyen
+      <a href="/lyen/" aria-label="Lyen, home">
+        <svg viewBox="0 0 332 104" aria-hidden="true">
+          <clipPath id="line">
+            <path d="M96 0H332V104H96z" />
+          </clipPath>
+          <g transform="translate(-1.143 -1.143) scale(1.2857)">
+            <path class="head" d={mark.body} />
+            <path class="shaft" d={mark.piece} />
+          </g>
+          <g clip-path="url(#line)">
+            <path class="old" d={mark.word} />
+            <path class="new" d={mark.home} />
+          </g>
+        </svg>
       </a>
     </header>
-    <div class="piece" aria-hidden="true"></div>
+    <div class="piece" aria-hidden="true">
+      <i></i>
+    </div>
 
     <main>
       <section class="hero">
@@ -112,21 +138,49 @@ const data = {
           <svg viewBox="4 4 56 56" aria-hidden="true">
             <path d={mark.body} />
           </svg>
-          <button
-            type="button"
-            data-slot
-            data-take
-            aria-pressed="true"
-            aria-label="The piece in its socket. Press to take it out."
-          ></button>
+          <span data-slot></span>
         </div>
         <div class="say">
           <h1>A socket, and the piece that fits.</h1>
           <p>
-            This is how Lyen looks, sounds and behaves, and why. One thing on this page has a color.
-            Follow it down.
+            This is how Lyen looks, sounds and behaves, and why.{' '}
+            <span class="screen">One piece of this page moves with you. Follow it down.</span>
           </p>
         </div>
+        <dl class="facts-of">
+          <div>
+            <dt>Document</dt>
+            <dd>Brand guide</dd>
+          </div>
+          <div>
+            <dt>Version</dt>
+            <dd>{about.version}</dd>
+          </div>
+          <div class="paper-only">
+            <dt>Printed on</dt>
+            <dd>
+              <time data-printed />
+            </dd>
+          </div>
+          <div class="paper-only">
+            <dt>Newest version</dt>
+            <dd>{url}</dd>
+          </div>
+          <div class="screen">
+            <dt>Logo and colors</dt>
+            <dd>
+              <a href="#take">Take them</a>
+            </dd>
+          </div>
+          <div class="screen">
+            <dt>On paper</dt>
+            <dd>
+              <button type="button" data-print>
+                Print this guide
+              </button>
+            </dd>
+          </div>
+        </dl>
       </section>
 
       <section class="split">
@@ -155,7 +209,8 @@ start({ tools: { user: user(db) } });`}</code></pre>
             <figcaption>With Lyen</figcaption>
             <pre><code>{`const user = tool({
   needs: ['db'],
-  run: ({ input, deps }) => find(deps.db, input.id),
+  run: ({ input, deps }) =>
+    find(deps.db, input.id),
 });
 
 start({ tools: { user }, deps: { `}<button type="button" data-slot data-take aria-pressed="true" aria-label="db. Press to take it away.">db</button>{` } });`}</code></pre>
@@ -177,13 +232,16 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
         <div class="plan">
           <div class="sheet">
             <svg
-              viewBox="-6 -6 84 84"
+              viewBox="-6 -13 92 92"
               role="img"
               aria-label="The mark on its grid. The corner of the piece, the inner and the outer corner of the body are circles of 12, 16 and 36 around the same point."
             >
               <g class="grid">
                 {[4, 24, 28, 60].map((at) => (
-                  <path d={`M${at} -2V68M-2 ${at}H68`} />
+                  <path d={`M${at} -2V68`} />
+                ))}
+                {[4, 36, 40, 60].map((at) => (
+                  <path d={`M-2 ${at}H68`} />
                 ))}
               </g>
               <path class="body" d={mark.body} />
@@ -203,14 +261,14 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
                 <text x="44" y="72">
                   32
                 </text>
-                <text x="71" y="15">
-                  20
+                <text x="81" y="21">
+                  32
                 </text>
-                <text x="71" y="27">
+                <text x="81" y="39">
                   4
                 </text>
-                <text x="71" y="45">
-                  32
+                <text x="81" y="51">
+                  20
                 </text>
               </g>
             </svg>
@@ -244,21 +302,70 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
         </div>
         <h3>The word has the same corner</h3>
         <div class="word">
-          <svg
-            viewBox="0 0 288 104"
-            role="img"
-            aria-label="The logo in white: the mark and the word lyen"
-          >
-            <g transform="translate(-1.143 -1.143) scale(1.2857)">
-              <path d={mark.body} />
-              <path d={mark.piece} />
-            </g>
-            <path d={mark.word} />
-          </svg>
+          <div class="logo">
+            <svg viewBox="0 0 288 104" role="img" aria-label="The logo: the mark and the word lyen">
+              <path transform="translate(-1.143 -1.143) scale(1.2857)" d={mark.body} />
+              <path d={mark.word} />
+            </svg>
+            <span data-slot></span>
+          </div>
           <p>
             Each letter has a stroke of 11, and turns on circles of 11 and 22. They are drawn and
             not typed, so never set the word in a font.
           </p>
+        </div>
+        <h3>Room around it, and no smaller than this</h3>
+        <div class="room">
+          <svg
+            class="clear"
+            viewBox="-22 -22 332 150"
+            role="img"
+            aria-label="The logo with empty room around it, as wide as the stroke of the mark"
+          >
+            <path class="edge" d="M-21.700-21.700h331.400v149.400H-21.700zM4 4h280v98H4z" />
+            <path
+              class="unit"
+              d="M-21.700-21.700H4V4h-25.700zM284-21.700h25.700V4H284zM-21.700 102H4v25.700h-25.700zM284 102h25.700v25.700H284z"
+            />
+            <path
+              transform="translate(-1.143 -1.143) scale(1.2857)"
+              d={`${mark.body}${mark.piece}`}
+            />
+            <path d={mark.word} />
+          </svg>
+          <div>
+            <p>
+              Keep as much room around the logo as the stroke of the mark is wide. Nothing else
+              stands in it, also not the edge of a page.
+            </p>
+            <dl class="least">
+              <div>
+                <dt>
+                  <svg class="tiny" viewBox="4 4 56 56" aria-hidden="true">
+                    <path d={`${mark.body}${mark.piece}`} />
+                  </svg>
+                </dt>
+                <dd>
+                  <b>The mark</b> 16 px, or 5 mm in print
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  <svg class="small" viewBox="4 4 280 98" aria-hidden="true">
+                    <path
+                      transform="translate(-1.143 -1.143) scale(1.2857)"
+                      d={`${mark.body}${mark.piece}`}
+                    />
+                    <path d={mark.word} />
+                  </svg>
+                </dt>
+                <dd>
+                  <b>The logo</b> 64 px wide, or 20 mm in print
+                </dd>
+              </div>
+            </dl>
+            <p>Any smaller, and the gap is too thin to see, so the two parts become one.</p>
+          </div>
         </div>
         <h3>Leave it as it is</h3>
         <ul class="wrong">
@@ -278,6 +385,10 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
             </li>
           ))}
         </ul>
+        <p class="wide after-wrong">
+          No other colors, no shadow and no frame either. Where there is only one ink, or a picture
+          behind it, take the logo in white or in black.
+        </p>
       </section>
 
       <section class="paper">
@@ -293,51 +404,85 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
             Rose is made for the dark. On a light ground it would be pale, so the piece becomes{' '}
             <code>#c2484c</code> and the body <code>#14171a</code>.
           </p>
-          <p>Keep as much room around the mark as its stroke is wide.</p>
+        </div>
+        <div class="light">
+          <h3>The colors for a light ground</h3>
+          <ul class="list">
+            {paper.map(({ name, hex, use, contrast }, index) => (
+              <li>
+                <button type="button" data-copy={hex} data-name={`${name} for a light ground`}>
+                  <i class="chip" style={`--own:${hex}`} />
+                  <b>{name}</b>
+                  <code>{hex}</code>
+                  <span>{use}</span>
+                  <small>{index === 0 ? '' : `${contrast} to 1`}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
       <section class="colors">
         <h2>One square in two hundred</h2>
         <p class="wide">
-          A color that is everywhere says nothing. Rose is for what fits, what is chosen and what
-          matters now. Here are two hundred squares, shared out the way a page of Lyen is.
+          A color that is everywhere says nothing. Here is a page of the documentation in two
+          hundred squares: the menu, a heading, text and code. One of them is rose, for the page
+          that is open.
         </p>
-        <div class="wall" aria-hidden="true">
-          {wall.map(({ name, hex }) =>
-            name === 'Rose' ? (
-              <span data-slot data-of={name} />
-            ) : (
-              <span data-of={name} style={`background:${hex}`} />
-            ),
-          )}
+        <div class="share">
+          <div class="wall" aria-hidden="true">
+            {wall.map((name) => (
+              <span
+                data-slot={name === 'Rose' ? '' : undefined}
+                data-of={name}
+                style={name === 'Rose' ? undefined : `--own:${hexes.get(name)}`}
+              />
+            ))}
+          </div>
+          <ul class="list">
+            {palette
+              .filter(({ squares }) => squares > 0)
+              .map(({ name, hex, use, contrast, squares }) => (
+                <li>
+                  <button type="button" data-copy={hex} data-name={name}>
+                    <i class="chip" data-of={name} style={`--own:${hex}`} />
+                    <b>{name}</b>
+                    <code>{hex}</code>
+                    <span>
+                      {use}, {squares} of 200
+                    </span>
+                    <small>{name === 'Ground' ? '' : `${contrast} to 1`}</small>
+                  </button>
+                </li>
+              ))}
+          </ul>
         </div>
-        <ul class="list">
-          {palette.map(({ name, hex, use, contrast }) => (
-            <li>
-              <button type="button" data-copy={hex} data-name={name}>
-                <b>{name}</b>
-                <code>{hex}</code>
-                <span>{use}</span>
-                <small>{name === 'Ground' ? '' : `${contrast} to 1`}</small>
-              </button>
-            </li>
-          ))}
+        <h3>Three more for the dark, for rare cases</h3>
+        <ul class="list rare">
+          {palette
+            .filter(({ squares }) => squares === 0)
+            .map(({ name, hex, use, contrast }) => (
+              <li>
+                <button type="button" data-copy={hex} data-name={name}>
+                  <i class="chip" data-of={name} style={`--own:${hex}`} />
+                  <b>{name}</b>
+                  <code>{hex}</code>
+                  <span>{use}</span>
+                  <small>{contrast} to 1</small>
+                </button>
+              </li>
+            ))}
         </ul>
         <p class="note">
-          Press a color to copy it. The last number is its contrast on the ground: text needs 4.5.
+          <span class="screen">Press a color to copy it.</span> The last number is its contrast on
+          the ground: text needs 4.5.
         </p>
       </section>
 
       <section class="type">
         <h2>Two voices, two faces</h2>
-        <p class="specimen" aria-hidden="true">
-          l
-          <span class="i">
-            ı<span data-slot></span>
-          </span>
-          en
-        </p>
+        <p class="specimen" aria-hidden="true" set:html={specimen} />
         <label class="weight">
           <span>
             Weight <output>660</output>
@@ -386,41 +531,35 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
             ))}
           </tbody>
         </table>
+        <h3>The name in a sentence</h3>
+        <p class="wide">
+          It is Lyen, with one capital letter. It is lowercase only in the logo and in code, such as{' '}
+          <code>@lyen/core</code>, and never LYEN.
+        </p>
       </section>
 
       <section class="calm">
         <h2>Nothing moves by itself</h2>
         <div class="keys">
-          {rows.map(([key, what]) => (
-            <div>
-              {key === 'j' ? (
-                <button
-                  type="button"
-                  class="key"
-                  data-key={key}
-                  data-next
-                  data-slot
-                  aria-label="J: next chapter"
-                >
-                  J
-                </button>
-              ) : (
-                <kbd class="key" data-key={key}>
-                  {key?.toUpperCase()}
-                </kbd>
-              )}
-              <span>{what}</span>
-            </div>
+          {rows.map(([key, name, page]) => (
+            <a href={page} data-key={key}>
+              <kbd class="key" data-slot={key === 'g' ? '' : undefined}>
+                {key.toUpperCase()}
+              </kbd>
+              <span>{name}</span>
+            </a>
           ))}
         </div>
         <div class="facts">
           <p>
-            <b>A page never jumps.</b> A menu lies above the text and does not push it. So far, this
-            page has shifted by <output data-shift>0</output>.
+            <b>A page never jumps.</b> A menu lies above the text and does not push it.{' '}
+            <span class="screen">
+              So far, this page has shifted by <output data-shift>0</output>.
+            </span>
           </p>
           <p>
-            <b>One key for one action.</b> Each control can be reached without a mouse. Try the keys
-            above.
+            <b>One key for one action.</b> Each control can be reached without a mouse. Press G and
+            then one of the letters above.
           </p>
           <p>
             <b>A finger gets 44 pixels.</b> And no page scrolls sideways, down to a window of 320.
@@ -435,16 +574,16 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
       <section class="speed">
         <h2>How many runs fit in one frame?</h2>
         <p class="wide">
-          A screen with 60 frames a second draws one in 16.7 ms. This button loads the real{' '}
+          A screen with 60 frames a second draws one in 16.7 ms. The square below loads the real{' '}
           <code>@lyen/core</code> and runs a workflow with three steps on your device. Each run
           checks its input, hands over a client and saves its progress in memory.
         </p>
         <div class="race">
-          <button type="button" data-slot data-run aria-label="Run it on this device">
-            <span>Run</span>
+          <button type="button" class="run" data-slot data-run>
+            Run
           </button>
           <p aria-live="polite" data-answer>
-            Nothing is loaded or measured until you press it. It takes about two seconds.
+            Nothing is loaded or measured until Run is pressed. It takes about two seconds.
           </p>
         </div>
         <canvas aria-hidden="true"></canvas>
@@ -466,12 +605,10 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
             </li>
           ))}
         </ul>
-        <p class="note">
-          Measured when this page was built, from version {about.version}.<span data-page></span>
-        </p>
+        <p class="note">Measured when this page was built, from version {about.version}.</p>
       </section>
 
-      <section class="take">
+      <section class="take" id="take">
         <h2>Take it with you</h2>
         <p class="wide">
           Use the logo to say that something is made with Lyen or works with it. The files are in
@@ -491,34 +628,56 @@ start({ tools: { user }, deps: { `}<button type="button" data-slot data-take ari
               Copy the colors as CSS
             </button>
           </li>
+          <li>
+            <button type="button" data-print>
+              Print this guide <small>PDF or paper</small>
+            </button>
+          </li>
         </ul>
+        <p class="paper-only">All files are at {url}</p>
       </section>
 
       <section class="end">
-        <a href="/lyen/start/quickstart/" aria-label="Build your first agent">
-          <span class="giant">
-            <svg viewBox="4 4 56 56" aria-hidden="true">
-              <path d={mark.body} />
-            </svg>
-            <span data-slot></span>
-          </span>
-          <h2 class="go">Now build something that fits.</h2>
-        </a>
+        <h2>Now build something that fits.</h2>
+        <button
+          type="button"
+          class="command"
+          data-copy="pnpm add @lyen/core"
+          data-name="The command"
+          aria-label="Copy the command pnpm add @lyen/core"
+        >
+          <span>pnpm add</span> <span set:html={command} />
+        </button>
+        <p>
+          <a href="/lyen/start/quickstart/">Quickstart</a>
+          <a href={`/lyen/${examples?.home}/`}>Examples</a>
+          <a href={about.home}>GitHub</a>
+        </p>
       </section>
     </main>
     <p class="said" role="status"></p>
 
     <script>
+      import { arrow } from '#src/brand/arrow';
       import { follow } from '#src/brand/follow';
       import { keys } from '#src/brand/keys';
       import { parts } from '#src/brand/parts';
+      import { print } from '#src/brand/print';
 
       const piece = document.querySelector<HTMLElement>('.piece');
       if (piece) {
         follow(piece);
       }
-      keys('/lyen/');
+      const home = document.querySelector<HTMLElement>('header a');
+      if (home) {
+        arrow(home);
+      }
+      const pages = [...document.querySelectorAll<HTMLAnchorElement>('[data-key]')].map(
+        (one): [string, string] => [one.dataset.key ?? '', one.href],
+      );
+      keys(new Map([['h', '/lyen/'], ...pages]));
       parts();
+      print();
     </script>
   </body>
 </html>

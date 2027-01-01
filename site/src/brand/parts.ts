@@ -1,11 +1,10 @@
 // The parts of the brand page that answer: the piece that comes out, the colors, the weight of the
-// type, the run, and what the browser knows about this page.
+// type, the run, and how much this page has shifted.
+import { squares } from '#src/brand/squares';
+
 const cfg = {
   frame: 16.67,
   said: 1800,
-  kilo: 1000,
-  /** A square in the picture of a frame, with its gap, in pixels. */
-  cell: { most: 14, least: 3, gap: 0.3 },
   places: 3,
 } as const;
 
@@ -68,67 +67,61 @@ function copy(): void {
 function weigh(): void {
   const input = document.querySelector<HTMLInputElement>('.weight input');
   input?.addEventListener('input', () => {
-    document.querySelector<HTMLElement>('.specimen')?.style.setProperty('font-weight', input.value);
+    document.querySelector<HTMLElement>('.specimen')?.style.setProperty('--weight', input.value);
     text('.weight output', input.value);
     document.dispatchEvent(new Event('slot'));
   });
 }
 
-// One white square for each run that fits into a frame.
-function picture(runs: number): void {
-  const canvas = document.querySelector('canvas');
-  const pen = canvas?.getContext('2d');
-  if (!canvas || !pen) {
-    return;
-  }
-  const { clientWidth: width, clientHeight: height } = canvas;
-  canvas.width = width * devicePixelRatio;
-  canvas.height = height * devicePixelRatio;
-  pen.scale(devicePixelRatio, devicePixelRatio);
-  const { most, least, gap } = cfg.cell;
-  const cell = Math.max(Math.min(Math.sqrt((width * height) / runs), most), least);
-  const row = Math.floor(width / cell);
-  pen.fillStyle = getComputedStyle(canvas).color;
-  for (let index = 0; index < runs; index += 1) {
-    const side = cell * (1 - gap);
-    pen.fillRect((index % row) * cell, Math.floor(index / row) * cell, side, side);
-  }
-}
-
-function race(): void {
-  const button = document.querySelector<HTMLButtonElement>('[data-run]');
-  button?.addEventListener('click', () => {
-    button.disabled = true;
-    text('[data-answer]', 'Running on your device, in a thread of its own. The page stays free.');
-    const worker = new Worker(new URL('bench.ts', import.meta.url), { type: 'module' });
-    const end = (words: string): void => {
-      text('[data-answer]', words);
-      button.disabled = false;
-      worker.terminate();
-    };
-    worker.addEventListener('message', ({ data }: MessageEvent<{ time: number }>) => {
-      const runs = Math.floor(cfg.frame / data.time);
-      picture(runs);
-      end(
-        `${runs.toLocaleString('en')} runs fit in one frame here. One takes ${data.time.toFixed(cfg.places)} ms, the median of five rounds. Each square below is a run.`,
-      );
-    });
-    worker.addEventListener('error', () => {
-      end('This browser could not run it.');
-    });
+function run(done: () => void): void {
+  text('[data-answer]', 'Running on your device, in a thread of its own. The page stays free.');
+  const worker = new Worker(new URL('bench.ts', import.meta.url), { type: 'module' });
+  const end = (words: string): void => {
+    text('[data-answer]', words);
+    worker.terminate();
+    done();
+  };
+  worker.addEventListener('message', ({ data }: MessageEvent<{ time: number }>) => {
+    const runs = Math.floor(cfg.frame / data.time);
+    squares(runs);
+    end(
+      `${runs.toLocaleString('en')} runs fit in one frame here. One takes ${data.time.toFixed(cfg.places)} ms, the median of five rounds. Each square below is a run.`,
+    );
+  });
+  worker.addEventListener('error', () => {
+    end('This browser could not run it.');
   });
 }
 
-function page(): void {
-  const all = [
-    ...performance.getEntriesByType('navigation'),
-    ...performance.getEntriesByType('resource'),
-  ].filter((one) => one instanceof PerformanceResourceTiming);
-  const size = all.reduce((sum, { encodedBodySize }) => sum + encodedBodySize, 0) / cfg.kilo;
-  text(
-    '[data-page]',
-    `This page took ${all.length} requests and ${Math.round(size)} kB, fonts included.`,
-  );
+// It runs on a click, one at a time, and only while the piece is in the square. For less motion the
+// piece does not travel, and each square is always full.
+function race(): void {
+  const button = document.querySelector<HTMLElement>('[data-run]');
+  if (!button) {
+    return;
+  }
+  const root = document.documentElement;
+  const state = { isBusy: false };
+  const isReady = (): boolean =>
+    !state.isBusy && ('full' in button.dataset || !('live' in root.dataset));
+  const tell = (): void => {
+    button.ariaDisabled = String(!isReady());
+  };
+  button.addEventListener('click', () => {
+    if (!isReady()) {
+      return;
+    }
+    state.isBusy = true;
+    tell();
+    run(() => {
+      state.isBusy = false;
+      tell();
+    });
+  });
+  const watch = new MutationObserver(tell);
+  watch.observe(button, { attributeFilter: ['data-full'] });
+  watch.observe(root, { attributeFilter: ['data-live'] });
+  tell();
 }
 
 function shift(): void {
@@ -151,7 +144,6 @@ export function parts(): void {
   copy();
   weigh();
   race();
-  addEventListener('load', page);
   if (PerformanceObserver.supportedEntryTypes.includes('layout-shift')) {
     shift();
   } else {

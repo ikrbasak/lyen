@@ -37,7 +37,7 @@ const kinds: Readonly<Record<Api, Kind>> = {
     from: 'openai',
     make: 'createOpenAI',
     path: '/v1',
-    id: 'gpt-5',
+    id: 'gpt-6.2-sol',
   },
   compatible: {
     from: 'openai-compatible',
@@ -49,7 +49,7 @@ const kinds: Readonly<Record<Api, Kind>> = {
     from: 'anthropic',
     make: 'createAnthropic',
     path: '/v1',
-    id: 'claude-sonnet-4-5',
+    id: 'claude-sonnet-5-6',
   },
   google: {
     from: 'google',

@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import { cached, createCache, mockModel } from '#src/index';
-import type { Line, MockModel } from '#src/index';
+import type { Line, MockModel, Span, Tags } from '#src/index';
 import { begin, boot, context, held, said, shared } from '#test/talk/talk';
 
 const line = (prompt: string): Line => ({ prompt, thread: 't', user: 'ada' });
@@ -17,6 +17,22 @@ async function asked(model: MockModel, count: number): Promise<void> {
 }
 
 describe('saying something in a conversation', () => {
+  test('a run has the tags of the message that started it', async () => {
+    const seen: (Tags | undefined)[] = [];
+    const trace = {
+      start: ({ tags }: { readonly tags?: Tags | undefined }): Span => {
+        seen.push(tags);
+        return { end: vi.fn<Span['end']>(), fail: vi.fn<Span['fail']>() };
+      },
+    };
+    const app = boot(mockModel(['Hello']), { trace });
+    begin(app);
+    const { run } = await app.say('chat', line('Hi'), { ...opts, tags: { plan: 'free' } });
+    await app.result('chat', String(run));
+
+    expect(seen).toStrictEqual([{ plan: 'free' }, { plan: 'free' }]);
+  });
+
   test('starts a run, and the next one knows what was said', async () => {
     const model = mockModel(['Hello', 'Fine']);
     const app = boot(model);

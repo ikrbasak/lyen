@@ -1,0 +1,23 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    // Astro writes the types of the pages when it builds.
+    "typecheck": { "dependsOn": ["build"] },
+    "lint": { "dependsOn": ["build"] },
+    "build": {
+      "outputs": ["dist/**", ".astro/**/*.d.ts"],
+      "env": ["DOCS_RELEASED"],
+      // Only for the link to the pull request, so a result from the cache can have that of another.
+      "passThroughEnv": ["GITHUB_REF"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!*.md",
+        "$TURBO_ROOT$/docs/design.md",
+        "$TURBO_ROOT$/docs/scope.md",
+        "$TURBO_ROOT$/examples/*/README.md",
+        "$TURBO_ROOT$/examples/*/src/**",
+        "$TURBO_ROOT$/packages/*/README.md"
+      ]
+    }
+  }
+}

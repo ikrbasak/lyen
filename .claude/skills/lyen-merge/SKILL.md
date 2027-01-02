@@ -42,6 +42,6 @@ Never push. That needs its own request from the owner, and goes to a branch with
 
 ## After it
 
-- Update `PROGRESS.md` and the order of work in `docs/mastra.md`: goal, proof, decisions, known limits.
+- Update `PROGRESS.md` and the order of work in `.local/mastra.md`: goal, proof, decisions, known limits.
 - Before `git worktree remove`, look at `git status --short` and `git log alpha..HEAD` there. Both must be empty. Then `git branch -d`, never `-D`.
 - Tell the owner what is new for users and its limits, not how the merge went.

@@ -31,4 +31,8 @@ export { discord } from '#src/discord/discord';
 export type { DiscordOptions } from '#src/discord/discord';
 export { telegram } from '#src/telegram/telegram';
 export type { TelegramOptions } from '#src/telegram/telegram';
+export { teams } from '#src/teams/teams';
+export type { TeamsOptions } from '#src/teams/teams';
+export { whatsapp } from '#src/whatsapp/whatsapp';
+export type { WhatsAppOptions } from '#src/whatsapp/whatsapp';
 export type { Fetch } from '#src/http';

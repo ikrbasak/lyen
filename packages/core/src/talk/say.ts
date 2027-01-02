@@ -29,7 +29,7 @@ export async function say(
   hub: Hub,
   name: string,
   line: Line,
-  { id: own, busy = 'join', delay = 0, context }: LooseSay,
+  { id: own, busy = 'join', delay = 0, context, tags }: LooseSay,
 ): Promise<Said> {
   const { thread, user } = line;
   const id = own ?? newid();
@@ -37,7 +37,17 @@ export async function say(
   await owned(hub, name, line);
   const who = await hash({ name, user, context });
   const from = Date.now() + delay;
-  const note = { id, own: own !== undefined, who, name, input, context, busy, from };
+  const note = {
+    id,
+    own: own !== undefined,
+    who,
+    name,
+    input,
+    context,
+    busy,
+    from,
+    ...(tags && { tags }),
+  };
   await post(hub.store, thread, note);
   const run = await advance(hub, thread);
   if (!run) {

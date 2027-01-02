@@ -1,0 +1,65 @@
+---
+import SocialIcons from 'virtual:starlight/components/SocialIcons';
+import { Icon } from '@astrojs/starlight/components';
+import Tabs from '#src/components/Tabs.astro';
+
+// The menu of phones for pages without a sidebar. It looks like the one of Starlight, and `theme.css`
+// styles the buttons of both, so the header is the same on each page.
+---
+
+<button popovertarget="menu" class="sl-menu-button sl-flex md:sl-hidden" aria-label="Menu">
+  <Icon name="bars" class="open" />
+  <Icon name="close" class="close" />
+</button>
+<div popover id="menu">
+  <Tabs />
+  <div class="end">
+    <SocialIcons />
+  </div>
+</div>
+
+<style>
+  button :global(.close),
+  button:has(+ :popover-open) :global(.open) {
+    display: none;
+  }
+  button:has(+ :popover-open) :global(.close) {
+    display: block;
+  }
+  #menu {
+    position: fixed;
+    inset: var(--sl-nav-height) 0 0;
+    width: 100%;
+    height: auto;
+    padding: 0.5rem var(--sl-nav-pad-x);
+    border: 0;
+    background: var(--sl-color-black);
+    color: inherit;
+  }
+  #menu :global(nav) {
+    display: grid;
+    gap: 0;
+  }
+  #menu :global(nav a) {
+    padding-block: 0.9rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 1.125rem;
+    color: var(--sl-color-white);
+  }
+  .end :global(a) {
+    color: var(--sl-color-gray-3);
+  }
+  .end {
+    display: flex;
+    padding-block: 1rem;
+  }
+  :global(body:has(#menu:popover-open)) {
+    overflow: hidden;
+  }
+  @media (min-width: 50rem) {
+    button,
+    #menu {
+      display: none;
+    }
+  }
+</style>

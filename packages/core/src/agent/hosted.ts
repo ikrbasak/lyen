@@ -69,13 +69,13 @@ export function owed(specs: readonly HostedSpec[], state: State): boolean {
 
 /** Tells whoever streams a run what a model wrote. */
 export type Teller = {
-  readonly tell: (part: Exclude<ModelPart, { type: 'finish' }>) => void;
+  readonly tell: (part: Exclude<ModelPart, { type: 'finish' | 'warning' }>) => void;
   /** Ends the calls that will get no result, so that nobody waits for one. */
   readonly close: (blocks: readonly Block[]) => void;
 };
 
 function happening(
-  part: Exclude<ModelPart, { type: 'finish' }>,
+  part: Exclude<ModelPart, { type: 'finish' | 'warning' }>,
   message: string,
   path: readonly string[],
 ): Event | undefined {

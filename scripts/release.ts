@@ -27,6 +27,10 @@ async function version(name: string | undefined): Promise<void> {
   console.log(next);
   if (actions !== undefined && output !== undefined) {
     const sha = commit(branch, `chore: release ${next}`);
+    if (sha === undefined) {
+      console.log(`::notice::${branch} has moved. The run of the newer push releases this too`);
+      return;
+    }
     appendFileSync(output, `version=${next}\ncommit=${sha}\n`);
   }
 }

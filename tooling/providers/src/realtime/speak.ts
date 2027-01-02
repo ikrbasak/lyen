@@ -5,9 +5,15 @@ import type { Item, Running, Spoken, State } from '#src/realtime/state';
 
 type Turn = { readonly state: State; readonly run: Running; readonly answer: Spoken };
 
+type Said = { readonly text: string | undefined; readonly phase: string; readonly at: number };
+
 // Says the words one by one, until someone cancels.
-async function words({ state, run, answer }: Turn, item: Item, about: Json): Promise<void> {
-  const pieces = answer.say?.split(/(?<= )/u) ?? [];
+async function words(
+  { state, run, answer }: Turn,
+  text: string,
+  { item, about }: { readonly item: Item; readonly about: Json },
+): Promise<void> {
+  const pieces = text.split(/(?<= )/u);
   for (const [at, piece] of pieces.entries()) {
     if (at === answer.hold) {
       await run.stop.promise;
@@ -25,23 +31,23 @@ async function words({ state, run, answer }: Turn, item: Item, about: Json): Pro
   }
 }
 
-async function message(turn: Turn): Promise<readonly Json[]> {
-  const { state, run, answer } = turn;
+async function message(turn: Turn, { text, phase, at }: Said): Promise<readonly Json[]> {
+  const { state, run } = turn;
   const { send, id } = state;
-  if (answer.say === undefined) {
+  if (text === undefined || run.cancelled) {
     return [];
   }
   const item: Item = { id: id('item'), kind: 'assistant', text: '', ms: 0 };
-  const own = { id: item.id, type: 'message', role: 'assistant' };
-  const about = { response_id: run.id, item_id: item.id, output_index: 0, content_index: 0 };
+  const own = { id: item.id, type: 'message', role: 'assistant', phase };
+  const about = { response_id: run.id, item_id: item.id, output_index: at, content_index: 0 };
   send({
     type: 'response.output_item.added',
     response_id: run.id,
-    output_index: 0,
+    output_index: at,
     item: { ...own, status: 'in_progress', content: [] },
   });
   add(state, item);
-  await words(turn, item, about);
+  await words(turn, text, { item, about });
   send({ type: 'response.output_audio.done', ...about });
   send({ type: 'response.output_audio_transcript.done', ...about, transcript: item.text });
   const status = run.cancelled ? 'incomplete' : 'completed';
@@ -77,7 +83,10 @@ export async function respond(turn: Turn): Promise<void> {
     response: { ...base, status: 'in_progress', output: [], usage: null },
   });
   await breathe();
-  const output = [...(await message(turn)), ...call(turn)];
+  const first = await message(turn, { text: answer.first, phase: 'commentary', at: 0 });
+  const at = first.length;
+  const last = await message(turn, { text: answer.say, phase: 'final_answer', at });
+  const output = [...first, ...last, ...call(turn)];
   const ended = answer.fail === undefined ? 'completed' : 'failed';
   const status = run.cancelled ? 'cancelled' : ended;
   const error = { type: 'server_error', code: 'server_error', message: answer.fail };

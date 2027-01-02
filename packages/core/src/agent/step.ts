@@ -39,7 +39,7 @@ export function add(left: Usage, right: Usage): Usage {
   };
 }
 
-type Piece = Exclude<ModelPart, { type: 'finish' }>;
+type Piece = Exclude<ModelPart, { type: 'finish' | 'warning' }>;
 
 type Words = Extract<Piece, { type: 'text' | 'reasoning' }>;
 
@@ -99,6 +99,8 @@ async function call(model: Model, req: ModelRequest, scope: Scope, make: Make): 
     req.signal.throwIfAborted();
     if (part.type === 'finish') {
       ({ reason, usage } = part);
+    } else if (part.type === 'warning') {
+      scope.log.warn({ model: model.id, run: scope.id }, part.text);
     } else {
       const at = put(part);
       if (!filter) {
@@ -121,6 +123,7 @@ async function traced(model: Model, req: ModelRequest, scope: Scope, make: Make)
     input: req,
     run: scope.id,
     parent: scope.span,
+    tags: scope.tags,
     data: { messages: req.messages.length, tools: req.tools.length },
   });
   try {

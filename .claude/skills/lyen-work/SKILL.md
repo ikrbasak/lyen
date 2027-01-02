@@ -11,7 +11,7 @@ description: How to build one target in the Lyen repo, from the worktree to a si
 
 1. In a worktree, compare `git rev-parse --show-toplevel` with the main checkout, and `git log -1` with `alpha`. Work on an old base costs a hard rebase later.
 2. `mise trust`, `eval "$(mise env -s zsh)"`, `pnpm install --frozen-lockfile`, `pnpm turbo run build --concurrency=2`. Type-aware lint and the other packages read the built types of core, so build core again after changing its types.
-3. `docs/` and `.claude/execution/` are ignored by Git, so a worktree does not have them. Read them in the main checkout, and put what belongs there in your report.
+3. `.local/` and `.claude/execution/` are ignored by Git, so a worktree does not have them. Read them in the main checkout, and put what belongs there in your report.
 4. Read a similar feature with its tests before you design yours.
 
 Never run a bare `git stash`: all worktrees share one stack. Make a temporary commit instead.
@@ -26,7 +26,7 @@ zsh "$(git rev-parse --show-toplevel)/.claude/skills/lyen-work/scripts/check.sh"
 
 Before the last commit, run every check from the table in `CLAUDE.md`. Several agents may share the machine, so pass `--concurrency=2` to turbo in a worktree. Run slow parts that do not depend on each other at the same time, but never leave one out.
 
-Rerun a new test a few times if it depends on time or on several processes. A test that fails sometimes is a bug, not noise.
+Rerun a new test a few times if it depends on time or on several processes. A test that fails sometimes is a bug, not noise: `lyen-test` says how to find it.
 
 ## Lint
 
@@ -48,6 +48,8 @@ The rules are strict on purpose. Change the code, never the rule. What usually w
 A cast is not a fix. If a type does not follow, use a type guard, `satisfies`, a better generic or an overload, as `build` in `packages/core/src/agent/agent.ts` does.
 
 ## Test
+
+`lyen-test` says where a test belongs. In short:
 
 - See the test fail for the right reason first.
 - Models are scripted: `mockModel` for most, `packages/core/test/hosted.ts` for raw parts of a stream. No live calls.

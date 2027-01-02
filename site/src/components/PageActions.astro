@@ -1,0 +1,75 @@
+---
+type Props = { path: string };
+
+const file = `/lyen/${Astro.props.path}.md`;
+const question = encodeURIComponent(
+  `Read ${new URL(file, Astro.site)} and help me use it. All pages: ${new URL('/lyen/llms.txt', Astro.site)}`,
+);
+---
+
+<page-actions class="not-content" data-file={file}>
+  <button type="button">Copy as Markdown</button>
+  <a href={file}>View as Markdown</a>
+  <a href={`https://claude.ai/new?q=${question}`} target="_blank" rel="noreferrer">
+    Ask Claude
+  </a>
+  <a href={`https://chatgpt.com/?q=${question}`} target="_blank" rel="noreferrer">
+    Ask ChatGPT
+  </a>
+</page-actions>
+
+<script>
+  const shown = 2000;
+
+  class PageActions extends HTMLElement {
+    connectedCallback(): void {
+      const button = this.querySelector('button');
+      button?.addEventListener('click', async () => {
+        const before = button.textContent;
+        try {
+          const res = await fetch(this.dataset.file ?? '');
+          await navigator.clipboard.writeText(await res.text());
+          button.textContent = 'Copied';
+        } catch {
+          button.textContent = 'Could not copy';
+        }
+        setTimeout(() => {
+          button.textContent = before;
+        }, shown);
+      });
+    }
+  }
+  customElements.define('page-actions', PageActions);
+</script>
+
+<style>
+  page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin-top: 0.25rem;
+  }
+  button,
+  a {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 0.3em;
+    cursor: pointer;
+  }
+  button:hover,
+  a:hover {
+    color: var(--sl-color-white);
+    text-decoration-color: currentColor;
+  }
+  @media (pointer: coarse) {
+    page-actions {
+      row-gap: 0;
+    }
+  }
+</style>

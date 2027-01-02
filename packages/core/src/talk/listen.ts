@@ -7,7 +7,8 @@ import type { Outcome } from '#src/run/tape';
 import type { Tracker } from '#src/run/track';
 import { channel } from '#src/talk/mail';
 import { owned } from '#src/talk/owner';
-import { latest } from '#src/talk/turn';
+import { begun, latest } from '#src/talk/turn';
+import type { Turn } from '#src/talk/turn';
 import type { Heard, ListenOptions, Talking } from '#src/talk/types';
 import { whole } from '#src/talk/whole';
 import { attach } from '#src/worker/follow';
@@ -142,12 +143,21 @@ async function recall(ear: Ear, last: number, after = 0): Promise<number> {
   return turns.at(-1)?.time ?? after;
 }
 
+// Whether a run was saved. A process notes the next run of a conversation first, and one that is only
+// noted looks like one that is over.
+async function ready({ hub, thread }: Ear, turn: Turn): Promise<boolean> {
+  const row = await hub.saved.peek(turn.run);
+  return row !== undefined || begun(hub.store, thread, turn);
+}
+
 async function walk(ear: Ear, last: number): Promise<void> {
   const { hub, thread, signal } = ear;
   // Read first, so that a run that ends now is in what is recalled.
-  let turn = await latest(hub.store, thread);
+  const newest = await latest(hub.store, thread);
+  let turn = newest && (await ready(ear, newest)) ? newest : undefined;
   const from = await recall(ear, last);
-  let at = turn?.at ?? -1;
+  // One that is not saved yet is still to come.
+  let at = turn?.at ?? (newest?.at ?? 0) - 1;
   for (;;) {
     await (turn && follow(ear, turn.run));
     const old = at;
@@ -155,7 +165,7 @@ async function walk(ear: Ear, last: number): Promise<void> {
       signal,
       look: async () => {
         const next = await latest(hub.store, thread);
-        return next && next.at > old ? next : undefined;
+        return next && next.at > old && (await ready(ear, next)) ? next : undefined;
       },
     });
     ({ at } = turn);

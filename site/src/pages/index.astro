@@ -1,0 +1,363 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import Install from '#src/components/Install.astro';
+import Journal from '#src/components/Journal.astro';
+import Rings from '#src/components/Rings.astro';
+import Socket from '#src/components/Socket.astro';
+
+const can = [
+  {
+    name: 'Build',
+    parts: [
+      [
+        'agents/agents',
+        'Agents',
+        'Models that call tools, workflows and other agents until they have an answer.',
+      ],
+      [
+        'workflows/workflows',
+        'Workflows and graphs',
+        'Steps in one line, or nodes that run as soon as they can. The compiler checks each hand-over.',
+      ],
+      [
+        'memory/memory',
+        'Memory',
+        'Conversations, facts about a user, and earlier turns found by meaning.',
+      ],
+      [
+        'memory/search',
+        'Search in documents',
+        'By meaning, by words or both, with HTML and PDF files as sources.',
+      ],
+    ],
+  },
+  {
+    name: 'Keep control',
+    parts: [
+      [
+        'agents/people',
+        'Approval and questions',
+        'A tool can ask a person and wait for days, without holding a process.',
+      ],
+      [
+        'agents/guards',
+        'Guards',
+        'Check or change what goes in and out, also while the answer is still written.',
+      ],
+      [
+        'workflows/queue',
+        'Queue, schedules and limits',
+        'Workers share the database you have. There is no other service to run.',
+      ],
+      ['quality/evals', 'Evals', 'Score answers in CI, compare versions, and watch live runs.'],
+    ],
+  },
+  {
+    name: 'Connect',
+    parts: [
+      [
+        'connect/mcp',
+        'MCP, A2A and ACP',
+        'Use tools and agents of others, and offer yours to them and to editors.',
+      ],
+      [
+        'connect/chat-platforms',
+        'Chat platforms',
+        'Slack, Microsoft Teams, Discord, Telegram and WhatsApp.',
+      ],
+      [
+        'connect/voice',
+        'Voice',
+        'Read answers out while they are written, or talk in a live call.',
+      ],
+      [
+        'connect/sandbox',
+        'Sandbox and browser',
+        'Programs in a container, and web pages only on the hosts you allow.',
+      ],
+    ],
+  },
+];
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'Lyen: AI agents with typed dependencies',
+    template: 'splash',
+    pagefind: false,
+    description:
+      'A TypeScript framework for AI agents and workflows. Tools declare the clients they need, and the compiler checks that they get them.',
+  }}
+>
+  <div class="home not-content">
+    <section class="hero">
+      <Rings />
+      <div class="pitch" data-near>
+        <h1 id="_top">Tools say what they need. The compiler checks that they get it.</h1>
+        <p class="lead">
+          Lyen is a TypeScript framework for AI agents and workflows. It is a library, so it runs in
+          the app and on the server you already have.
+        </p>
+        <Install />
+        <div class="go">
+          <a class="plain" href="/lyen/start/quickstart/">
+            Build your first agent
+          </a>
+          <a class="plain" href="/lyen/examples/">
+            See the examples
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="say">
+        <h2>Nothing is hidden</h2>
+        <p>
+          A tool names the clients it needs, and gets only those. Leave one out of{' '}
+          <code>start</code>, and the app does not compile.
+        </p>
+      </div>
+      <Socket />
+    </section>
+
+    <section>
+      <div class="say">
+        <h2>A run outlives its process</h2>
+        <p>
+          Every finished step is saved to your store. When a process dies, another worker goes on
+          from there. When a run waits for a person, nothing waits with it.{' '}
+          <a class="plain" href="/lyen/workflows/recovery/">
+            How recovery works
+          </a>
+        </p>
+      </div>
+      <Journal />
+    </section>
+
+    <section>
+      <h2>What you can build with it</h2>
+      <div class="can">
+        {can.map(({ name, parts }) => (
+          <div>
+            <h3>{name}</h3>
+            <ul>
+              {parts.map(([to, title, text]) => (
+                <li>
+                  <a href={`/lyen/${to}/`}>
+                    <b>{title}</b>
+                    <span>{text}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="last">
+      <div>
+        <h2>Any model, your keys</h2>
+        <p>
+          Every provider of the AI SDK works, and a second one can step in when the first fails.
+          Keys stay in your process: Lyen does not save them, log them or show them to a model.
+        </p>
+        <a class="plain" href="/lyen/agents/models/">
+          Choose a model
+        </a>
+      </div>
+      <div>
+        <h2>Docs that agents can read</h2>
+        <p>
+          Every page is also plain Markdown: add <code>.md</code> to its address. Start with{' '}
+          <a class="plain" href="/lyen/llms.txt">
+            llms.txt
+          </a>
+          , or give all guides at once with{' '}
+          <a class="plain" href="/lyen/llms-full.txt">
+            llms-full.txt
+          </a>
+          .
+        </p>
+        <a class="plain" href="/lyen/project/agents/">
+          Use Lyen with a coding agent
+        </a>
+      </div>
+    </section>
+  </div>
+</StarlightPage>
+
+<style>
+  /* The page is as wide as the window, and its first screen begins right below the header. */
+  :global(.content-panel:has(~ .content-panel .home)) {
+    display: none;
+  }
+  :global(.content-panel:has(.home)) {
+    --side: max(1.25rem, 6vw, (100vw - 90rem) / 2);
+    padding: 0;
+  }
+  :global(.sl-container:has(.home)) {
+    max-width: none;
+  }
+  :global(.content-panel:has(.home) .end) {
+    padding-inline: var(--side);
+  }
+  .home {
+    display: grid;
+    gap: clamp(4.5rem, 9vw, 8.5rem);
+    padding-bottom: 5rem;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    color: var(--sl-color-gray-2);
+  }
+  section {
+    min-width: 0;
+    padding-inline: var(--side);
+  }
+  .hero {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-items: end;
+    min-height: calc(100svh - var(--sl-nav-height));
+    padding-block: 22svh 1.5rem;
+    overflow: hidden;
+  }
+  .pitch {
+    width: fit-content;
+  }
+  h1 {
+    max-width: 9.8em;
+    font-size: clamp(2.1rem, 11vw, 3.75rem);
+    font-weight: 680;
+    line-height: 1;
+    letter-spacing: -0.045em;
+    color: var(--sl-color-white);
+    text-wrap: balance;
+  }
+  h2 {
+    font-size: clamp(2rem, 1.4rem + 2.4vw, 3.5rem);
+    font-weight: 660;
+    line-height: 1.02;
+    letter-spacing: -0.04em;
+    color: var(--sl-color-white);
+    text-wrap: balance;
+  }
+  p {
+    max-width: 34rem;
+    text-wrap: pretty;
+  }
+  .lead {
+    max-width: 37rem;
+    margin-block: 1.5rem 1.75rem;
+    font-size: clamp(1.0625rem, 0.95rem + 0.4vw, 1.25rem);
+    line-height: 1.5;
+  }
+  .go {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.625rem;
+    margin-top: 0.625rem;
+  }
+  .go .plain {
+    padding-block: 0.6rem;
+  }
+  .plain {
+    color: var(--sl-color-white);
+    text-decoration: underline;
+    text-decoration-color: var(--sl-color-accent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+  }
+  .plain:hover {
+    color: var(--sl-color-text-accent);
+  }
+  .say {
+    display: grid;
+    gap: 1.25rem 6vw;
+    align-items: end;
+    margin-bottom: clamp(2rem, 4vw, 3.5rem);
+  }
+  .can {
+    display: grid;
+    gap: 2.75rem 4vw;
+    margin-top: clamp(2rem, 4vw, 3.5rem);
+  }
+  h3 {
+    padding-bottom: 0.875rem;
+    font-size: 0.9688rem;
+    font-weight: 500;
+    color: var(--sl-color-gray-3);
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li a {
+    display: block;
+    padding-block: 1rem 1.25rem;
+    border-top: 1px solid var(--line);
+    text-decoration: none;
+    transition: border-color 0.15s;
+  }
+  li b,
+  li span {
+    display: block;
+  }
+  li b {
+    font-size: 1.25rem;
+    font-weight: 620;
+    letter-spacing: -0.02em;
+    color: var(--sl-color-white);
+    transition: color 0.15s;
+  }
+  li span {
+    margin-top: 0.25rem;
+    font-size: 0.9688rem;
+    line-height: 1.5;
+    color: var(--sl-color-gray-3);
+  }
+  li a:hover {
+    border-color: var(--sl-color-accent);
+  }
+  li a:hover b {
+    color: var(--sl-color-accent-high);
+  }
+  .last {
+    display: grid;
+    gap: 0.875rem;
+  }
+  .last > div {
+    padding: clamp(1.375rem, 2.5vw, 2.25rem);
+    border: 1px solid var(--line);
+    border-radius: 0.625rem;
+  }
+  .last h2 {
+    font-size: clamp(1.5rem, 1.2rem + 1vw, 2.125rem);
+  }
+  .last p {
+    margin-block: 1rem;
+  }
+  code {
+    font-family: var(--__sl-font-mono);
+    font-size: 0.9em;
+  }
+  @media (min-width: 62rem) {
+    .hero {
+      align-items: center;
+      padding-block: 2.5rem;
+    }
+    h1 {
+      font-size: clamp(2.5rem, min(5.3vw, 11svh), 6rem);
+    }
+    .say,
+    .last {
+      grid-template-columns: 1fr 1fr;
+    }
+    .can {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+</style>

@@ -26,7 +26,7 @@ const chat = agent({
   description: 'Answers questions',
   instructions: 'Be brief.',
   // The second model is used if the first one fails before it answers.
-  model: [model('anthropic/claude-sonnet-5-6'), model('openai/gpt-5')],
+  model: [model('anthropic/claude-sonnet-5-6'), model('openai/gpt-6.2-sol')],
   retry: { max: 2, delay: 500 },
 });
 ```
@@ -40,7 +40,7 @@ The next model gets the whole conversation, also what another provider wrote. Id
 ```ts
 import { adapt } from '@lyen/ai-sdk';
 
-const model = adapt(openai('gpt-5'));
+const model = adapt(openai('gpt-6.2-sol'));
 ```
 
 ## Answers with data
@@ -62,7 +62,7 @@ A tool can show a model pictures, with `attach` of `@lyen/core`. Providers take 
 | `none`    | The model reads a line that says that there is a file. For models that take no pictures   |
 
 ```ts
-const blind = adapt(groq('llama-3.3-70b-versatile'), { files: 'none' });
+const blind = adapt(groq('openai/gpt-oss-120b'), { files: 'none' });
 const model = router({ openai, anthropic }, { files: 'message' }); // for all of its models
 ```
 
@@ -81,7 +81,7 @@ import { adapt, hosted } from '@lyen/ai-sdk';
 
 const news = agent({
   ...rest,
-  model: adapt(openai('gpt-5')),
+  model: adapt(openai('gpt-6.2-sol')),
   hosted: { web: hosted(openai.tools.webSearch({ searchContextSize: 'low' })) },
 });
 
@@ -93,7 +93,7 @@ A tool that you have to run yourself, such as a shell, is a compile error.
 An agent with models of several providers needs a tool of each. A model sees only those of its own provider, and works without the others:
 
 ```ts
-model: [model('openai/gpt-5'), model('anthropic/claude-sonnet-5-6')],
+model: [model('openai/gpt-6.2-sol'), model('anthropic/claude-sonnet-5-6')],
 hosted: {
   web: hosted(openai.tools.webSearch()),
   search: hosted(anthropic.tools.webSearch_20250305()),
@@ -118,7 +118,10 @@ const memory = createMemory({ store, recall });
 ```ts
 import { listener, speaker } from '@lyen/ai-sdk';
 
-const voice = speaker(elevenlabs.speech('eleven_flash_v2_5'), { voice: 'Rachel', format: 'mp3' });
+const voice = speaker(elevenlabs.speech('eleven_flash_v2_5'), {
+  voice: '21m00Tcm4TlvDq8ikWAM',
+  format: 'mp3',
+});
 for await (const { data } of voice.speak('Hello there.', signal)) file.write(data);
 
 const ear = listener(openai.transcription('gpt-transcribe'));
@@ -164,6 +167,23 @@ Text, thoughts, sources, files and tool calls show up as usual. Besides that:
 - Errors only say that something went wrong. Pass `error` to write your own texts.
 - The run goes on when the browser goes away. To stop it instead, pass `{ signal: req.signal }` to `app.stream`.
 - `chunks` gives the same pieces without a response, for example for a WebSocket.
+
+### Tools that the browser runs
+
+A tool that only asks is done by whoever answers, so the page can do what a server cannot:
+
+```ts
+const place = tool({
+  id: 'place',
+  name: 'Place',
+  description: 'Finds out where the user is',
+  input: z.object({}),
+  needs: [],
+  run: async ({ ask }) => ask({ tool: 'place' }, z.object({ city: z.string() })),
+});
+```
+
+The page sees the `data-question` with the `tool`, does the work, and sends the result to a route of yours. That calls `app.resume('chat', run, result)`, or `app.answer(run, result)` for a run of a worker. The schema checks the result, but a browser can send anything that fits, so do not trust it more than what the user types. Check in the route that the run belongs to the user.
 
 ## Settings for one provider
 

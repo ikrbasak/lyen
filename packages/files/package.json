@@ -56,10 +56,19 @@
     "@lyen/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "oxlint": "catalog:",
+    "pdfjs-dist": "catalog:",
     "tsdown": "catalog:",
     "tsrs": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "pdfjs-dist": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "pdfjs-dist": {
+      "optional": true
+    }
   },
   "engines": {
     "node": ">=26"

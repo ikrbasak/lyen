@@ -1,0 +1,44 @@
+---
+const { prev, next } = Astro.locals.starlightRoute.pagination;
+---
+
+{(prev || next) && (
+  <nav aria-label="Pages before and after" class="print:hidden">
+    {prev && (
+      <a href={prev.href} rel="prev" title="Page before (p)">
+        <span aria-hidden="true">←</span> {prev.label}
+      </a>
+    )}
+    {next && (
+      <a href={next.href} rel="next" title="Next page (n)">
+        {next.label} <span aria-hidden="true">→</span>
+      </a>
+    )}
+  </nav>
+)}
+
+<style>
+  nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+  }
+  a {
+    font-size: var(--sl-text-sm);
+    font-weight: 500;
+    color: var(--sl-color-gray-2);
+    text-decoration: none;
+  }
+  a[rel='next'] {
+    margin-inline-start: auto;
+    text-align: end;
+  }
+  a:hover {
+    color: var(--sl-color-white);
+  }
+  span {
+    color: var(--sl-color-text-accent);
+  }
+</style>

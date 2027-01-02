@@ -1,9 +1,13 @@
 # Lyen
 
+[![npm](https://img.shields.io/npm/v/@lyen/core)](https://www.npmjs.com/package/@lyen/core) [![npm alpha](https://img.shields.io/npm/v/@lyen/core/alpha)](https://www.npmjs.com/package/@lyen/core?activeTab=versions) [![release](https://github.com/ikrbasak/lyen/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/ikrbasak/lyen/actions/workflows/release.yml) [![license](https://img.shields.io/github/license/ikrbasak/lyen)](LICENSE) [![pkg.pr.new](https://pkg.pr.new/badge/ikrbasak/lyen)](https://pkg.pr.new/~/ikrbasak/lyen) [![maintained with changesets](https://img.shields.io/badge/maintained%20with-changesets-176de3)](https://github.com/changesets/changesets) [![built with Starlight](https://astro.badg.es/v2/built-with-starlight/tiny.svg)](https://starlight.astro.build)
+
 > [!WARNING]
 > Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
 
 A lightweight, TypeScript-first framework for AI tools with typed dependency injection. The name is a respelling of the French _lien_, meaning "link".
+
+The [documentation](https://ikrbasak.github.io/lyen/) has guides, examples and the reference.
 
 Tools declare the clients they need. The runtime passes them in, fully typed, with no factory wrappers.
 
@@ -37,7 +41,7 @@ const data = await app.run('user', { id: '1' });
 - [`@lyen/files`](packages/files) turns HTML and PDF files into text to search.
 - [`@lyen/sandbox`](packages/sandbox) lets agents run programs and work on files.
 - [`@lyen/browser`](packages/browser) lets agents use web pages, only on the hosts that you allow.
-- [`@lyen/chat`](packages/chat) lets agents talk to people on Slack, Discord and Telegram.
+- [`@lyen/chat`](packages/chat) lets agents talk to people on Slack, Microsoft Teams, Discord, Telegram and WhatsApp.
 - [`@lyen/skills`](packages/skills) loads skills from `SKILL.md` files.
 - [`@lyen/mcp`](packages/mcp) uses the tools of MCP servers, and offers an app as one.
 - [`@lyen/a2a`](packages/a2a) uses agents of other frameworks over the A2A protocol, and offers your own to them.
@@ -135,7 +139,7 @@ await user.run({ input: { id: '1' }, deps: { db: fake } });
 
 ## Status
 
-Early development. Nothing is published to npm yet. See [`examples/basic`](examples/basic) for a program that runs.
+Early development. All packages are on npm with one shared version. The tests use local servers that speak the formats of model providers and chat platforms, and none of these has been tried for real yet. See [`examples`](examples) for programs that run, [`docs/scope.md`](docs/scope.md) for what Lyen does not do, and [`docs/adr`](docs/adr) for the reasons behind it.
 
 ## Development
 

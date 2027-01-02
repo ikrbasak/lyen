@@ -88,6 +88,7 @@ export type AgentOptions<
    * it was reached, also when the tries ran out.
    */
   readonly goal?: Goal<Pick<TDeps, TKey>, Out<TOutput>>;
+  /** Settings of the model, such as the temperature, and `extra` for one provider. */
   readonly settings?: Settings;
   /**
    * When to give up. 20 steps by default. `cost` needs models with a price, see `priced`. Tokens and

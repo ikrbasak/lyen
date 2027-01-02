@@ -76,6 +76,16 @@ export type DiscordMock = {
   readonly tell: (name: string, data: unknown) => void;
   /** How many milliseconds between heartbeats, and whether to answer them. */
   readonly pulse: { every: number; answers: boolean };
+  /** What Discord says about connections, and how many the bot needs at least. */
+  readonly size: {
+    shards: number;
+    least: number;
+    width: number;
+    remaining: number;
+    reset: number;
+    /** What it says after it refused a connection. */
+    grown: number;
+  };
 };
 
 const route = /^\/channels\/(?<channel>\d+)\/messages(?:\/(?<id>\d+))?(?:\/(?<more>\w+))?$/u;
@@ -130,9 +140,15 @@ function reply(state: State, url: string, asked: Asked): Told {
     return { status: 401, body: { code: 0, message: '401: Unauthorized' } };
   }
   if (path === '/gateway/bot') {
-    return { body: { url: url.replace('http', 'ws'), shards: 1 } };
+    const { shards, width, remaining, reset } = state.size;
+    const limit = { total: 1000, remaining, reset_after: reset, max_concurrency: width };
+    return { body: { url: url.replace('http', 'ws'), shards, session_start_limit: limit } };
   }
   return path.startsWith('/interactions/') ? { status: 204, body: '' } : message(state, asked);
+}
+
+function countof(data: unknown): number {
+  return z.object({ shard: z.tuple([z.number(), z.number()]) }).parse(data).shard[1];
 }
 
 function hear(state: State, line: WebSocket, url: string, { op, data }: Frame): void {
@@ -141,7 +157,10 @@ function hear(state: State, line: WebSocket, url: string, { op, data }: Frame): 
   if (op === 1 && pulse.answers) {
     line.send(framed(11, {}));
   }
-  if (op === 2) {
+  if (op === 2 && countof(data) < state.size.least) {
+    state.size.shards = state.size.grown;
+    line.close(4011);
+  } else if (op === 2) {
     const ready = { session_id: 's1', resume_gateway_url: url.replace('http', 'ws') };
     const hello = framed(0, ready, { name: 'READY', seq: sent.length + 1 });
     sent.push(hello);
@@ -167,6 +186,7 @@ export async function discordmock(): Promise<DiscordMock> {
     lines: new Set(),
     sent: [],
     pulse: { every: 60_000, answers: true },
+    size: { shards: 1, least: 1, width: 1, remaining: 1000, reset: 1, grown: 1 },
     texts: () => state.shown.map(({ text }) => text),
   };
   const own = { url: '' };

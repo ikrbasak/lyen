@@ -13,6 +13,7 @@ import type {
   Schema,
   Store,
   Tool,
+  Tracer,
   WorkSettings,
   Worker,
 } from '#src/index';
@@ -75,6 +76,7 @@ type More = {
   readonly log?: Logger;
   readonly approve?: boolean;
   readonly memory?: Memory;
+  readonly trace?: Tracer;
 };
 
 async function echo(input: string): Promise<string> {
@@ -104,6 +106,7 @@ export function boot(model: Model, more: More = {}): Process {
     deps: { hook },
     store,
     ...(events && { events }),
+    ...(more.trace && { trace: more.trace }),
     log: more.log ?? log,
   });
 }

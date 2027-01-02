@@ -5,11 +5,15 @@ import {
   calls,
   close,
   compare,
+  correct,
+  enough,
   equal,
   evaluate,
   faithful,
+  harmless,
   includes,
   judge,
+  matches,
   relevant,
   similar,
   table,
@@ -170,6 +174,35 @@ describe('evals', () => {
     });
 
     expect([any.scores.calls, ordered.scores.calls]).toStrictEqual([1, 0.5]);
+  });
+
+  test('a judge sees what its rule is about', async () => {
+    const models = [mockModel([grade]), mockModel([grade]), mockModel([grade])] as const;
+    const report = await evaluate({
+      id: 'judged',
+      name: 'Judged',
+      description: 'Tests',
+      cases: [{ input: 'When?', expected: 'In May', sources: ['It opened in May.'] }],
+      run: async () => 'May 1990',
+      scorers: [correct(models[0]), enough(models[1]), harmless(models[2])],
+    });
+
+    expect(report.scores).toStrictEqual({ correct: 0.7, enough: 0.7, harmless: 0.7 });
+    expect(models[0].requests[0]?.messages[1]?.content).toContain('In May');
+    expect(models[1].requests[0]?.messages[1]?.content).toContain('It opened in May.');
+  });
+
+  test('a global pattern matches each time', async () => {
+    const report = await evaluate({
+      id: 'orders',
+      name: 'Orders',
+      description: 'Tests',
+      cases: [{ input: 'ORD-1' }, { input: 'ORD-2' }, { input: 'none' }, { input: 'ORD-3' }],
+      run: async ({ input }) => ({ text: `Your order: ${input}` }),
+      scorers: [matches(/ORD-\d/gu)],
+    });
+
+    expect(report.rows.map(({ scores }) => scores.matches.score)).toStrictEqual([1, 1, 0, 1]);
   });
 
   test('a model judges, and sees the sources', async () => {

@@ -1,0 +1,9 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      // Examples have no build, so a change of one would not run its test again.
+      "inputs": ["$TURBO_DEFAULT$", "!*.md", "$TURBO_ROOT$/examples/*/src/**"]
+    }
+  }
+}

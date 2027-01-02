@@ -1,7 +1,8 @@
 import { APICallError } from '@ai-sdk/provider';
+import type { LanguageModelV4StreamPart } from '@ai-sdk/provider';
 import { createKit } from '@lyen/core';
 import { pino } from 'pino';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { adapt, router } from '#src/index';
 import { fake, finish } from '#test/fake';
@@ -70,6 +71,34 @@ describe('model adapter', () => {
     ]);
   });
 
+  test('logs once what the provider warns about', async () => {
+    const turn: LanguageModelV4StreamPart[] = [
+      {
+        type: 'stream-start',
+        warnings: [
+          { type: 'unsupported', feature: 'temperature' },
+          { type: 'deprecated', setting: 'user', message: 'Use another one' },
+          { type: 'other', message: 'Slow today' },
+        ],
+      },
+      { type: 'text-delta', id: 't', delta: 'Hi' },
+      finish('stop'),
+    ];
+    const warn = vi.fn<(data: object, text: string) => void>();
+    const chat = agent({ ...about, model: adapt(fake(turn, turn).source) });
+    const app = start({ agents: { chat }, log: Object.assign(pino({ enabled: false }), { warn }) });
+
+    await expect(app.run('chat', 'Hi')).resolves.toMatchObject({ text: 'Hi' });
+
+    await app.run('chat', 'Hi');
+
+    expect(warn.mock.calls).toMatchObject([
+      [{ model: 'fake/one' }, 'temperature: not supported as it was asked for'],
+      [{ model: 'fake/one' }, 'user: Use another one'],
+      [{ model: 'fake/one' }, 'Slow today'],
+    ]);
+  });
+
   test('sends settings, the output format and files', async () => {
     const { source, doStream } = fake([
       { type: 'text-delta', id: 't', delta: '{"ok":true}' },
@@ -124,5 +153,25 @@ describe('model adapter', () => {
 
     await expect(start({ agents: { chat }, log }).run('chat', 'Hi')).rejects.toThrow('Wrong key');
     expect(doStream).toHaveBeenCalledTimes(1);
+  });
+
+  test('a log does not get the conversation when a provider fails', async () => {
+    const lines: string[] = [];
+    const write = (line: string): void => {
+      lines.push(line);
+    };
+    const heard = pino({ level: 'trace' }, { write });
+    const { source, doStream } = fake();
+    const request = { message: 'No', url: '', requestBodyValues: { messages: ['my address'] } };
+    const error = new APICallError({ ...request, statusCode: 400 });
+    doStream.mockRejectedValue(error);
+    const chat = agent({ ...about, model: adapt(source) });
+    const app = start({ agents: { chat }, log: heard });
+
+    await expect(app.run('chat', 'my address')).rejects.toThrow('No');
+    expect(lines.join('')).toContain('APICallError');
+    expect(lines.join('')).not.toContain('my address');
+    // Code that looks for it still finds it.
+    expect(error.requestBodyValues).toStrictEqual(request.requestBodyValues);
   });
 });

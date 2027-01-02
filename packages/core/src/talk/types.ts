@@ -1,6 +1,7 @@
 import type { Author, FileBlock, Message, TextBlock } from '#src/agent/message';
 import type { prompt } from '#src/agent/prompt';
 import type { Event } from '#src/run/scope';
+import type { Tags } from '#src/service/trace';
 import type { Tools } from '#src/tool/tools';
 
 /** The names of the agents of an app. Only agents can hold a conversation. */
@@ -51,6 +52,12 @@ export type SayOptions = {
    * meanwhile too, and answers them together.
    */
   readonly delay?: number;
+  /**
+   * Labels for traces, such as the plan of a customer or an experiment. They are sent as they are,
+   * so leave out personal data. Only those of the
+   * message that starts a run count.
+   */
+  readonly tags?: Tags;
 };
 
 /** What `app.say` returns once a message is saved. */

@@ -79,14 +79,17 @@ describe('a program that attacks its sandbox', () => {
     await using own = create();
     const box = await own.boxes.open('a');
     await box.write('kept', 'yes');
-    const bomb = 'b() { b | b & }; b; sleep 60';
+    // The bomb ends itself when there is no room. The others stay, unless they are killed. The first
+    // shell starts the bomb with one fork, and needs none after it, or it could end early itself.
+    const bomb = 'for i in 1 2 3 4 5; do sleep 60 & done; b() { b | b & }; (b) & exec sleep 60';
     const { stopped, err } = await box.run(['sh', '-c', bomb], { timeout: 2000 });
 
     expect(stopped).toBe('time');
     expect(err).toContain("can't fork");
-    await expect(sh(box, 'cat kept; ls /proc | grep -c "^[0-9]"')).resolves.toMatch(
-      /^yes[3-7]\n$/u,
-    );
+    // All of them are killed at once, but each one takes its time to be gone.
+    await expect
+      .poll(async () => sh(box, 'cat kept; ls /proc | grep -c "^[0-9]"'), { timeout: 5000 })
+      .toMatch(/^yes[3-7]\n$/u);
   });
 
   test('that leaves no room for others gives a clear error until its sandbox is closed', async () => {

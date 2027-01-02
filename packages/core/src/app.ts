@@ -88,10 +88,10 @@ export type App<TTools extends Tools<never>, TContext = Record<never, never>> = 
     ...more: More<Own<TContext, TTools[TName]>>
   ) => Promise<Data<TTools[TName]>>;
   /**
-   * Goes on with a run that was stopped, failed, reached a limit or was cut off
-   * by a crash, from its last saved progress. Finished model calls, tool calls
-   * and steps are not repeated; a tool call that was cut off is. Rejects with a
-   * {@link NotFoundError} if nothing was saved.
+   * Goes on with a run that was stopped, failed, reached a limit or was cut off by a crash, from
+   * its last saved progress. Finished model calls, tool calls and steps are not repeated; a tool
+   * call that was cut off is. Rejects with a {@link NotFoundError} if nothing was saved. It does
+   * not check who asks: make sure that the run belongs to the caller.
    *
    * @example
    * ```ts
@@ -106,10 +106,10 @@ export type App<TTools extends Tools<never>, TContext = Record<never, never>> = 
     ...more: More<Own<TContext, TTools[TName]>>
   ) => Promise<Data<TTools[TName]>>;
   /**
-   * Goes back to a step of a workflow, or a node of a graph, and does it and
-   * all that follows again. Works on a run that is still saved: one that
-   * failed, was stopped or is paused. The names are in `steps`. Rejects if the
-   * run has not reached the step.
+   * Goes back to a step of a workflow, or a node of a graph, and does it and all that follows
+   * again. Works on a run that is still saved: one that failed, was stopped or is paused. The names
+   * are in `steps`. Rejects if the run has not reached the step. It does not check who asks: make
+   * sure that the run belongs to the caller.
    *
    * @example
    * ```ts
@@ -138,11 +138,11 @@ export type App<TTools extends Tools<never>, TContext = Record<never, never>> = 
     ...more: More<Own<TContext, TTools[TName]>, QueueOptions>
   ) => Promise<string>;
   /**
-   * Waits for a queued run, and resolves to what it returned, as plain data.
-   * Rejects with a {@link FailedError} when no try is left, with a
-   * {@link SuspendedError} when a person must answer first, with a
-   * {@link StoppedError} if it was stopped, and with a {@link NotFoundError} if
-   * there is no such run of that tool or its result is no longer kept.
+   * Waits for a queued run, and resolves to what it returned, as plain data. Rejects with a
+   * {@link FailedError} when no try is left, with a {@link SuspendedError} when a person must answer
+   * first, with a {@link StoppedError} if it was stopped, and with a {@link NotFoundError} if there
+   * is no such run of that tool or its result is no longer kept. It does not check who asks: make
+   * sure that the run belongs to the caller.
    *
    * @example
    * ```ts

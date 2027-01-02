@@ -37,6 +37,7 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 Read `lyen-style` before writing or reviewing any code here. It wins over every other skill. Then read the one that fits:
 
 - `lyen-work`: build one target, with a script that checks a package.
+- `lyen-test`: where a test belongs, and how to find the cause of one that fails sometimes.
 - `lyen-merge`: hand work to subagents, review it and merge it.
 - `lyen-runtime`: what must stay true so that runs can pause, crash and go on.
 - `lyen-adapter`: add a package or a backend.

@@ -14,6 +14,18 @@ The pages in `site/src/content/docs` are generated and ignored by Git. Never edi
 | Reference    | The types and TSDoc in `packages/*/dist`, so build packages first | `reference.ts` |
 | Types, hover | The compiler, for each block of code                              | `snippets.ts`  |
 
+## What to change with what
+
+| Changed                            | Look at                                                                          |
+| ---------------------------------- | -------------------------------------------------------------------------------- |
+| Public API                         | TSDoc, the README of the package, guides that use it, examples, a changeset      |
+| A new package                      | `sections.ts`, `scripts/reference.ts`, the page about packages                   |
+| A page that moved or was removed   | `redirects`, links to it, the sidebar                                            |
+| A page that nobody should find yet | The footer, `llms.txt`, and the filter of `sitemap` in `astro.config.ts`         |
+| Something for every page           | `src/components/Head.astro`. The brand page has its own head and does not get it |
+
+Write for somebody who has the problem now: plain words, short sentences, no "we", "our" or "us". Say "this app" or "the app".
+
 ## Write a guide
 
 1. Add `site/guides/<part>/<name>.md` and its name to `site/src/sections.ts`.
@@ -45,7 +57,13 @@ Inside of the site, write `/lyen/agents/tools/` with the slash at the end: GitHu
 
 ## Found by search engines and agents
 
-`src/seo.ts` gives each page a title of its own, JSON-LD and the address of its Markdown. A page needs a `description` that says what one can do with it, in 40 to 160 letters. `llms.txt` lists all pages. Crawlers do not read a `robots.txt` below `/lyen/`, so the sitemap has to be sent to them by hand.
+`src/seo.ts` gives each page a title of its own, JSON-LD and the address of its Markdown. A page needs a `description` that says what one can do with it, in 40 to 160 letters. `llms.txt` lists all pages. Crawlers do not read a `robots.txt` below `/lyen/`, so the sitemap has to be sent to them by hand. `proof` in `seo.ts` shows Google Search Console who owns the site. It works only once a stable release has it.
+
+## Check
+
+1. Build it, which checks code, links and anchors. Then look at the page in the preview, at 390 and 1440 px: a table or a long line of code can be right and still not fit.
+2. Look for a word that only the page uses, and for the name that other tools have for it, in the search of the preview. The dev server has no search.
+3. After removing something, search `site/dist` for it. Generated pages, `llms.txt` and the sitemap can still name it.
 
 ## Publish
 

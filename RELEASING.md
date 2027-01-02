@@ -112,6 +112,7 @@ There is no need to wait for a release before the next merge. Nothing is lost or
 | What happened                      | What to do                                                                                |
 | ---------------------------------- | ----------------------------------------------------------------------------------------- |
 | A check failed                     | Fix it and push. Nothing has left GitHub yet.                                             |
+| GitHub answered with an error      | Such as `HTTP 502` in `version`. Nothing was released. Choose "Re-run failed jobs".       |
 | The approval came too late         | Choose "Re-run failed jobs" in the run, never "Re-run all jobs".                          |
 | You do not want a staged version   | Reject it on npm and cancel the run. Then push a fix with a changeset.                    |
 | A bad version reached users        | Go back, as described below.                                                              |

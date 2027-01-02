@@ -1,5 +1,18 @@
 # @lyen/voice
 
+## 0.3.0
+
+### Minor Changes
+
+- [#14](https://github.com/ikrbasak/lyen/pull/14) [`e5ba420`](https://github.com/ikrbasak/lyen/commit/e5ba4200889258098e1ffd7b41581b0c339069d55d1655601aa738e6bebad13b) - `voiced` lets any text model hold a live call, with a listener and a speaker around it. Interruptions, approval, guards and memory work as with `realtime`, and no word is heard before the guards have let its sentence through.
+
+  An answer that consists of several messages is now heard to its end in a call.
+
+### Patch Changes
+
+- Updated dependencies [[`93ce7d2`](https://github.com/ikrbasak/lyen/commit/93ce7d2266203b21b31c2c4ff8cfb31ebeaf9e5b2cf5ff8a9a69e2d3d4377291), [`df8248a`](https://github.com/ikrbasak/lyen/commit/df8248aecc6bde52f81427644da6a012c9b7b8e87aaf32214df4e0bb0de155e3), [`07b21a4`](https://github.com/ikrbasak/lyen/commit/07b21a4ef0c2cd8c75d2e68626c96f66ff02e7b5d58ec51e5ea903837829ed52), [`978132f`](https://github.com/ikrbasak/lyen/commit/978132fd831a36d59164cde0e0e9d5ccdf5b26bbde1012e01df30145f6eef67d), [`4d0fefb`](https://github.com/ikrbasak/lyen/commit/4d0fefbd195f977a1d4518076863e05cb7ea2b3897df70d5572cc9fd4aba7db7)]:
+  - @lyen/core@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes

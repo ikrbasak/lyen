@@ -1,69 +1,13 @@
 import { describe, expect, test, vi } from 'vitest';
 import { NotFoundError, createStore, mockModel } from '#src/index';
-import type { Heard, Line, Message, Store } from '#src/index';
+import type { Line, Store } from '#src/index';
 import { crashed } from '#test/crash';
+import { lines, open, shows, talk } from '#test/talk/page';
 import { begin, boot, context, held, shared } from '#test/talk/talk';
-import type { Process } from '#test/talk/talk';
 
 const opts = { context };
 const thread = { thread: 't', user: 'ada' };
 const line = (prompt: string): Line => ({ prompt, ...thread });
-
-function textof({ content }: Message): string {
-  return JSON.stringify(content);
-}
-
-// What a page would show: whole messages and the pieces of new ones, one line each.
-function lines(all: readonly Heard[]): readonly string[] {
-  const now = { message: '' };
-  const res: string[] = [];
-  for (const item of all) {
-    if (item.type === 'message') {
-      const { role } = item.message;
-      const said = /"text":"(?<text>[^"]*)"/u.exec(textof(item.message))?.groups?.text;
-      res.push(`${role}: ${said ?? textof(item.message).slice(0, 30)}`);
-    } else if (item.type === 'text' && item.message === now.message) {
-      res.push(`${res.pop()}${item.text}`);
-    } else if (item.type === 'text') {
-      now.message = item.message;
-      res.push(`assistant: ${item.text}`);
-    } else if (item.type === 'paused' || item.type === 'ended') {
-      res.push(item.type);
-    }
-  }
-  return res;
-}
-
-type Page = { readonly all: Heard[]; readonly close: () => void; readonly done: Promise<void> };
-
-function open(app: Process, last?: number): Page {
-  const all: Heard[] = [];
-  const stop = new AbortController();
-  const more = { signal: stop.signal, ...(last !== undefined && { last }) };
-  async function read(): Promise<void> {
-    for await (const item of app.listen('chat', thread, more)) {
-      all.push(item);
-    }
-  }
-  return {
-    all,
-    done: read(),
-    close: (): void => {
-      stop.abort();
-    },
-  };
-}
-
-async function shows(page: Page, expected: readonly string[]): Promise<void> {
-  await vi.waitFor(
-    () => {
-      expect(lines(page.all)).toStrictEqual(expected);
-    },
-    { timeout: 4000 },
-  );
-}
-
-const talk = ['user: "Hi"', 'assistant: Hello there', 'ended'];
 
 describe('listening to a conversation', () => {
   test('goes on over many runs, for all processes', async () => {

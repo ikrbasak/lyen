@@ -29,6 +29,11 @@ These came out of reviews of the site. Each was done differently first, and sent
 - **Pictures mean something.** A grid of squares in order of color was boring; the same squares as a page of the documentation were not.
 - **Code fits** without a scroll bar at each width from 320 px on. Break the line in the code, and then scale the type.
 - **Numbers come from the code** when the site is built, or from the device of the reader. None is typed by hand.
+- **The main action comes first.** On the first page that is the command to install. It keeps its width when its text changes, such as from `pnpm` to `npm`.
+- **At most one filled button** on a page, and no large ones. Other actions are underlined words.
+- **One key does one thing.** `src/keys.ts` has them all.
+- **A page has one subject.** The brand page had keys, speed and sizes of packages, which are for developers. All of it was sent back.
+- **Links to other sites** that leave the documentation in the middle of reading, such as npmx.dev, open a new tab.
 - **Words follow the design.** When a change makes a sentence untrue, change the sentence in the same step.
 
 ## What goes wrong
@@ -36,6 +41,8 @@ These came out of reviews of the site. Each was done differently first, and sent
 - Starlight changes at `50rem`. Below that, the sidebar is a popover, and pages without a sidebar get `Menu.astro`. `theme.css` styles the button of both, so check both.
 - Rules for `pointer: coarse` only apply to touch. A narrow window of a desktop browser does not show them, so test with touch on.
 - A scroll bar that goes away moves the page on systems where it takes room. macOS hides that. `scrollbar-gutter` on `html` keeps the place.
+- The color scheme of the reader changes `favicon.svg`, and printing is always light. On a ground with a fixed color, draw the mark with fixed colors and not with that file.
+- Rules for grids with the same weight win by order: a rule for print has to name the same elements as the one for wide windows, such as `li:not(.logo)`.
 - `100vw` includes the scroll bar, and so scrolls sideways unless a parent clips it.
 
 ## Check
@@ -48,5 +55,5 @@ Build the site, run `pnpm --filter @lyen/site preview`, and look at it with Play
 4. Text has a contrast of 4.5 to 1 or more.
 5. For anything that moves, take several pictures on the way and not only one at the end: wrong colors, ghosts and late words only show there. Measure the largest jump between frames too.
 6. Look at a low window as well, such as 1440 by 600. Ways and stops depend on its height.
-7. For the brand page, print it to A4 and Letter, and look at each page.
-8. Try what runs in a worker with `pnpm --filter @lyen/site dev` too. That server does not read `worker.plugins`, so the build can work while it does not.
+7. For the brand page, print it to A4 and Letter with `page.pdf()`, turn the pages into pictures and look at each. A section that moves on screen also moves there, and can leave a page almost empty. Letter is lower than A4, so what just fits on A4 does not.
+8. Put the pictures of one page next to each other in one sheet. Gaps, sizes and order are easier to judge there than one by one.

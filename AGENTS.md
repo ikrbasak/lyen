@@ -13,8 +13,6 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 | Check one package           | `pnpm turbo run test --filter=@lyen/core`                          |
 | Run one example             | `pnpm turbo run start --filter=@lyen/example-basic`                |
 | Write documentation         | `pnpm --filter @lyen/site dev`                                     |
-| Check the packed tarball    | `pnpm check:pack`                                                  |
-| Compare the speed with npm  | `pnpm check:speed`                                                 |
 | Describe a release change   | `pnpm changeset`                                                   |
 
 ## Layout
@@ -27,10 +25,7 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 - `examples/*`: private programs that use the packages as a consumer would. Those with a model need `OPENAI_API_KEY`. `tooling/scenarios` runs each of them against a local server.
 - `site/`: the documentation, made with Astro and Starlight. Its pages come from `site/guides`, READMEs, examples and TSDoc. GitHub Pages shows the newest stable release.
 - `docs/design.md`: how everything of Lyen looks.
-- `.github/workflows`: `ci` checks a pull request and puts its packages on `pkg.pr.new`, `release` publishes, `promote` merges `beta` into `main`, and `docs` publishes the site. The job `preview` of `ci` is only a help, so never make it required.
-- `scripts/pack.ts`: checks the packed packages with `publint`, installs them outside the workspace and tests that.
-- `scripts/speed.ts`: runs the cases of `scripts/cases.ts` with the built packages and with `latest` from npm, and fails if one takes more than 1.5 times as long.
-- `scripts/release.ts`: writes the next version and its changelogs, for `release`. GitHub makes the text of a release from the titles of the merged pull requests, grouped by label as `.github/release.yml` says.
+- `.github/workflows`: `ci` checks a pull request and puts its packages on `pkg.pr.new`, `release` writes the version and stages the packages on npm, `promote` merges `beta` into `main`, and `docs` publishes the site. GitHub makes the notes of a release from the titles of the merged pull requests, as `.github/release.yml` says. The job `preview` of `ci` is only a help, so never make it required.
 - `.claude/skills/`: agent skills. `.agents/skills` is a symlink to it.
 - `docs/adr/`: why larger decisions were made. `docs/scope.md`: what Lyen does not do, and the rules behind its API. Read both before proposing a feature or changing something that looks odd.
 - `.claude/execution/PROGRESS.md` and `.local/`: local notes, ignored by Git. They hold what was done, how it was proven, and the decisions made, and `.local/mastra.md` has the order of work. They may be missing in a fresh clone. Everything in `docs/` is committed.
@@ -76,9 +71,9 @@ A server or REST API, auth, deployers, a studio, a logger, and workflows made fr
 
 1. Create it only when there is real code for it. Adapters depend on core, never the reverse.
 2. Copy the config files and scripts of `packages/core`, and name it `@lyen/<name>`. Give it its own `description`, `keywords`, `homepage` and `repository.directory`.
-3. Set `sideEffects: false`, ESM only, and export only from `src/index.ts`. `files` lists exactly what is published: `dist`, `README.md` and `LICENSE`, next to `package.json`. `pnpm check:pack` fails on anything else. tsdown writes `exports`.
+3. Set `sideEffects: false`, ESM only, and export only from `src/index.ts`. `files` lists exactly what is published: `dist`, `README.md` and `LICENSE`, next to `package.json`. tsdown writes `exports`.
 4. Add dependencies with `pnpm add`. For a workspace package, write `workspace:*`.
-5. Add type tests, runtime tests, a README that begins with the note about active development, and a changeset, and add it to `scripts/pack.ts`.
+5. Add type tests, runtime tests, a README that begins with the note about active development, and a changeset.
 
 ## How to work: one target at a time
 
@@ -110,6 +105,6 @@ The test stays, so that the bug cannot come back unnoticed. If a bug cannot be t
 
 - Each fixed bug has a test that failed before the fix.
 - Every check passes, and a second run is fully cached.
-- The examples run, and `pnpm check:pack` and `pnpm check:speed` pass.
+- The examples run.
 - New public API has type tests for success and failure, runtime tests, TSDoc and a place in a guide.
 - A change that users will notice has a changeset.

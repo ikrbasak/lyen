@@ -31,7 +31,7 @@ A fix for `latest` that cannot wait is a pull request against `main`, with a cha
 Nothing gets to users without the owner, on either channel:
 
 1. Approve all packages on [npm](https://www.npmjs.com/settings/ikrbasak/staged-packages). Everybody can install them then, under the tag `beta` or `latest`.
-2. Right after that, approve `finish` in the run on GitHub. It makes the tag and the release on GitHub, and does not look whether the packages are live.
+2. Right after that, approve `Tag and release on GitHub` in the run on GitHub. It makes the tag and the release on GitHub, and does not look whether the packages are live.
 
 npm scans each new version, which can take more than 15 minutes and is different for each package. It does that in the staging area, so all packages come out together.
 
@@ -47,14 +47,13 @@ The last number of a beta is the number of the workflow run. It always goes up, 
 
 ## When something goes wrong
 
-| What happened                        | What to do                                                                          |
-| ------------------------------------ | ----------------------------------------------------------------------------------- |
-| A check failed                       | Fix it in the pull request. Nothing has left GitHub yet.                            |
-| GitHub or npm answered with an error | Choose "Re-run failed jobs", never "Re-run all jobs".                               |
-| `check:speed` failed                 | Make it fast again, or raise `limit` in `scripts/speed.ts` and say why.             |
-| You do not want a staged version     | Reject it on npm, and reject `finish` on GitHub. Then merge a fix with a changeset. |
-| `back` failed, or `beta` has moved   | Open a pull request from `main` against `beta`, and use a merge commit.             |
-| A bad version reached users          | Move the tag back, as below, and release a fix.                                     |
+| What happened                             | What to do                                                                         |
+| ----------------------------------------- | ---------------------------------------------------------------------------------- |
+| A check failed                            | Fix it in the pull request. Nothing has left GitHub yet.                           |
+| GitHub or npm answered with an error      | Choose "Re-run failed jobs", never "Re-run all jobs".                              |
+| You do not want a staged version          | Reject it on npm, and reject the run on GitHub. Then merge a fix with a changeset. |
+| `Check the merge` or `Update beta` failed | Open a pull request from `main` against `beta`, and use a merge commit.            |
+| A bad version reached users               | Move the tag back, as below, and release a fix.                                    |
 
 ```sh
 for dir in packages/*; do npm dist-tag add "@lyen/${dir#packages/}@0.2.0" latest; done

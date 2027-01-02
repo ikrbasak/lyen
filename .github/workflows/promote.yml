@@ -1,6 +1,6 @@
 # Merges `beta` into `main`, which starts the release of a stable version. Only what has been released
 # as a beta can go there, so its checks have passed. RELEASING.md describes it.
-name: promote
+name: Promote beta to main
 
 on:
   workflow_dispatch:
@@ -14,32 +14,56 @@ permissions:
 
 jobs:
   promote:
+    name: Merge beta into main
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - id: app
+      - name: Find the newest commit of beta
+        id: beta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/beta" --jq .sha)
+          echo "beta is at $sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Check that it has been released
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ steps.beta.outputs.sha }}
+        run: |
+          released=$(gh run list --workflow release.yml --commit "$SHA" --status success --json databaseId --jq length)
+          if [ "$released" = 0 ]; then
+            echo "::error::The release of the newest commit on beta has not succeeded yet"
+            exit 1
+          fi
+
+      # Otherwise the merge would hold something that no check has seen.
+      - name: Check that it has everything of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.beta.outputs.sha }}
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$SHA" --jq .behind_by)" != 0 ]; then
+            echo "::error::beta lacks commits of main. Merge main into beta first"
+            exit 1
+          fi
+
+      - name: Get a token of the GitHub App
+        id: app
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ vars.APP_CLIENT_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
           permission-contents: write
           permission-workflows: write
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          APP_TOKEN: ${{ steps.app.outputs.token }}
+
+      - name: Merge it into main
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
           BOT: ${{ steps.app.outputs.app-slug }}[bot]
+          SHA: ${{ steps.beta.outputs.sha }}
         run: |
-          sha=$(gh api "repos/$GH_REPO/commits/beta" --jq .sha)
-          released=$(gh run list --workflow release.yml --commit "$sha" --status success --json databaseId --jq length)
-          if [ "$released" = 0 ]; then
-            echo "::error::The release of the newest commit on beta has not succeeded yet"
-            exit 1
-          fi
-          # Otherwise the merge would hold something that no check has seen.
-          if [ "$(gh api "repos/$GH_REPO/compare/main...$sha" --jq .behind_by)" != 0 ]; then
-            echo "::error::beta lacks commits of main. Merge main into beta first"
-            exit 1
-          fi
-          GH_TOKEN=$APP_TOKEN gh api "repos/$GH_REPO/merges" -f base=main -f head="$sha" --silent \
+          gh api "repos/$GITHUB_REPOSITORY/merges" -f base=main -f head="$SHA" --silent \
             -f commit_message="chore: merge beta into main"$'\n\n'"Signed-off-by: $BOT <$BOT@users.noreply.github.com>"

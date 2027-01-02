@@ -130,7 +130,7 @@ export default defineConfig({
     },
     {
       // Programs that run on Node and print, unlike the packages.
-      files: ['examples/**', 'scripts/**', 'site/**', 'tooling/scenarios/**'],
+      files: ['examples/**', 'site/**', 'tooling/scenarios/**'],
       rules: {
         'import/no-nodejs-modules': 'off',
         'no-console': 'off',

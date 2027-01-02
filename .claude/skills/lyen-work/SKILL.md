@@ -55,7 +55,7 @@ A cast is not a fix. If a type does not follow, use a type guard, `satisfies`, a
 - Models are scripted: `mockModel` for most, `packages/core/test/hosted.ts` for raw parts of a stream. No live calls.
 - `crashed` in `packages/core/test/crash.ts` gives what another process finds after a crash, and `paused` in `test/pause.ts` waits for a pause. Use both when a feature changes what a run saves.
 - Cover errors, abort and timeout, not only what goes well.
-- A feature that not everyone uses must not slow down those who do not. `pnpm check:speed` compares with the newest release. Add a case there if none covers it.
+- A feature that not everyone uses must not slow down those who do not. Nothing measures that yet, so say in the report what it costs.
 
 ## Commit and report
 

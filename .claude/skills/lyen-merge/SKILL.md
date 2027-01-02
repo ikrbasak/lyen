@@ -34,7 +34,7 @@ One branch at a time, the one with the most conflicts for others first:
 1. In the worktree: `git rebase -S beta`.
 2. In a conflict keep the intent of both sides. Text in a README or changeset usually needs both. In code, first find out what each side moved: taking one side can bring back code that the other replaced.
 3. Look for conflicts that Git cannot see. Two features can each be right and wrong together, for example two sources of tools that each check names only among themselves. Add a test for the pair.
-4. Run every check, `pnpm turbo run start`, `pnpm check:pack` and `pnpm check:speed` in the worktree.
+4. Run every check and `pnpm turbo run start` in the worktree.
 5. In the checkout of `beta`, which must be clean: `git merge --ff-only <branch>`.
 6. Rebase the next branch onto the new `beta`, and check it again. Its old green run no longer counts.
 

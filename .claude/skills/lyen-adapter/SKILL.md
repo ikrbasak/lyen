@@ -1,6 +1,6 @@
 ---
 name: lyen-adapter
-description: How to add a package to Lyen, or a backend for a store, cache, events, vectors or keywords, or to change one of those adapter types. Use when creating @lyen/anything, wrapping a database, vendor or protocol SDK, adding a method to an adapter type in core, or when packed tarballs or the shared contract cases fail.
+description: How to add a package to Lyen, or a backend for a store, cache, events, vectors or keywords, or to change one of those adapter types. Use when creating @lyen/anything, wrapping a database, vendor or protocol SDK, adding a method to an adapter type in core, or when the shared contract cases fail.
 ---
 
 # Packages and adapters
@@ -40,7 +40,7 @@ Values go to a database as parameters. Text of a user never becomes query syntax
 
 ## Before you finish
 
-- [ ] The package is in `scripts/pack.ts`, in the list of names, in `deps`, and used once in the test program. This finds missing files and dependencies that the workspace hides.
+- [ ] `pnpm pack --dry-run` lists only what should be published, and `package.json` names every dependency that `dist` imports. No check does that, and the workspace hides both mistakes.
 - [ ] `dist` is the only thing published, and `exports` was written by tsdown.
 - [ ] It has a README with a first example that works, its limits, and what it does when the backend is down.
 - [ ] It has a changeset, and a line under "Layout" in `AGENTS.md`.

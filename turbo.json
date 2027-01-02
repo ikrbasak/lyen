@@ -28,10 +28,10 @@
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/oxlint.config.ts", "!*.md"]
     },
     "//#typecheck": {
-      "inputs": ["*.config.ts", "tsconfig.json", "scripts/**"]
+      "inputs": ["*.config.ts", "tsconfig.json"]
     },
     "//#lint": {
-      "inputs": ["*.config.ts", "tsconfig.json", "scripts/**"]
+      "inputs": ["*.config.ts", "tsconfig.json"]
     },
     "//#format:check": {},
     "start": {

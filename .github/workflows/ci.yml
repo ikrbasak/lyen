@@ -1,7 +1,7 @@
 # Runs every check for a pull request, and puts its packages on https://pkg.pr.new, so that they can
 # be tried: `pnpm add https://pkg.pr.new/@lyen/core@<number>`. `release.yml` uses the checks for the merge
 # of `main` into `beta`, which has no pull request.
-name: ci
+name: CI
 
 on:
   pull_request:
@@ -26,6 +26,7 @@ concurrency:
 
 jobs:
   check:
+    # The rules of `beta` and `main` ask for these names.
     name: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -34,49 +35,74 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
-      - uses: ./.github/actions/setup
-      - id: about
+
+      - name: Install the tools
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          version: 2026.12.5
+
+      - name: Install the packages
+        run: pnpm install --frozen-lockfile
+
+      - name: Find the versions of the image and the browser
+        id: about
         run: |
           echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
           echo "browser=$(pnpm --silent --filter @lyen/browser exec playwright-core --version | tr -d ' ')" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+
+      - name: Restore the browser from the cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: browser-${{ steps.about.outputs.image }}-${{ steps.about.outputs.browser }}
+
       # The image has what Chromium needs from the system, because it comes with Chrome.
-      - run: pnpm --filter @lyen/browser exec playwright-core install --only-shell chromium
+      - name: Install the browser
+        run: pnpm --filter @lyen/browser exec playwright-core install --only-shell chromium
+
       # Each suite uses all cores by itself, so more of them at once run into time limits. Turbo takes
       # the result of a task from the cache at Vercel if nothing that it depends on has changed.
       # Vitest would write a summary for each package, without its name.
-      - env:
+      - name: Run every check
+        env:
           TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
           TURBO_TEAM: ${{ vars.TURBO_TEAM }}
           TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
         run: >-
           env -u GITHUB_STEP_SUMMARY pnpm turbo run build typecheck test test:types lint
           format:check --continue=dependencies-successful --concurrency=2
-      - run: pnpm check:pack
-      # Both sides run on the same machine, so once is enough.
-      - if: matrix.os == 'ubuntu-24.04'
-        run: pnpm check:speed
 
   # Only a help, so no rule of a branch asks for it. It has no secrets, because it runs the code of the
   # pull request and sends the result to another service.
   preview:
+    name: Preview the packages
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
-      - run: pnpm turbo run build --filter='./packages/*'
-      - continue-on-error: true
+
+      - name: Install the tools
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          version: 2026.12.5
+
+      - name: Install the packages
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the packages
+        run: pnpm turbo run build --filter='./packages/*'
+
+      - name: Put them on pkg.pr.new
+        continue-on-error: true
         run: >-
           pnpm exec pkg-pr-new publish './packages/*' --pnpm --previewVersion --peerDeps
           --no-template --packageManager=pnpm

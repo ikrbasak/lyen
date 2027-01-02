@@ -303,9 +303,6 @@ catalogs:
     playwright-core:
       specifier: ^1.66.1
       version: 1.66.1
-    publint:
-      specifier: ^0.3.25
-      version: 0.3.25
     redis:
       specifier: ^6.4.0
       version: 6.4.0
@@ -365,9 +362,6 @@ importers:
       pkg-pr-new:
         specifier: 'catalog:'
         version: 0.0.96
-      publint:
-        specifier: 'catalog:'
-        version: 0.3.25
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0
@@ -641,7 +635,7 @@ importers:
         version: 10.4.0
       tsdown:
         specifier: 'catalog:'
-        version: 0.23.13(publint@0.3.25)(tsrs@7.1.0)(tsrs@7.1.0)
+        version: 0.23.13(tsrs@7.1.0)(tsrs@7.1.0)
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0
@@ -677,7 +671,7 @@ importers:
         version: 10.4.0
       tsdown:
         specifier: 'catalog:'
-        version: 0.23.13(publint@0.3.25)(tsrs@7.1.0)(tsrs@7.1.0)
+        version: 0.23.13(tsrs@7.1.0)(tsrs@7.1.0)
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0
@@ -723,7 +717,7 @@ importers:
         version: 10.4.0
       tsdown:
         specifier: 'catalog:'
-        version: 0.23.13(publint@0.3.25)(tsrs@7.1.0)(tsrs@7.1.0)
+        version: 0.23.13(tsrs@7.1.0)(tsrs@7.1.0)
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0
@@ -759,7 +753,7 @@ importers:
         version: 1.66.1
       tsdown:
         specifier: 'catalog:'
-        version: 0.23.13(publint@0.3.25)(tsrs@7.1.0)(tsrs@7.1.0)
+        version: 0.23.13(tsrs@7.1.0)(tsrs@7.1.0)
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0
@@ -798,7 +792,7 @@ importers:
         version: 10.4.0
       tsdown:
         specifier: 'catalog:'
-        version: 0.23.13(publint@0.3.25)(tsrs@7.1.0)(tsrs@7.1.0)
+        version: 0.23.13(tsrs@7.1.0)(tsrs@7.1.0)
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0
@@ -838,7 +832,7 @@ importers:
         version: 10.4.0
       tsdown:
         specifier: 'catalog:'
-        version: 0.23.13(publint@0.3.25)(tsrs@7.1.0)(tsrs@7.1.0)
+        version: 0.23.13(tsrs@7.1.0)(tsrs@7.1.0)
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0
@@ -871,7 +865,7 @@ importers:
         version: 10.4.0
       tsdown:
         specifier: 'catalog:'
-        version: 0.23.13(publint@0.3.25)(tsrs@7.1.0)(tsrs@7.1.0)
+        version: 0.23.13(tsrs@7.1.0)(tsrs@7.1.0)
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0
@@ -914,7 +908,7 @@ importers:
         version: 6.5.438
       tsdown:
         specifier: 'catalog:'
-        version: 0.23.13(publint@0.3.25)(tsrs@7.1.0)(tsrs@7.1.0)
+        version: 0.23.13(tsrs@7.1.0)(tsrs@7.1.0)
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0
@@ -954,7 +948,7 @@ importers:
         version: 10.4.0
       tsdown:
         specifier: 'catalog:'
-        version: 0.23.13(publint@0.3.25)(tsrs@7.1.0)(tsrs@7.1.0)
+        version: 0.23.13(tsrs@7.1.0)(tsrs@7.1.0)
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0
@@ -999,7 +993,7 @@ importers:
         version: 10.4.0
       tsdown:
         specifier: 'catalog:'
-        version: 0.23.13(publint@0.3.25)(tsrs@7.1.0)(tsrs@7.1.0)
+        version: 0.23.13(tsrs@7.1.0)(tsrs@7.1.0)
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0
@@ -1044,7 +1038,7 @@ importers:
         version: 10.4.0
       tsdown:
         specifier: 'catalog:'
-        version: 0.23.13(publint@0.3.25)(tsrs@7.1.0)(tsrs@7.1.0)
+        version: 0.23.13(tsrs@7.1.0)(tsrs@7.1.0)
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0
@@ -1077,7 +1071,7 @@ importers:
         version: 10.4.0
       tsdown:
         specifier: 'catalog:'
-        version: 0.23.13(publint@0.3.25)(tsrs@7.1.0)(tsrs@7.1.0)
+        version: 0.23.13(tsrs@7.1.0)(tsrs@7.1.0)
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0
@@ -1116,7 +1110,7 @@ importers:
         version: 6.4.0(@opentelemetry/api@1.10.0)
       tsdown:
         specifier: 'catalog:'
-        version: 0.23.13(publint@0.3.25)(tsrs@7.1.0)(tsrs@7.1.0)
+        version: 0.23.13(tsrs@7.1.0)(tsrs@7.1.0)
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0
@@ -1149,7 +1143,7 @@ importers:
         version: 10.4.0
       tsdown:
         specifier: 'catalog:'
-        version: 0.23.13(publint@0.3.25)(tsrs@7.1.0)(tsrs@7.1.0)
+        version: 0.23.13(tsrs@7.1.0)(tsrs@7.1.0)
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0
@@ -1183,7 +1177,7 @@ importers:
         version: 10.4.0
       tsdown:
         specifier: 'catalog:'
-        version: 0.23.13(publint@0.3.25)(tsrs@7.1.0)(tsrs@7.1.0)
+        version: 0.23.13(tsrs@7.1.0)(tsrs@7.1.0)
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0
@@ -1219,7 +1213,7 @@ importers:
         version: 10.4.0
       tsdown:
         specifier: 'catalog:'
-        version: 0.23.13(publint@0.3.25)(tsrs@7.1.0)(tsrs@7.1.0)
+        version: 0.23.13(tsrs@7.1.0)(tsrs@7.1.0)
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0
@@ -1255,7 +1249,7 @@ importers:
         version: 10.4.0
       tsdown:
         specifier: 'catalog:'
-        version: 0.23.13(publint@0.3.25)(tsrs@7.1.0)(tsrs@7.1.0)
+        version: 0.23.13(tsrs@7.1.0)(tsrs@7.1.0)
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0
@@ -2755,10 +2749,6 @@ packages:
 
   '@protobufjs/utf8@1.1.2':
     resolution: {integrity: sha512-b1UQwcEZ4yCnMCD8DAL1VlbvBJE9/IX4FTIp7BG1xYpf29SLazLSrqUkj4w7Y5y7cCVP6E5tcqqcI0xemPkHug==}
-
-  '@publint/pack@0.1.7':
-    resolution: {integrity: sha512-4EDEmvxWtgsCnnVeBvtFIFZtUhPPt1+bA9JrSwU4Sa//6oKtzCSlGGXYJr44OD9aGISymbieJ4mCKHUygUDU+g==}
-    engines: {node: '>=18'}
 
   '@quansync/fs@1.1.0':
     resolution: {integrity: sha512-qAPG/t3HqML1TlN7sY/pTbEjzFVAKsMjNNMGheyDosro+kT4iw2KCUoHcVdmliwWjorm4elZbgNQyU2eD97eDg==}
@@ -4400,11 +4390,6 @@ packages:
     resolution: {integrity: sha512-dYDWdjSl5RNb7SgPxGQcRU+GtvP7s2fpkrY0r432PcOIaZ0/rBcxEZnQN67iJhFuQiVw754JDoPruPCNdGsbjg==}
     engines: {node: '>=12.0.0'}
 
-  publint@0.3.25:
-    resolution: {integrity: sha512-WMMbn/d7JqRlfXQL/JUI4n5skC8cJ5WVr8/wT5mmiYWkUdENkZr1I5rgs2+dQPVRgoJd+JRYtB46MTsuDylw9g==}
-    engines: {node: '>=18'}
-    hasBin: true
-
   pump@3.0.4:
     resolution: {integrity: sha512-VS7sjc6KR7e1ukRFhQSY5LM2uBWAUPiOPa/A3mkKmiMwSmRFUITt0xuj+/lesgnCv+dPIEYlkzrcyXgquIHMcA==}
 
@@ -4492,10 +4477,6 @@ packages:
     resolution: {integrity: sha512-H0C5vEUKNnSf+RE2ZAx4VHMOX8taWVXwTaQTXVvluKxJyew/IBeyK+WzAIobk4CkV7RGkxb43SVnggpsk4O3MQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
-
-  sade@1.8.1:
-    resolution: {integrity: sha512-xal3CZX1Xlo/k4ApwCFrHVACi9fBqJ7V+mwhBsuf/1IOKbBy098Fex+Wa/5QMubw09pSZ/u8EY8PWgevJsXp1A==}
-    engines: {node: '>=6'}
 
   safe-buffer@5.2.1:
     resolution: {integrity: sha512-rp3So07KcdmmKbGvgaNxQSJr7bGVSVk5S9Eq1F+ppbRo70+YeaDxkw5Dd8NPN+GD6bjnYm2VuPuCXmpuYvmCXQ==}
@@ -6039,10 +6020,6 @@ snapshots:
   '@protobufjs/pool@1.1.0': {}
 
   '@protobufjs/utf8@1.1.2': {}
-
-  '@publint/pack@0.1.7':
-    dependencies:
-      tinyexec: 1.6.0
 
   '@quansync/fs@1.1.0':
     dependencies:
@@ -7702,13 +7679,6 @@ snapshots:
       '@types/node': 26.6.12
       long: 5.3.2
 
-  publint@0.3.25:
-    dependencies:
-      '@publint/pack': 0.1.7
-      package-manager-detector: 1.11.0
-      picocolors: 1.1.1
-      sade: 1.8.1
-
   pump@3.0.4:
     dependencies:
       end-of-stream: 1.4.5
@@ -7831,10 +7801,6 @@ snapshots:
       '@rolldown/binding-wasm32-wasi': 1.6.0
       '@rolldown/binding-win32-arm64-msvc': 1.6.0
       '@rolldown/binding-win32-x64-msvc': 1.6.0
-
-  sade@1.8.1:
-    dependencies:
-      mri: 1.2.0
 
   safe-buffer@5.2.1: {}
 
@@ -8111,7 +8077,7 @@ snapshots:
 
   trough@2.2.0: {}
 
-  tsdown@0.23.13(publint@0.3.25)(tsrs@7.1.0)(tsrs@7.1.0):
+  tsdown@0.23.13(tsrs@7.1.0)(tsrs@7.1.0):
     dependencies:
       cac: 7.1.1
       defu: 6.1.7
@@ -8128,7 +8094,6 @@ snapshots:
       unconfig-core: 7.5.0
       verkit: 0.5.0
     optionalDependencies:
-      publint: 0.3.25
       typescript: tsrs@7.1.0
     transitivePeerDependencies:
       - '@volar/typescript'

@@ -37,6 +37,13 @@ type LooseStart = {
 // No keys, for a group that is left out.
 type None = Record<never, never>;
 
+// Reads only what the run needs, because a getter may open a connection.
+function joined(needs: readonly string[], deps: Bag, context: Bag): Bag {
+  return Object.fromEntries(
+    needs.map((key) => [key, Object.hasOwn(context, key) ? context[key] : deps[key]]),
+  );
+}
+
 // Two signatures because the compiler cannot link a tool looked up by key to its
 // own input, deps and result. Callers see the first, which the type tests cover.
 export function launch<
@@ -56,14 +63,11 @@ export function launch(opts: LooseStart): Control {
   const base = { store, cache, trace, log };
   const { active, watch } = watched(
     { store, events, log },
-    async ({ name, input, context }, scope) =>
-      exec({
-        name,
-        tool: find(tools, name),
-        deps: context ? { ...deps, ...context } : deps,
-        input,
-        scope,
-      }),
+    async ({ name, input, context }, scope) => {
+      const tool = find(tools, name);
+      const all = context ? joined(tool.needs, deps, context) : deps;
+      return exec({ name, tool, deps: all, input, scope });
+    },
   );
   const { go } = active;
   const hub = createHub(tools, active, { ...base, events });

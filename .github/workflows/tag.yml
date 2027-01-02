@@ -1,0 +1,285 @@
+# A push to `beta` or `main` that brings a new changeset makes the tag of a new version. The tag then
+# starts `release.yml`. RELEASING.md describes it.
+# 1. `version` writes the version and the changelogs in a commit. That of a stable version goes to `main`.
+#    That of a beta is on no branch, so `beta` and `main` never differ in versions.
+# 2. `tag` makes the tag and the release on GitHub from that commit.
+# 3. The `back` jobs merge `main` into `beta`.
+# No check runs again: a branch takes only what was up to date and passed.
+name: Tag
+run-name: Tag ${{ github.ref_name == 'main' && 'latest' || 'beta' }}
+
+on:
+  push:
+    branches: [beta, main]
+  # By hand, if something went wrong. Only `beta` and `main` make a tag.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One tag of a channel at a time: what is new follows from the last tag. Of several pushes that
+# wait, only the newest runs, and it has what the others brought.
+concurrency:
+  group: tag-${{ github.ref_name }}
+
+env:
+  CHANNEL: ${{ github.ref_name == 'main' && 'latest' || 'beta' }}
+
+jobs:
+  version:
+    name: Prepare the version
+    # The commit with a stable version is pushed by the GitHub App, and its tag is on its way.
+    if: >-
+      (github.ref == 'refs/heads/beta' || github.ref == 'refs/heads/main') &&
+      !(github.event.sender.type == 'Bot' &&
+      startsWith(github.event.head_commit.message, 'chore: release '))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      # All are empty if there is nothing to release.
+      last: ${{ steps.look.outputs.last }}
+      version: ${{ steps.write.outputs.version }}
+      commit: ${{ steps.commit.outputs.commit }}
+    steps:
+      - name: Get a token of the GitHub App
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # A stable version takes all changesets, and its notes begin after the last stable one. A beta
+      # takes those that came after the last version of any kind.
+      - name: Look for new changesets
+        id: look
+        run: |
+          tags=$(git -c versionsort.suffix=- tag --list 'v*' --sort=-version:refname)
+          if [ "$CHANNEL" = beta ]; then
+            last=$(echo "$tags" | head -n 1)
+            base=$(git merge-base "$last" HEAD)
+            new=$(git diff --name-only --no-renames --diff-filter=A "$base" HEAD -- '.changeset/*.md')
+          else
+            last=$(echo "$tags" | grep -v -- - | head -n 1)
+            new=$(git ls-files '.changeset/*.md' ':!.changeset/README.md')
+          fi
+          echo "The last version is $last"
+          if [ -n "$new" ]; then
+            echo "New changesets for $CHANNEL:"
+            echo "$new"
+            echo "last=$last" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Nothing to release. \`pnpm changeset\` describes what is new"
+          fi
+
+      - name: Install the tools
+        if: steps.look.outputs.last != ''
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          version: 2026.12.5
+
+      - name: Install the packages
+        if: steps.look.outputs.last != ''
+        run: pnpm install --frozen-lockfile
+
+      - name: Write the version and the changelogs
+        if: steps.look.outputs.last != ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: pnpm changeset version
+
+      # Its number is that of this run. No other run can have it, and a second try keeps it.
+      - name: Make it a beta
+        if: steps.look.outputs.last != '' && github.ref_name == 'beta'
+        run: |
+          stable=$(jq -r .version packages/core/package.json)
+          beta=$stable-beta.$GITHUB_RUN_NUMBER
+          sed -i "s/^  \"version\": \"$stable\"/  \"version\": \"$beta\"/" packages/*/package.json
+          sed -i "s/^## $stable\$/## $beta/" packages/*/CHANGELOG.md
+
+      - name: Format the files and read the version
+        if: steps.look.outputs.last != ''
+        id: write
+        run: |
+          pnpm format
+          version=$(jq -r .version packages/core/package.json)
+          echo "The version is $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: List the changed files
+        if: steps.look.outputs.last != ''
+        run: |
+          git add --all
+          git diff --cached --name-only --diff-filter=d | while read -r file; do
+            jq -n --arg path "$file" --rawfile text "$file" '{$path, contents: ($text | @base64)}'
+          done | jq -s . > "$RUNNER_TEMP/additions.json"
+          git diff --cached --name-only --diff-filter=D | jq -R '{path: .}' | jq -s . > "$RUNNER_TEMP/deletions.json"
+
+      # Only for a moment, because GitHub makes commits only on a branch. The tag keeps the commit.
+      - name: Make a branch for the beta
+        if: steps.look.outputs.last != '' && github.ref_name == 'beta'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          refs=repos/$GITHUB_REPOSITORY/git/refs
+          # An earlier try may have left it.
+          gh api --method DELETE "$refs/heads/release-$GITHUB_RUN_ID" --silent 2> /dev/null || true
+          gh api "$refs" --silent -f ref="refs/heads/release-$GITHUB_RUN_ID" -f sha="$GITHUB_SHA"
+
+      # GitHub makes the commit for the GitHub App and signs it, so no key is needed. It refuses if
+      # somebody has pushed in the meantime.
+      - name: Commit them
+        if: steps.look.outputs.last != ''
+        id: commit
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          BOT: ${{ steps.app.outputs.app-slug }}[bot]
+          VERSION: ${{ steps.write.outputs.version }}
+          BRANCH: ${{ github.ref_name == 'main' && 'main' || format('release-{0}', github.run_id) }}
+          QUERY: >-
+            mutation($input: CreateCommitOnBranchInput!) {
+            createCommitOnBranch(input: $input) { commit { oid } } }
+        run: |
+          jq -n \
+            --arg title "chore: release $VERSION" \
+            --arg body "Signed-off-by: $BOT <$BOT@users.noreply.github.com>" \
+            --slurpfile additions "$RUNNER_TEMP/additions.json" \
+            --slurpfile deletions "$RUNNER_TEMP/deletions.json" \
+            '{
+              query: env.QUERY,
+              variables: { input: {
+                branch: { repositoryNameWithOwner: env.GITHUB_REPOSITORY, branchName: env.BRANCH },
+                expectedHeadOid: env.GITHUB_SHA,
+                message: { headline: $title, body: $body },
+                fileChanges: { additions: $additions[0], deletions: $deletions[0] }
+              } }
+            }' > "$RUNNER_TEMP/commit.json"
+          commit=$(gh api graphql --input "$RUNNER_TEMP/commit.json" --jq .data.createCommitOnBranch.commit.oid)
+          echo "Committed as $commit"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+  tag:
+    name: Make the tag and the release
+    needs: version
+    if: needs.version.outputs.commit != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Get a token of the GitHub App
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      # GitHub lists the merged pull requests, as `.github/release.yml` says. The tag starts `release.yml`,
+      # because it comes from the GitHub App.
+      - name: Make the tag and the release
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+          COMMIT: ${{ needs.version.outputs.commit }}
+          LAST: ${{ needs.version.outputs.last }}
+          KIND: ${{ github.ref_name == 'main' && '--latest' || '--prerelease' }}
+        run: >-
+          gh release create "v$VERSION" --target "$COMMIT" --title "$VERSION" "$KIND"
+          --generate-notes --notes-start-tag "$LAST"
+
+      - name: Delete the branch of the beta
+        if: github.ref_name == 'beta'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/release-$GITHUB_RUN_ID" --silent
+
+  # `beta` gets the stable version, and what was fixed on `main`. The merge is made on a branch of its
+  # own and checked there first.
+  back:
+    name: Merge main into beta
+    needs: version
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.merge.outputs.commit }}
+    steps:
+      - name: Get a token of the GitHub App
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-workflows: write
+
+      - name: Make a branch from beta
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          beta=$(gh api "repos/$GITHUB_REPOSITORY/commits/beta" --jq .sha)
+          echo "beta is at $beta"
+          refs=repos/$GITHUB_REPOSITORY/git/refs
+          # An earlier try may have left it.
+          gh api --method DELETE "$refs/heads/merge-$GITHUB_RUN_ID" --silent 2> /dev/null || true
+          gh api "$refs" --silent -f ref="refs/heads/merge-$GITHUB_RUN_ID" -f sha="$beta"
+
+      - name: Merge main into that branch
+        id: merge
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          BOT: ${{ steps.app.outputs.app-slug }}[bot]
+          HEAD: ${{ needs.version.outputs.commit || github.sha }}
+        run: |
+          commit=$(gh api "repos/$GITHUB_REPOSITORY/merges" --jq .sha \
+            -f base="merge-$GITHUB_RUN_ID" -f head="$HEAD" \
+            -f commit_message="chore: merge main into beta"$'\n\n'"Signed-off-by: $BOT <$BOT@users.noreply.github.com>")
+          echo "Merged as $commit"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+  back-check:
+    name: Check the merge
+    needs: back
+    if: needs.back.outputs.commit != ''
+    uses: ./.github/workflows/integration.yml
+    with:
+      ref: ${{ needs.back.outputs.commit }}
+    secrets:
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
+
+  back-land:
+    name: Update beta
+    needs: [back, back-check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Get a token of the GitHub App
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-workflows: write
+
+      # GitHub refuses it if `beta` has moved in the meantime. Then open a pull request from `main`.
+      - name: Move beta to the merge
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          COMMIT: ${{ needs.back.outputs.commit }}
+        run: >-
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/beta" --silent
+          -f sha="$COMMIT" -F force=false
+
+      - name: Delete the branch of the merge
+        if: always() && steps.app.outputs.token != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/merge-$GITHUB_RUN_ID" --silent

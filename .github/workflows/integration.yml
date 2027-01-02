@@ -1,10 +1,12 @@
 # Runs every check for a pull request, and puts its packages on https://pkg.pr.new, so that they can
-# be tried: `pnpm add https://pkg.pr.new/@lyen/core@<number>`. `release.yml` uses the checks for the merge
+# be tried: `pnpm add https://pkg.pr.new/@lyen/core@<number>`. `tag.yml` uses the checks for the merge
 # of `main` into `beta`, which has no pull request.
-name: CI
+name: Integration
 
 on:
   pull_request:
+  # By hand, if something went wrong.
+  workflow_dispatch:
   workflow_call:
     inputs:
       ref:

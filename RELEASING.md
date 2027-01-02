@@ -90,7 +90,7 @@ So `0.2.0` lists `one` and `fix`, `0.2.1` lists `hot`, and nothing is listed twi
 
 ## What a push does
 
-1. **Check:** build, types, tests, lint, format and the packed packages, on two versions of Ubuntu. A pull request runs the same.
+1. **Check:** build, types, tests, lint, format and the packed packages, on two versions of Ubuntu. On one of them, also that nothing got much slower than `latest`. A pull request runs the same.
 2. **Version:** [Changesets](https://changesets.dev) enters the pre mode of the channel, or leaves it on `main`, and writes the versions and changelogs. The GitHub App commits them to the same branch, signed by GitHub. The number of a pre-release goes on counting from alpha to beta.
 3. **Merge back:** the branch is merged back into those before it, as described above.
 4. **Publish:** the packages go to npm under the tag `candidate`, with provenance and without any token. Those of a stable version only go to the staging area, where nobody can install them yet.
@@ -112,7 +112,8 @@ There is no need to wait for a release before the next merge. Nothing is lost or
 | What happened                      | What to do                                                                                |
 | ---------------------------------- | ----------------------------------------------------------------------------------------- |
 | A check failed                     | Fix it and push. Nothing has left GitHub yet.                                             |
-| GitHub answered with an error      | Such as `HTTP 502` in `version`. Nothing was released. Choose "Re-run failed jobs".       |
+| GitHub or npm answered with errors | Most steps try four times in about a minute. After that, choose "Re-run failed jobs".     |
+| `check:speed` failed               | Make it fast again. If it has to be slower, raise `limit` in `scripts/speed.ts`, and why. |
 | The approval came too late         | Choose "Re-run failed jobs" in the run, never "Re-run all jobs".                          |
 | You do not want a staged version   | Reject it on npm and cancel the run. Then push a fix with a changeset.                    |
 | A bad version reached users        | Go back, as described below.                                                              |

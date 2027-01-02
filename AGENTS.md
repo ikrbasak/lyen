@@ -14,6 +14,7 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 | Run one example             | `pnpm turbo run start --filter=@lyen/example-basic`                |
 | Write documentation         | `pnpm --filter @lyen/site dev`                                     |
 | Check the packed tarball    | `pnpm check:pack`                                                  |
+| Compare the speed with npm  | `pnpm check:speed`                                                 |
 | Describe a release change   | `pnpm changeset`                                                   |
 
 ## Layout
@@ -27,7 +28,9 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 - `site/`: the documentation, made with Astro and Starlight. Its pages come from `site/guides`, READMEs, examples and TSDoc. GitHub Pages shows the newest stable release.
 - `docs/design.md`: how everything of Lyen looks.
 - `.github/workflows/preview.yml`: puts the packages of each pull request on `pkg.pr.new`. It may fail without failing a check, so never make it required.
-- `scripts/pack.ts`: installs the packed packages outside the workspace and tests it.
+- `scripts/pack.ts`: checks the packed packages with `publint`, installs them outside the workspace and tests that.
+- `scripts/speed.ts`: runs the cases of `scripts/cases.ts` with the built packages and with `latest` from npm, and fails if one takes more than 1.5 times as long.
+- `scripts/again.ts`: repeats what depends on GitHub or npm. Scripts call `gh` only through `scripts/github.ts`, which uses it.
 - `.claude/skills/`: agent skills. `.agents/skills` is a symlink to it.
 - `docs/adr/`: why larger decisions were made. `docs/scope.md`: what Lyen does not do, and the rules behind its API. Read both before proposing a feature or changing something that looks odd.
 - `.claude/execution/PROGRESS.md` and `.local/`: local notes, ignored by Git. They hold what was done, how it was proven, and the decisions made, and `.local/mastra.md` has the order of work. They may be missing in a fresh clone. Everything in `docs/` is committed.
@@ -97,6 +100,6 @@ Commit with `git commit -s -S` and Conventional Commits, without co-author or at
 ## Definition of done
 
 - Every check passes, and a second run is fully cached.
-- The examples run, and `pnpm check:pack` passes.
+- The examples run, and `pnpm check:pack` and `pnpm check:speed` pass.
 - New public API has type tests for success and failure, runtime tests, TSDoc and a place in a guide.
 - A change that users will notice has a changeset.

@@ -17,6 +17,7 @@ description: How to test Lyen and how to find out why a test fails, above all on
 | That a provider accepts what is sent            | `tooling/providers`, a local server that refuses      |
 | A whole app that is killed and started again    | `tooling/scenarios`, also for each example            |
 | That the packed packages work for a user        | `pnpm check:pack`, outside of Turborepo and its cache |
+| That nothing got much slower                    | a case in `scripts/cases.ts`, for `pnpm check:speed`  |
 | How the site looks and moves                    | Playwright by hand, as `lyen-design` describes        |
 
 Helpers for conversations are in `packages/core/test/talk`: `boot` makes one more process on the same store, `begin` a worker that ends with the test, `held` a model that waits, and `open` and `shows` what a page would show.

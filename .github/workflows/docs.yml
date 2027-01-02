@@ -21,40 +21,37 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    outputs:
-      found: ${{ steps.find.outputs.found }}
     steps:
       - id: find
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+        # If GitHub has a problem, the job fails. It must not look as if there were nothing to show.
         run: |
-          tag="$(gh release list --exclude-pre-releases --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // ""')"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          # Releases from before the site have nothing to build.
-          if [ -n "$tag" ] && gh api "repos/$GH_REPO/contents/site/package.json?ref=$tag" > /dev/null; then
-            echo "found=true" >> "$GITHUB_OUTPUT"
-          fi
-      - if: steps.find.outputs.found
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          for wait in 5 15 45 0; do
+            if tag=$(gh release list --exclude-pre-releases --exclude-drafts --limit 1 \
+              --json tagName --jq '.[0].tagName // ""') && [ -n "$tag" ]; then
+              echo "tag=$tag" >> "$GITHUB_OUTPUT"
+              exit
+            fi
+            sleep "$wait"
+          done
+          echo "::error::Found no stable release"
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.find.outputs.tag }}
           persist-credentials: false
-      - if: steps.find.outputs.found
-        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           version: 2026.12.5
           install: false
-      - if: steps.find.outputs.found
-        run: mise install --locked
-      - if: steps.find.outputs.found
-        run: pnpm install --frozen-lockfile
-      - if: steps.find.outputs.found
-        env:
+      - run: mise install --locked
+      - run: pnpm install --frozen-lockfile
+      - env:
           DOCS_RELEASED: 'true'
         run: pnpm turbo run build --filter=@lyen/site
-      - if: steps.find.outputs.found
-        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site/dist
           # For `.well-known/security.txt`.
@@ -62,7 +59,6 @@ jobs:
 
   deploy:
     needs: build
-    if: needs.build.outputs.found
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

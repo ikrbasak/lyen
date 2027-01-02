@@ -22,6 +22,7 @@
     "typecheck": "tsrs --noEmit",
     "lint": "oxlint --deny-warnings --no-error-on-unmatched-pattern *.config.ts scripts",
     "check:pack": "node scripts/pack.ts",
+    "check:speed": "node scripts/speed.ts",
     "release": "node scripts/release.ts"
   },
   "devDependencies": {
@@ -32,6 +33,7 @@
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "pkg-pr-new": "catalog:",
+    "publint": "catalog:",
     "tsrs": "catalog:",
     "turbo": "catalog:",
     "typescript": "catalog:"

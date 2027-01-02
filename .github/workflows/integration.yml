@@ -83,6 +83,7 @@ jobs:
   # pull request and sends the result to another service.
   preview:
     name: Preview the packages
+    needs: check
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15

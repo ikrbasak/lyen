@@ -1,5 +1,33 @@
 # @lyen/core
 
+## 0.3.0-alpha.1
+
+### Minor Changes
+
+- [#15](https://github.com/ikrbasak/lyen/pull/15) [`93ce7d2`](https://github.com/ikrbasak/lyen/commit/93ce7d2266203b21b31c2c4ff8cfb31ebeaf9e5b2cf5ff8a9a69e2d3d4377291) - More of what an interface of your own needs:
+
+  - `app.named(name)` finds a tool, agent or workflow by a name that is only known while the app runs, and runs, queues, answers, follows or restarts it. The input is checked against its schema.
+  - `app.about(name)` tells the models, instructions, guards, limits and answer of an agent, and the input of every part.
+  - `memory.notes` reads, corrects and removes what agents have noted about a person, and `memory.threads.all()` lists the conversations of everyone.
+  - `app.crons.run(id)` queues the run of a schedule now, `app.crons.get(id)` reads one schedule, and both it and `list` have the `last` time with its run. The runs of schedules have the label `cron`, also in traces.
+  - `monitor.get(run)` reads the scores of one run. Scores from before this version are only in `list`.
+
+- [#15](https://github.com/ikrbasak/lyen/pull/15) [`df8248a`](https://github.com/ikrbasak/lyen/commit/df8248aecc6bde52f81427644da6a012c9b7b8e87aaf32214df4e0bb0de155e3) - What an interface of your own needs to know about an app:
+
+  - `app.list()` names all agents, workflows, graphs and tools, and `app.about(name)` describes one of them: its input as JSON Schema, what it needs, what it is made of, and its graph.
+  - `app.runs()` takes a `name`, one or several `status`, and `first` and `after` to read some at a time.
+
+- [#15](https://github.com/ikrbasak/lyen/pull/15) [`07b21a4`](https://github.com/ikrbasak/lyen/commit/07b21a4ef0c2cd8c75d2e68626c96f66ff02e7b5d58ec51e5ea903837829ed52) - A history of all runs, also those that have ended: `createHistory({ archive: db.archive, log })`, given to `start` as `history`.
+
+  - `history.list`, `get`, `count` and `totals` find runs by name, status, user, conversation, labels and time, show every step of one, and add up calls, failures, times, tokens and cost.
+  - It is in tables of its own in the database that the app has, or in another one. Redis has none.
+  - What runs got and returned is only kept with `content`, which can also change each text first.
+  - Old runs go after 30 days, or after `keep`.
+
+### Patch Changes
+
+- [#15](https://github.com/ikrbasak/lyen/pull/15) [`978132f`](https://github.com/ikrbasak/lyen/commit/978132fd831a36d59164cde0e0e9d5ccdf5b26bbde1012e01df30145f6eef67d) - The `time` of a saved run is now always when its status last changed, as documented. A queued run kept its old time when it began, was stopped, was answered, was interrupted by a message or got another try. So `prune` could remove a run that had only just been stopped.
+
 ## 0.3.0-alpha.0
 
 ### Patch Changes

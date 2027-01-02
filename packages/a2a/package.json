@@ -1,6 +1,6 @@
 {
   "name": "@lyen/a2a",
-  "version": "0.3.0-alpha.0",
+  "version": "0.3.0-alpha.1",
   "description": "Use agents of other frameworks over the A2A protocol, and offer your own",
   "keywords": [
     "a2a",

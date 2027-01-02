@@ -1,5 +1,21 @@
 # @lyen/postgres
 
+## 0.3.0-alpha.1
+
+### Minor Changes
+
+- [#15](https://github.com/ikrbasak/lyen/pull/15) [`07b21a4`](https://github.com/ikrbasak/lyen/commit/07b21a4ef0c2cd8c75d2e68626c96f66ff02e7b5d58ec51e5ea903837829ed52) - A history of all runs, also those that have ended: `createHistory({ archive: db.archive, log })`, given to `start` as `history`.
+
+  - `history.list`, `get`, `count` and `totals` find runs by name, status, user, conversation, labels and time, show every step of one, and add up calls, failures, times, tokens and cost.
+  - It is in tables of its own in the database that the app has, or in another one. Redis has none.
+  - What runs got and returned is only kept with `content`, which can also change each text first.
+  - Old runs go after 30 days, or after `keep`.
+
+### Patch Changes
+
+- Updated dependencies [[`93ce7d2`](https://github.com/ikrbasak/lyen/commit/93ce7d2266203b21b31c2c4ff8cfb31ebeaf9e5b2cf5ff8a9a69e2d3d4377291), [`df8248a`](https://github.com/ikrbasak/lyen/commit/df8248aecc6bde52f81427644da6a012c9b7b8e87aaf32214df4e0bb0de155e3), [`07b21a4`](https://github.com/ikrbasak/lyen/commit/07b21a4ef0c2cd8c75d2e68626c96f66ff02e7b5d58ec51e5ea903837829ed52), [`978132f`](https://github.com/ikrbasak/lyen/commit/978132fd831a36d59164cde0e0e9d5ccdf5b26bbde1012e01df30145f6eef67d)]:
+  - @lyen/core@0.3.0-alpha.1
+
 ## 0.3.0-alpha.0
 
 ### Patch Changes

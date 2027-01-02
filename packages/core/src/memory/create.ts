@@ -3,6 +3,7 @@ import type { Aged } from '#src/service/pages';
 import type { Model } from '#src/agent/model';
 import type { Memory } from '#src/memory/memory';
 import { notebook } from '#src/memory/notes';
+import type { Notes } from '#src/memory/notes';
 import { directory } from '#src/memory/directory';
 import { createList } from '#src/memory/list';
 import { createRecall } from '#src/memory/recall';
@@ -66,10 +67,20 @@ async function attempt<TData>(
   }
 }
 
+// What came before the messages that the model sees.
+function told({ summary }: Recent, texts: readonly string[]): readonly string[] {
+  return [
+    ...(summary ? [`Earlier in this conversation:\n${summary.text}`] : []),
+    ...(texts.length > 0 ? [`From earlier conversations:\n${texts.join('\n---\n')}`] : []),
+  ];
+}
+
 /** A {@link Memory} that also manages its conversations. Returned by {@link createMemory}. */
 export type StoredMemory = {
   /** Lists, reads, renames, copies and cuts conversations. */
   readonly threads: Threads;
+  /** Reads and corrects what agents have noted. */
+  readonly notes: Notes;
   /**
    * Forgets the conversations of all users that were last used more than `age` milliseconds ago, with
    * the notes and what `recall` keeps of them. Returns how many. A conversation in use is kept as a
@@ -125,6 +136,7 @@ export function createMemory(opts: MemoryOptions): StoredMemory {
 
   const memory: StoredMemory = {
     threads,
+    notes: notes.notes,
     prune: async (more) => fade({ list, kept, drop }, more),
     load: async (owner, messages, scope) => {
       const { thread } = owner;
@@ -140,11 +152,7 @@ export function createMemory(opts: MemoryOptions): StoredMemory {
       const far = (ids ?? []).filter((id) => !near.has(markof(id))).slice(0, recall.top);
       const old = await Promise.all(far.map(async (key) => ({ key, value: await store.get(key) })));
       const texts = turns(old).map((turn) => talk(turn.messages));
-      const facts = [
-        ...known.facts,
-        ...(recent.summary ? [`Earlier in this conversation:\n${recent.summary.text}`] : []),
-        ...(texts.length > 0 ? [`From earlier conversations:\n${texts.join('\n---\n')}`] : []),
-      ];
+      const facts = [...known.facts, ...told(recent, texts)];
       return { facts, messages: messagesof(recent.list), tools: known.tools };
     },
     save: async (owner, turn, scope) => {

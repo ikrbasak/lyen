@@ -2,14 +2,14 @@ import { fileURLToPath } from 'node:url';
 import { Client as Sdk, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { createKit } from '@lyen/core';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { RemoteError, createServer } from '#src/index';
 import type { Client } from '#src/index';
 import { listen } from '#test/host';
 import { desk, offer } from '#test/offer';
 import type { Desk } from '#test/offer';
-import { failure, log, remote } from '#test/set';
+import { failure, log, remote, until } from '#test/set';
 
 const eras = ['modern', 'older'] as const;
 const modes = { modern: 'auto', older: 'legacy' } as const;
@@ -162,13 +162,13 @@ describe('a server', () => {
     const shop = await client(open, state);
     const stop = new AbortController();
     const work = failure(shop.call('slow', {}, { signal: stop.signal }));
-    await vi.waitFor(() => {
+    await until(() => {
       expect(state.calls).toContain('slow');
     });
     stop.abort();
     await work;
 
-    await vi.waitFor(() => {
+    await until(() => {
       expect(state.calls).toContain('aborted');
     });
   });

@@ -45,6 +45,14 @@ export type Threads = {
     readonly first?: number;
     readonly after?: Pick<ThreadInfo, 'id' | 'time'> | undefined;
   }) => Promise<readonly ThreadInfo[]>;
+  /**
+   * Lists the threads of everyone, in the order of their ids. 50 by default. To get the next ones,
+   * pass the id of the last one as `after`. Only for people who may see all of them.
+   */
+  readonly all: (opts?: {
+    readonly first?: number;
+    readonly after?: string | undefined;
+  }) => Promise<readonly ThreadInfo[]>;
   readonly get: (id: string) => Promise<ThreadInfo | undefined>;
   /** Changes the name or your own data. Rejects with a {@link NotFoundError} if there is no such thread. */
   readonly set: (id: string, change: Partial<Pick<ThreadInfo, 'name' | 'data'>>) => Promise<void>;

@@ -13,16 +13,11 @@
     "url": "git+https://github.com/ikrbasak/lyen.git"
   },
   "type": "module",
-  "imports": {
-    "#scripts/*": "./scripts/*.ts"
-  },
   "scripts": {
     "format": "oxfmt --no-error-on-unmatched-pattern",
     "format:check": "oxfmt --check --no-error-on-unmatched-pattern",
     "typecheck": "tsrs --noEmit",
-    "lint": "oxlint --deny-warnings --no-error-on-unmatched-pattern *.config.ts scripts",
-    "check:pack": "node scripts/pack.ts",
-    "release": "node scripts/release.ts"
+    "lint": "oxlint --deny-warnings --no-error-on-unmatched-pattern *.config.ts"
   },
   "devDependencies": {
     "@changesets/changelog-github": "catalog:",

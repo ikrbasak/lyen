@@ -88,7 +88,7 @@ async function called({ store, saved, wanted }: Place, run: Row): Promise<number
   if (run.job && (await wanted(run))) {
     // It no longer waits, so nobody must be told that it does.
     const job = { ...run.job, tries: 0 };
-    await saved.write({ ...run, status: 'queued', question: undefined, until, job });
+    await saved.turn({ ...run, status: 'queued', question: undefined, until, job });
     return until;
   }
   return undefined;
@@ -113,7 +113,7 @@ async function plan(
     const next = Date.now() + (more ? backoff(run) : 0);
     // Being stopped by the worker is not the fault of the run.
     const tries = more ? job.tries : job.tries - 1;
-    await saved.write({ ...run, status: 'queued', until: next, job: { ...job, tries } });
+    await saved.turn({ ...run, status: 'queued', until: next, job: { ...job, tries } });
     return next;
   }
   if (until !== undefined) {

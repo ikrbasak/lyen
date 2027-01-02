@@ -43,6 +43,7 @@ export type {
 export type { Prompt, Turns } from '#src/agent/prompt';
 export type { Matching, Topic, WaitOptions } from '#src/run/topic';
 export type { App } from '#src/app';
+export type { Named } from '#src/named';
 export type {
   AnswerOptions,
   Cron,
@@ -90,7 +91,8 @@ export {
 export { CutError } from '#src/run/cut';
 export { MovedError } from '#src/run/moved';
 export type { Finished } from '#src/run/finish';
-export type { RunInfo, Status } from '#src/run/record';
+export type { RunFilter, RunInfo, Status } from '#src/run/record';
+export type { Listing, Workload, WorkloadDetails, WorkKind, WorkPart } from '#src/workload';
 export type {
   Checked,
   Guard,
@@ -109,8 +111,26 @@ export type { ConfidentialOptions } from '#src/guard/quote';
 export { pii } from '#src/guard/pii';
 export type { Personal, PiiOptions } from '#src/guard/pii';
 export { length, visible } from '#src/guard/text';
+export { createHistory } from '#src/history/history';
+export type { History, HistoryOptions, PastDetails } from '#src/history/history';
+export { createArchive } from '#src/history/shelf';
+export type {
+  Archive,
+  PastContent,
+  PastCount,
+  PastOwner,
+  PastPage,
+  PastRun,
+  PastSplit,
+  PastStatus,
+  PastStep,
+  PastTotals,
+  PastUsage,
+  PastWhere,
+} from '#src/service/archive';
 export { createMemory } from '#src/memory/create';
 export type { StoredMemory } from '#src/memory/create';
+export type { Notes, NotesOwner } from '#src/memory/notes';
 export type { ThreadInfo, ThreadTurn, Threads } from '#src/memory/threads';
 export type { MemoryOptions } from '#src/memory/create';
 export type { Memory, Owner, Remembered, Turn as MemoryTurn } from '#src/memory/memory';
@@ -140,7 +160,7 @@ export type { Entry, ListOptions, Store } from '#src/service/store';
 export type { Draft, Drafted } from '#src/run/draft';
 export type { Stream } from '#src/run/stream';
 export type { Schema } from '#src/tool/schema';
-export type { Approve, Keep, Part, Tool } from '#src/tool/tool';
+export type { Approve, Keep, Part, Tool, Traits } from '#src/tool/tool';
 export type { Rated, Span, Tags, Traced, Tracer } from '#src/service/trace';
 export type { Graph, GraphEdge, GraphNode } from '#src/workflow/draw';
 export type { Condition, Fanout, GraphTool, NodeOptions, Nodes, Place } from '#src/workflow/graph';

@@ -84,7 +84,7 @@ export async function reply(
       throw new NotFoundError('run', id);
     }
     const job = { ...run.job, tries: 0, answer: { value } };
-    await saved.write({ ...run, status: 'queued', until: Date.now(), job });
+    await saved.turn({ ...run, status: 'queued', until: Date.now(), job });
   });
   await ring(hub);
 }
@@ -104,7 +104,7 @@ async function end({ saved, jobs }: Hub, { id, from }: Row): Promise<Outcome | u
       if (now.status === 'stopped') {
         return 'idle';
       }
-      await saved.write({ ...now, status: 'stopped' });
+      await saved.turn({ ...now, status: 'stopped' });
       return 'stopped';
     });
   } catch (error) {

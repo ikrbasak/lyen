@@ -29,6 +29,8 @@ describe('monitor', () => {
     await quality.idle();
     const [item] = await quality.list();
 
+    await expect(quality.get('one')).resolves.toStrictEqual(item);
+    await expect(quality.get('two')).resolves.toBeUndefined();
     expect(item).toMatchObject({
       run: 'one',
       input: 'The capital of France?',
@@ -55,6 +57,19 @@ describe('monitor', () => {
     expect(runs[0]?.length).toBeGreaterThan(110);
     expect(runs[0]?.length).toBeLessThan(190);
     expect(runs[1]).toStrictEqual(runs[0]);
+  });
+
+  test('a run that is scored again has its newest scores, also once the first are gone', async () => {
+    const store = createStore();
+    const quality = createMonitor({ ...about, scorers: [size], keep: 20, store, log });
+    quality.add({ id: 'one', data: 0.1 });
+    await quality.idle();
+    await setTimeout(40);
+    quality.add({ id: 'one', data: 0.9 });
+    await quality.idle();
+
+    await expect(quality.list()).resolves.toHaveLength(1);
+    await expect(quality.get('one')).resolves.toMatchObject({ scores: { size: { score: 0.9 } } });
   });
 
   test('a scorer that fails is left out of the averages', async () => {
@@ -140,6 +155,9 @@ describe('monitor', () => {
     await other.idle();
 
     await expect(quality.list()).resolves.toMatchObject([{ run: 'new' }]);
+    await expect(quality.get('new')).resolves.toMatchObject({ scores: { size: { score: 1 } } });
+    await expect(quality.get('old')).resolves.toBeUndefined();
+    await expect(store.list('scored/')).resolves.toHaveLength(1);
     await expect(other.list()).resolves.toStrictEqual([]);
   });
 });

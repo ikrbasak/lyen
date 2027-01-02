@@ -1,7 +1,7 @@
 # @lyen/providers
 
 > [!WARNING]
-> Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
+> Lyen is in active development and not ready for production workloads yet. Anything can change without notice.
 
 The APIs of model providers as local servers, for tests of the real packages of the AI SDK without a key: `openai` (Responses), `compatible` (Chat Completions, which most gateways copy), `anthropic` (Messages) and `google` (`streamGenerateContent`).
 

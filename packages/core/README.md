@@ -1,7 +1,7 @@
 # @lyen/core
 
 > [!WARNING]
-> Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
+> Lyen is in active development and not ready for production workloads yet. Anything can change without notice.
 
 Agents, workflows, graphs, skills and tools that declare the clients they need, and get them fully typed.
 
@@ -259,17 +259,23 @@ For a `background` tool, both run around the real work, not around the note that
 
 ## Control a run
 
-| Method                            | What it does                                                                       |
-| --------------------------------- | ---------------------------------------------------------------------------------- |
-| `app.run(name, input)`            | Runs it and returns the result                                                     |
-| `app.stream(name, input)`         | The same, with text and events on the way                                          |
-| `app.resume(name, id, answer)`    | Answers a run that waits for a person                                              |
-| `app.nudge(id, message)`          | Sends a message to an agent while it works                                         |
-| `app.stop(id)`                    | Stops a run and keeps its progress                                                 |
-| `app.continue(name, id)`          | Goes on after a stop, a failure, a limit or a crash                                |
-| `app.restart(name, id, { from })` | Goes back to a step of a workflow or graph, and does it and all that follows again |
-| `app.watch(name, hear)`           | Calls `hear` with each finished run of this process, for example to score it       |
-| `app.runs()` and `app.drop(id)`   | Lists the saved runs, and forgets one                                              |
+| Method                            | What it does                                                                                                                 |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `app.run(name, input)`            | Runs it and returns the result                                                                                               |
+| `app.stream(name, input)`         | The same, with text and events on the way                                                                                    |
+| `app.resume(name, id, answer)`    | Answers a run that waits for a person                                                                                        |
+| `app.nudge(id, message)`          | Sends a message to an agent while it works                                                                                   |
+| `app.stop(id)`                    | Stops a run and keeps its progress                                                                                           |
+| `app.continue(name, id)`          | Goes on after a stop, a failure, a limit or a crash                                                                          |
+| `app.restart(name, id, { from })` | Goes back to a step of a workflow or graph, and does it and all that follows again                                           |
+| `app.watch(name, hear)`           | Calls `hear` with each finished run of this process, for example to score it                                                 |
+| `app.runs({ status, first })`     | Lists the saved runs, by name and status, some at a time                                                                     |
+| `app.drop(id)`                    | Forgets a saved run                                                                                                          |
+| `app.list()`                      | Lists the agents, workflows, graphs and tools of the app                                                                     |
+| `app.about(name)`                 | Describes one of them: its input as JSON Schema, its parts and its graph, and the model, instructions and limits of an agent |
+| `app.named(name)`                 | Finds one by a name from outside, and runs, queues, answers or follows it with any input, which is checked                   |
+
+`list`, `about` and `runs` return plain data, so an interface of your own can be built on them: a form from `input`, a drawing from `graph`, and a list of what waits.
 
 A tool pauses with `ask`, or before it starts with `approve`. The run then rejects with a `SuspendedError` that has its `id` and the `question`.
 
@@ -359,15 +365,17 @@ await app.run('chat', { prompt: 'Where should I go in May?', thread: 't1', user:
 
 `notes` keeps facts about a user, `recall` finds earlier turns by meaning, and `compact` sums up long conversations. `name` lets a model name new conversations. Without it, the name is the start of the first message.
 
-| Method                               | What it does                                                                           |
-| ------------------------------------ | -------------------------------------------------------------------------------------- |
-| `memory.threads.list({ user })`      | Lists the conversations of a user, the last used first. `after` goes on                |
-| `memory.threads.get(id)`             | Reads the name, the times and your own `data`                                          |
-| `memory.threads.set(id, change)`     | Changes the name or `data`                                                             |
-| `memory.threads.turns(id)`           | Reads every turn, word for word, with the id of its run                                |
-| `memory.threads.copy(id, { until })` | Branches a conversation, after the run `until` or at its end                           |
-| `memory.threads.cut(id, turn)`       | Takes out of an answer what the person did not get                                     |
-| `memory.delete({ thread })`          | Forgets a conversation. With `user`, also everything else of this user, with the notes |
+| Method                               | What it does                                                                             |
+| ------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `memory.threads.list({ user })`      | Lists the conversations of a user, the last used first. `after` goes on                  |
+| `memory.threads.get(id)`             | Reads the name, the times and your own `data`                                            |
+| `memory.threads.set(id, change)`     | Changes the name or `data`                                                               |
+| `memory.threads.turns(id)`           | Reads every turn, word for word, with the id of its run                                  |
+| `memory.threads.copy(id, { until })` | Branches a conversation, after the run `until` or at its end                             |
+| `memory.threads.cut(id, turn)`       | Takes out of an answer what the person did not get                                       |
+| `memory.threads.all()`               | Lists the conversations of everyone, for those who may see them                          |
+| `memory.notes.get({ user })`         | Reads what an agent has noted about a person. `set` corrects it, and `delete` removes it |
+| `memory.delete({ thread })`          | Forgets a conversation. With `user`, also everything else of this user, with the notes   |
 
 A run that names the thread of another user rejects with a `NotFoundError`. `memory.threads` does not know who asks, so check the `user` of a thread before you show or change it.
 
@@ -486,6 +494,8 @@ await app.crons.set({
   zone: 'Europe/Paris',
 });
 await app.crons.pause('digest-7');
+await app.crons.run('digest-7'); // now, and resolves to the id of the run
+await app.crons.get('digest-7'); // { paused: true, next, last: { time, run }, ... }
 ```
 
 There are also `resume`, `delete` and `list`. Times that a paused schedule missed do not come back.
@@ -590,6 +600,38 @@ const model = cached(gpt, { cache, ttl: 60_000, log });
 
 `cached` turns any model into one that gives the same answer to the same request: the same messages, tools, choice, format and settings. Only complete answers are kept. A kept answer has a usage of zero, so it does not count for `limit.tokens`. A cache that fails is logged and skipped. Pass `key` to separate answers, for example per customer: `model: ({ deps }) => cached(gpt, { cache, ttl, key: deps.customer.id })`.
 
+## See what has happened
+
+`app.runs()` has only runs that can go on. A history also remembers those that have ended, with each call of a tool or model in them:
+
+```ts
+import { createHistory } from '@lyen/core';
+import { sqlite } from '@lyen/sqlite';
+
+const db = sqlite('app.db');
+const history = createHistory({ archive: db.archive, log });
+const app = start({ agents: { chat }, store: db.store, history, log });
+
+const failed = await history.list({ name: 'chat', status: 'failed', first: 20 });
+const costs = await history.totals({ by: 'model', every: 86_400_000 });
+```
+
+| Method                          | What it does                                                                     |
+| ------------------------------- | -------------------------------------------------------------------------------- |
+| `history.list(filter)`          | Finds runs, the newest first, with what they used. `after` goes on               |
+| `history.get(id)`               | Reads a run with its steps, and which step made which                            |
+| `history.count(filter)`         | Counts the runs of each status                                                   |
+| `history.totals({ by, every })` | Adds up calls, failures, times, tokens and cost, for example by model and day    |
+| `history.delete({ user })`      | Removes the runs of a person, a conversation or one run                          |
+| `history.prune({ age })`        | Removes old runs. The app also does it by itself, after `keep`, which is 30 days |
+
+A filter takes `name`, `status`, `user`, `thread`, `tags`, `since` and `until`. The `user` and `thread` are those of the prompt of an agent. For anything else, give a run `tags`.
+
+- The `archive` can be in another database than the `store`. Any process with the same one can read the history, also without an app.
+- What runs got and returned is not kept, because it can be personal data. `content: true` keeps it, and `content: (text) => hide(text)` changes every text first. Long texts are cut, and files are only named by their size. The texts of errors are always kept.
+- A run never fails because of its history. It waits for it at its end, for 5 seconds at most, and a problem is logged.
+- It does not know who asks. Pass the `user` of your own session to `list`, and compare the one that `get` returns.
+
 ## Is it ready, is it healthy
 
 ```ts
@@ -606,7 +648,7 @@ await app.ready(); // true
 await app.health(); // { ok: true, checks: [{ id: 'store', ok: true, needed: true, time: 1 }, ...] }
 ```
 
-`ready` says whether the app can take work: the store, the memory of its agents and your own `checks` answer. `health` checks the cache and events too, and says what is wrong. Neither ever rejects, and a check that does not answer within 2 seconds has failed. Lyen has no server, so call them from your own endpoint. Error texts can name hosts, so do not show them to the public.
+`ready` says whether the app can take work: the store, the memory of its agents and your own `checks` answer. `health` checks the cache, the events and the history too, and says what is wrong. Neither ever rejects, and a check that does not answer within 2 seconds has failed. Lyen has no server, so call them from your own endpoint. Error texts can name hosts, so do not show them to the public.
 
 ## Show an answer while it is written
 

@@ -1,5 +1,6 @@
 {
   "$schema": "./node_modules/turbo/schema.json",
+  "concurrency": "4",
   "remoteCache": { "signature": true },
   "globalEnv": ["ImageOS", "ImageVersion"],
   "globalDependencies": [".config/mise/config.toml"],
@@ -27,10 +28,10 @@
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/oxlint.config.ts", "!*.md"]
     },
     "//#typecheck": {
-      "inputs": ["*.config.ts", "tsconfig.json", "scripts/**"]
+      "inputs": ["*.config.ts", "tsconfig.json"]
     },
     "//#lint": {
-      "inputs": ["*.config.ts", "tsconfig.json", "scripts/**"]
+      "inputs": ["*.config.ts", "tsconfig.json"]
     },
     "//#format:check": {},
     "start": {

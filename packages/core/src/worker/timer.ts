@@ -2,7 +2,7 @@ import { hopeless } from '#src/tool/exec';
 import { clock } from '#src/worker/cron';
 import type { Clock } from '#src/worker/cron';
 import type { Hub, LooseCron } from '#src/worker/hub';
-import { markof, plans, readplan } from '#src/worker/plan';
+import { markof, plans, queued, readplan } from '#src/worker/plan';
 import type { Plan } from '#src/worker/plan';
 
 // How late a schedule may still fire, for example because a worker just started.
@@ -62,7 +62,7 @@ export function timer(hub: Hub, crons: readonly LooseCron[], poll: number): Time
   }
 
   async function fire({ cron, now: { at }, time }: Entry): Promise<void> {
-    const { id, name, run, input, context } = cron;
+    const { id, name, run, input } = cron;
     if (time !== undefined) {
       const plan = await readplan(hub, id);
       if (plan?.time !== time) {
@@ -73,7 +73,7 @@ export function timer(hub: Hub, crons: readonly LooseCron[], poll: number): Time
     const last = await store.get(markof(id));
     if (typeof last !== 'number' || last < at) {
       log.debug({ cron: id }, `Cron "${name}" is due`);
-      await hub.queue(run, input, { id: `${id}/${new Date(at).toISOString()}`, context, keep: 0 });
+      await hub.queue(run, input, queued(cron, at));
       await store.set(markof(id), at);
     }
   }

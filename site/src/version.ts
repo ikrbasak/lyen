@@ -7,7 +7,7 @@ import { z } from 'astro/zod';
 const file = path.resolve('../packages/core/package.json');
 const { version } = z.object({ version: z.string() }).parse(JSON.parse(readFileSync(file, 'utf8')));
 
-// Only `docs.yml` sets it, for a version that is out. Everything else is a preview: a branch, a pull
+// Only `release.yml` sets it, for a version that is out. Everything else is a preview: a branch, a pull
 // request, or this machine.
 const isReleased = env.DOCS_RELEASED === 'true';
 const home = 'https://github.com/ikrbasak/lyen';
@@ -52,6 +52,6 @@ export const about = {
   /** What changed in it. A preview has no release of its own. */
   notes: isReleased ? `${home}/releases/tag/v${version}` : `${home}/releases`,
   /** What Git calls this code. */
-  ref: isReleased ? `v${version}` : 'alpha',
+  ref: isReleased ? `v${version}` : 'beta',
   home,
 } as const;

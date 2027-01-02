@@ -39,8 +39,8 @@ function questions(desk: Desk, ask: AskOptions<string>, job: Job): Asker {
   const seal = sealer(ask, digest([server, name, caller, input]));
 
   async function waits(run: string): Promise<RunInfo | undefined> {
-    const all = await app.runs();
-    return all.find(({ id, status }) => id === run && status === 'paused');
+    const all = await app.runs({ status: 'paused' });
+    return all.find(({ id }) => id === run);
   }
 
   async function send(run: string, form: Form): Promise<InputRequiredResult | undefined> {

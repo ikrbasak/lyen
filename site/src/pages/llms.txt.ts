@@ -5,7 +5,7 @@ const about = `# Lyen
 
 > A TypeScript framework for AI agents and workflows. Tools declare the clients they need in \`needs\`, and \`start\` does not compile until it gets all of them.
 
-Lyen is in early alpha. Packages are named \`@lyen/<name>\`, and \`@lyen/core\` is the one that every app needs. Zod and ArkType are the supported validators, and a Pino logger is required.
+Lyen is in active development and not ready for production workloads yet. Packages are named \`@lyen/<name>\`, and \`@lyen/core\` is the one that every app needs. Zod and ArkType are the supported validators, and a Pino logger is required.
 
 - [All guides in one file](https://ikrbasak.github.io/lyen/llms-full.txt)
 - [The whole reference in one file](https://ikrbasak.github.io/lyen/llms-reference.txt)

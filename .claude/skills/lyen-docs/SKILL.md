@@ -67,4 +67,4 @@ Inside of the site, write `/lyen/agents/tools/` with the slash at the end: GitHu
 
 ## Publish
 
-`.github/workflows/docs.yml` publishes only stable releases, from their tag, after each run of `release` on `main`, also one that failed. The tag exists only once the packages are live on npm, so the site is never ahead of them. It sets `DOCS_RELEASED`, which turns links to GitHub into links to that release. Every other build is a preview and says so. `robots.txt` and `security.txt` are in `site/src/pages`. Crawlers read them only at the root of a domain, so they count once the site has a domain of its own.
+The last jobs of `.github/workflows/release.yml` publish the site, only for a stable version and only after the owner has approved it on npm and on GitHub, so the site is never ahead of the packages. It sets `DOCS_RELEASED`, which turns links to GitHub into links to that release. Every other build is a preview and says so. `robots.txt` and `security.txt` are in `site/src/pages`. Crawlers read them only at the root of a domain, so they count once the site has a domain of its own.

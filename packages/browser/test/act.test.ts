@@ -1,9 +1,21 @@
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
+import type { MockInstance } from 'vitest';
 import type { Action } from '#src/index';
 import { at, launch, pagesof } from '#test/set';
 import { serve } from '#test/site';
 
 const count = `<button onclick="document.title = Number(document.title || 0) + 1">Add</button>`;
+
+// From now on, a limit of `time` is over soon. All others stay as they are.
+function hurry(time: number): MockInstance<typeof AbortSignal.timeout> {
+  const usual = AbortSignal.timeout.bind(AbortSignal);
+  const clock = vi.spyOn(AbortSignal, 'timeout');
+  clock.mockImplementation((ms) => usual(ms === time ? 500 : ms));
+  onTestFinished(() => {
+    clock.mockRestore();
+  });
+  return clock;
+}
 
 describe('actions', () => {
   test('fail if the element is not the one that was seen', async () => {
@@ -74,9 +86,11 @@ describe('actions', () => {
       '/': `${count}<div style="position: fixed; inset: 0"></div>`,
       '/slow': vi.fn<() => void>(),
     });
-    await using pages = pagesof(browser, [site], { limit: { time: 1500 } });
+    await using pages = pagesof(browser, [site], { limit: { time: 19_000 } });
     const own = pages.within('ada');
     const first = await own.open(site.url);
+    // Only what must take too long gets little time, and not the first page on a slow machine.
+    const clock = hurry(19_000);
 
     await expect(own.act(first.page, { type: 'click', ...at(first, 'Add') })).rejects.toMatchObject(
       {
@@ -85,6 +99,10 @@ describe('actions', () => {
       },
     );
     await expect(own.open(`${site.url}/slow`)).rejects.toMatchObject({ reason: 'failed' });
+    expect(clock).toHaveBeenCalledWith(19_000);
+
+    clock.mockRestore();
+
     await expect(own.read(first.page)).resolves.toMatchObject({ title: '/' });
   });
 

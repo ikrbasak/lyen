@@ -1,5 +1,5 @@
 import { setTimeout } from 'node:timers/promises';
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { z } from 'zod';
 import { StoppedError, createStore, mockModel } from '#src/index';
 import type { Agent, Store } from '#src/index';
@@ -156,13 +156,18 @@ describe('background tools that pause or are cut off', () => {
   });
 
   test('a sleep in a worker holds no process', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const hour = 3_600_000;
     const nap = tool({
       ...common,
       id: 'nap',
       name: 'Nap',
       needs: [],
       run: async ({ sleep }) => {
-        await sleep(200);
+        await sleep(hour);
         return 'rested';
       },
     });
@@ -174,6 +179,8 @@ describe('background tools that pause or are cut off', () => {
     await vi.waitFor(async () => {
       await expect(app.runs()).resolves.toMatchObject([{ status: 'paused' }]);
     });
+    // It sleeps until now, however slow the machine is.
+    vi.setSystemTime(Date.now() + hour);
 
     await expect(app.result('own', id)).resolves.toMatchObject({ text: 'Ok' });
     expect(news(model, 2)).toMatchObject([{ result: 'rested' }]);

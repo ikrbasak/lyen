@@ -1,7 +1,7 @@
 ---
 title: Search in documents
-description: Let agents answer from your texts, HTML pages and PDF files.
-words: rag, retrieval, embeddings, semantic search, hybrid search, pdf, html, chunking, rerank, documents, vector search
+description: Let agents answer from your texts, web pages, PDF, Word, PowerPoint and Excel files.
+words: rag, retrieval, embeddings, semantic search, hybrid search, pdf, html, docx, word, pptx, powerpoint, xlsx, excel, spreadsheet, chunking, rerank, documents, vector search
 ---
 
 ```sh
@@ -61,13 +61,19 @@ const helper = agent({
 
 The filter comes from the session, so a model cannot ask for the pages of another team.
 
-## HTML and PDF
+## Files
+
+### HTML
 
 {{files#HTML}}
 
 ### PDF
 
 {{files#PDF}}
+
+### Word, PowerPoint and Excel
+
+{{files#Word, PowerPoint and Excel}}
 
 ### Files that you do not trust
 

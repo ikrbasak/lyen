@@ -1,10 +1,11 @@
 import type { Message } from '#src/agent/message';
+import type { Teller } from '#src/history/teller';
 import { BusyError, NotFoundError, SuspendedError } from '#src/run/error';
 import { ends as results } from '#src/run/end';
 import type { Ends } from '#src/run/end';
 import { entry } from '#src/run/entry';
 import { records } from '#src/run/record';
-import type { Records, RunInfo, Saved } from '#src/run/record';
+import type { Records, RunFilter, RunInfo, Saved } from '#src/run/record';
 import { halt, open } from '#src/run/live';
 import type { Live } from '#src/run/live';
 import { reach } from '#src/run/remote';
@@ -21,7 +22,7 @@ import type { Bag } from '#src/tool/exec';
  *
  * @example
  * ```ts
- * const waiting = (await app.runs()).filter(({ status }) => status === "paused");
+ * const waiting = await app.runs({ status: "paused" });
  * ```
  */
 export type Control = {
@@ -55,16 +56,6 @@ export type Control = {
    * ```
    */
   nudge: (id: string, message: string | Message) => Promise<void>;
-  /**
-   * Lists the saved runs: paused, stopped, failed, or still running. Finished
-   * runs are not kept. The list has the runs of everyone, so filter it before a person sees it.
-   *
-   * @example
-   * ```ts
-   * const waiting = (await app.runs()).filter(({ status }) => status === "paused");
-   * ```
-   */
-  runs: () => Promise<readonly RunInfo[]>;
   /**
    * Forgets a saved run that will not go on. Rejects with a {@link BusyError}
    * if it is active.
@@ -102,23 +93,32 @@ export type Tracker = {
   readonly load: (name: string, id: string) => Promise<Saved>;
   /** What a run of this process does, if it is active. */
   readonly tape: (name: string, id: string) => Tape | undefined;
+  readonly runs: (filter?: RunFilter) => Promise<readonly RunInfo[]>;
 } & Control;
 
 type Shared = {
   readonly store: Store;
   readonly events: Events | undefined;
   readonly log: Logger;
+  /** Writes the history, if the app has one. */
+  readonly teller?: Teller | undefined;
 };
 
 // Runs a tool, and keeps its record and its tape.
 async function track(
-  { saved, ends, work }: Pick<Tracker, 'saved' | 'ends'> & { readonly work: Work },
+  {
+    saved,
+    ends,
+    work,
+    teller,
+  }: Pick<Tracker, 'saved' | 'ends'> & Pick<Shared, 'teller'> & { readonly work: Work },
   call: Call,
   scope: Scope,
   { inbox, stop, tape }: Live,
 ): Promise<unknown> {
   const signal = AbortSignal.any([scope.signal, stop.signal]);
   const record = entry({ saved, ends }, call, { id: scope.id, inbox });
+  teller?.begin(call, scope);
   try {
     const { save } = record;
     const emit: Scope['emit'] = (event) => {
@@ -131,10 +131,12 @@ async function track(
     }
     const data = await work(call, { ...scope, signal, save, emit, inbox: () => inbox.splice(0) });
     await record.finish(data);
+    await teller?.done(call, scope, data);
     tape.end({ ok: true, data });
     return data;
   } catch (error) {
     await record.fail(error, signal.aborted);
+    await teller?.fail(call, scope, { error, stopped: signal.aborted });
     const ended = stop.signal.aborted && !(error instanceof SuspendedError);
     const reason: unknown = ended ? stop.signal.reason : error;
     tape.end({ ok: false, error: reason });
@@ -143,9 +145,9 @@ async function track(
 }
 
 export function tracker(shared: Shared, work: Work): Tracker {
-  const { store, events, log } = shared;
+  const { store, events, log, teller } = shared;
   const ends = results(store, log);
-  const saved = records(store);
+  const saved = records(store, teller?.row);
   const live = new Map<string, Live>();
 
   function free(id: string): void {
@@ -167,7 +169,7 @@ export function tracker(shared: Shared, work: Work): Tracker {
       live.set(id, self);
       void open(shared, id, self);
       try {
-        return await track({ saved, ends, work }, call, scope, self);
+        return await track({ saved, ends, work, teller }, call, scope, self);
       } finally {
         live.delete(id);
         // If the store failed, nothing else has said so.
@@ -207,10 +209,14 @@ export function tracker(shared: Shared, work: Work): Tracker {
         await saved.note(id, message);
       }
     },
-    runs: async () => saved.list(),
+    runs: async (filter) => saved.list(filter),
     drop: async (id) => {
       free(id);
+      const old = teller && (await saved.peek(id));
       await saved.drop(id);
+      if (old) {
+        teller.drop(old);
+      }
     },
   };
   return res;

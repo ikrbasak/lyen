@@ -13,8 +13,17 @@ export type LiveEvent =
   | { readonly type: 'said'; readonly text: string }
   | { readonly type: 'closed'; readonly error: unknown };
 
-/** A piece of an answer: that of any model, or its sound, which lasts `ms` milliseconds. */
-export type LivePart = ModelPart | ({ readonly type: 'sound'; readonly ms: number } & Sound);
+/**
+ * A piece of an answer: that of any model, or its sound, which lasts `ms` milliseconds.
+ *
+ * `text` is for sound that is made from whole sentences: the words that begin with this piece, or an
+ * empty text if it goes on with the last ones. Such sound waits until the agent has let all of its
+ * words through. Together the texts must be the text of the answer. Leave it out if sound and text
+ * come side by side.
+ */
+export type LivePart =
+  | ModelPart
+  | ({ readonly type: 'sound'; readonly ms: number; readonly text?: string } & Sound);
 
 /** An open connection to a model that hears and speaks. */
 export type LiveSession = {
@@ -33,7 +42,7 @@ export type LiveSession = {
 };
 
 /**
- * Connects to a model that hears and speaks, such as {@link realtime}. Write one to use another
+ * Connects to a model that hears and speaks, such as {@link realtime} or {@link voiced}. Write one to use another
  * provider with {@link createCall}.
  *
  * @example

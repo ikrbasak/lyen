@@ -9,7 +9,7 @@ description: How to build one target in the Lyen repo, from the worktree to a si
 
 ## Start
 
-1. In a worktree, compare `git rev-parse --show-toplevel` with the main checkout, and `git log -1` with `alpha`. Work on an old base costs a hard rebase later.
+1. In a worktree, compare `git rev-parse --show-toplevel` with the main checkout, and `git log -1` with `beta`. Work on an old base costs a hard rebase later.
 2. `mise trust`, `eval "$(mise env -s zsh)"`, `pnpm install --frozen-lockfile`, `pnpm turbo run build --concurrency=2`. Type-aware lint and the other packages read the built types of core, so build core again after changing its types.
 3. `.local/` and `.claude/execution/` are ignored by Git, so a worktree does not have them. Read them in the main checkout, and put what belongs there in your report.
 4. Read a similar feature with its tests before you design yours.
@@ -55,11 +55,11 @@ A cast is not a fix. If a type does not follow, use a type guard, `satisfies`, a
 - Models are scripted: `mockModel` for most, `packages/core/test/hosted.ts` for raw parts of a stream. No live calls.
 - `crashed` in `packages/core/test/crash.ts` gives what another process finds after a crash, and `paused` in `test/pause.ts` waits for a pause. Use both when a feature changes what a run saves.
 - Cover errors, abort and timeout, not only what goes well.
-- A feature that not everyone uses must not slow down those who do not. Measure it briefly.
+- A feature that not everyone uses must not slow down those who do not. Nothing measures that yet, so say in the report what it costs.
 
 ## Commit and report
 
-Rebase with `git rebase -S alpha` if `alpha` has moved, then check again. Report:
+Rebase with `git rebase -S beta` if `beta` has moved, then check again. Report:
 
 - the branch, the commits and the public API with a short example,
 - decisions and why,

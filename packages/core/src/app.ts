@@ -1,4 +1,3 @@
-import type { Vitals } from '#src/health';
 import type {
   AnswerOptions,
   More,
@@ -10,6 +9,7 @@ import type {
   Trigger,
   WorkOptions,
 } from '#src/options';
+import type { Naming } from '#src/named';
 import type { Finished } from '#src/run/finish';
 import type { Control } from '#src/run/track';
 import type { Topic } from '#src/run/topic';
@@ -25,9 +25,9 @@ import type {
 import type { In, Out, Schema } from '#src/tool/schema';
 import type { Data, Own, Tools } from '#src/tool/tools';
 import type { Crons } from '#src/worker/plan';
-import type { Peeking } from '#src/worker/peek';
 import type { Worker } from '#src/worker/worker';
 import type { Stream } from '#src/run/stream';
+import type { View } from '#src/view';
 
 /**
  * A set of tools with the dependencies filled in. Returned by the `start`
@@ -295,5 +295,5 @@ export type App<TTools extends Tools<never>, TContext = Record<never, never>> = 
    */
   work: (opts?: WorkOptions<TTools, TContext>) => Worker;
 } & Control &
-  Peeking<TTools> &
-  Vitals;
+  Naming<TContext> &
+  View<TTools>;

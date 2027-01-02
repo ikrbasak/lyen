@@ -8,7 +8,15 @@ A tool usually needs something from outside: a database, a mail client, the sign
 
 ## Declare
 
-`createKit` takes the type of everything that exists. It has no value yet, only names and types.
+`createKit` takes the type of everything that a tool can ask for. Nothing is connected here: these are only names and types. The values come later, at one of two times:
+
+|                    | Same for the whole app, such as `db` | Different for each run, such as `session` |
+| ------------------ | ------------------------------------ | ----------------------------------------- |
+| How many           | One                                  | One for each request                      |
+| Where it is passed | `deps` of `start`, once              | `context` of each run                     |
+| Who has to pass it | The code that starts the app         | Only the code that runs what needs it     |
+
+A tool does not see the difference. It lists both in `needs` and reads both from `deps`, so a test can pass a fake of each in the same way.
 
 ```ts title="kit.ts"
 import { createKit } from '@lyen/core';
@@ -60,7 +68,7 @@ Nothing here needs `session`, so `start` does not ask for it. Leave out `mail`, 
 
 ## Values that differ for each run
 
-The signed-in user is not known when the app starts. Name such dependencies in `context`, and pass them with each run:
+The signed-in user is not known when the app starts. There is still only one app for all requests. Name such dependencies in `context` of `start`, which says that they come later, and pass them with each run:
 
 ```ts
 const mine = tool({
@@ -78,13 +86,33 @@ const shopping = start({ agents: { shop }, deps: { db }, context: ['session'], l
 await shopping.run('shop', 'What did I order?', { context: { session } });
 ```
 
-Forget `context` here, and that is a compile error too.
+Forget `context` here, and that is a compile error too. A run of something that does not need `session` takes none. Runs at the same time do not share it, so each sees only its own user.
 
 :::caution[Never let the model say who is asking]
 The input of a tool is written by a model, and people can talk a model into anything. Take the user, the tenant and the rights from `session`, which comes from your own sign-in, and never from `input`.
 :::
 
 The context of a queued run is saved in the store together with its input. Keep secrets out of it, and pass clients that hold keys through `deps`.
+
+## Connect only when needed
+
+Most clients connect by themselves with the first query, so pass them as they are. For one that is slow to make and rarely used, write a getter. It is read only by runs that need it, and it should keep what it made, because each of them reads it again:
+
+```ts
+let client: Deps['mail'] | undefined;
+
+const lazy = start({
+  agents: { office },
+  deps: {
+    db,
+    get mail() {
+      client ??= connect();
+      return client;
+    },
+  },
+  log,
+});
+```
 
 ## Call a tool from your code
 

@@ -3,6 +3,7 @@ import { NotFoundError } from '#src/run/error';
 import type { Tools } from '#src/tool/tools';
 import { parse } from '#src/tool/schema';
 import { clock } from '#src/worker/cron';
+import type { LooseQueue } from '#src/worker/control';
 import type { Hub, LooseCron } from '#src/worker/hub';
 
 const prefix = 'plan/';
@@ -20,6 +21,8 @@ export type CronInfo = {
   readonly paused: boolean;
   /** When it comes next, in milliseconds since 1970, unless it is paused. */
   readonly next: number | undefined;
+  /** The last time that it came by itself, and the id of that run. Missing if it has not yet. */
+  readonly last?: { readonly time: number; readonly run: string };
 };
 
 /**
@@ -48,6 +51,12 @@ export type Crons<TTools extends Tools<never>, TContext> = {
   readonly set: (cron: Cron<TTools, TContext>) => Promise<void>;
   /** Lists the schedules, sorted by id. */
   readonly list: () => Promise<readonly CronInfo[]>;
+  readonly get: (id: string) => Promise<CronInfo | undefined>;
+  /**
+   * Queues its run now, also if it is paused, and resolves to the id of the run. The times at which
+   * it comes stay the same. Rejects like `pause`.
+   */
+  readonly run: (id: string) => Promise<string>;
   /** Stops a schedule for now. Rejects with a {@link NotFoundError} if there is none with this id. */
   readonly pause: (id: string) => Promise<void>;
   /** Goes on with a schedule. Times that it missed do not come back. Rejects like `pause`. */
@@ -70,9 +79,27 @@ function isplan(value: unknown): value is Plan {
 
 export type LooseCrons = {
   readonly set: (cron: LooseCron) => Promise<void>;
-} & Pick<Crons<Record<never, never>, unknown>, 'list' | 'pause' | 'resume' | 'delete'>;
+} & Pick<
+  Crons<Record<never, never>, unknown>,
+  'list' | 'get' | 'run' | 'pause' | 'resume' | 'delete'
+>;
 
 type Place = Pick<Hub, 'store'>;
+
+// Every worker makes the same id, so that only one of them succeeds.
+function runof(id: string, time: number): string {
+  return `${id}/${new Date(time).toISOString()}`;
+}
+
+// The label of the runs of a schedule, which finds them in the history.
+function labels(id: string): { readonly cron: string } {
+  return { cron: id };
+}
+
+// How the run of a time is queued. Its result is not kept, because nobody asks for it.
+export function queued({ id, context }: LooseCron, time: number): LooseQueue {
+  return { id: runof(id, time), context, keep: 0, tags: labels(id) };
+}
 
 export async function plans({ store }: Place): Promise<readonly Plan[]> {
   const list = await store.list(prefix);
@@ -89,10 +116,12 @@ export function markof(id: string): string {
   return `cron/${id}`;
 }
 
-function info({ cron, paused }: Plan): CronInfo {
+async function info({ store }: Place, { cron, paused }: Plan): Promise<CronInfo> {
   const { id, name, description, run, input, cron: text, zone = 'UTC' } = cron;
   const next = paused ? undefined : clock(text, zone)(Date.now());
-  return { id, name, description, run, input, cron: text, zone, paused, next };
+  const mark = await store.get(markof(id));
+  const last = typeof mark === 'number' && { last: { time: mark, run: runof(id, mark) } };
+  return { id, name, description, run, input, cron: text, zone, paused, next, ...last };
 }
 
 export function schedules(hub: Hub): LooseCrons {
@@ -102,11 +131,15 @@ export function schedules(hub: Hub): LooseCrons {
     const time = Math.max(Date.now(), (old?.time ?? 0) + 1);
     await store.set(prefix + encodeURIComponent(cron.id), { cron, paused, time } satisfies Plan);
   }
-  async function change(id: string, paused: boolean): Promise<void> {
-    const old = await readplan(hub, id);
-    if (!old) {
+  async function need(id: string): Promise<Plan> {
+    const plan = await readplan(hub, id);
+    if (!plan) {
       throw new NotFoundError('cron', id);
     }
+    return plan;
+  }
+  async function change(id: string, paused: boolean): Promise<void> {
+    const old = await need(id);
     await write(old.cron, paused, old);
   }
   return {
@@ -120,7 +153,16 @@ export function schedules(hub: Hub): LooseCrons {
     },
     list: async (): Promise<readonly CronInfo[]> => {
       const all = await plans(hub);
-      return all.map((plan) => info(plan));
+      return Promise.all(all.map(async (plan) => info(hub, plan)));
+    },
+    get: async (id): Promise<CronInfo | undefined> => {
+      const plan = await readplan(hub, id);
+      return plan && info(hub, plan);
+    },
+    run: async (id): Promise<string> => {
+      const { cron } = await need(id);
+      const { run, input, context } = cron;
+      return hub.queue(run, input, { context, tags: labels(id) });
     },
     pause: async (id) => change(id, true),
     resume: async (id) => change(id, false),

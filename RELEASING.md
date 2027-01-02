@@ -2,10 +2,10 @@
 
 There are two channels. A push to one of two branches releases all packages together, with the same version, if it brings a new changeset:
 
-| Push to | Channel  | Version        | How users install it          |
-| ------- | -------- | -------------- | ----------------------------- |
-| `beta`  | `beta`   | `0.3.0-beta.1` | `npm install @lyen/core@beta` |
-| `main`  | `latest` | `0.3.0`        | `npm install @lyen/core`      |
+| Push to | Channel  | Version         | How users install it          |
+| ------- | -------- | --------------- | ----------------------------- |
+| `beta`  | `beta`   | `0.3.0-beta.42` | `npm install @lyen/core@beta` |
+| `main`  | `latest` | `0.3.0`         | `npm install @lyen/core`      |
 
 You never write a version, edit a changelog or delete a changeset.
 
@@ -13,7 +13,7 @@ You never write a version, edit a changelog or delete a changeset.
 
 1. Start a branch from `beta`. Describe what users will notice with `pnpm changeset`, and commit that file with the change.
 2. Open a pull request against `beta`. [`ci.yml`](.github/workflows/ci.yml) runs every check, and puts the packages on `pkg.pr.new` to try them. Its title goes into the notes of the release, grouped by its label: `enhancement`, `bug` or `documentation`.
-3. Merge it. [`release.yml`](.github/workflows/release.yml) checks it again, and sends the packages to the staging area of npm.
+3. Merge it. [`release.yml`](.github/workflows/release.yml) sends the packages to the staging area of npm. The checks do not run again, because GitHub only merges what has passed them and is up to date.
 4. Approve it, as below.
 
 Documentation and tests need no changeset, and release nothing.
@@ -21,7 +21,7 @@ Documentation and tests need no changeset, and release nothing.
 ## From a beta to a stable version
 
 1. Run [`promote`](.github/workflows/promote.yml) under "Actions", or `gh workflow run promote.yml`. It merges `beta` into `main`, if the release of the newest beta has succeeded.
-2. `release.yml` checks it, commits the version and the changelogs to `main`, merges that back into `beta`, and sends the packages to the staging area of npm.
+2. `release.yml` commits the version and the changelogs to `main`, merges that back into `beta` after the checks have passed, and sends the packages to the staging area of npm.
 3. Approve it, as below. After that, [`docs.yml`](.github/workflows/docs.yml) publishes the documentation.
 
 A fix for `latest` that cannot wait is a pull request against `main`, with a changeset. It gets to `beta` by itself.
@@ -35,19 +35,21 @@ Nothing gets to users without the owner, on either channel:
 
 npm scans each new version, which can take more than 15 minutes and is different for each package. It does that in the staging area, so all packages come out together.
 
-Only one release of a channel runs at a time. What is merged while one waits for its approval is released after it, as one version.
+Only one release of a channel runs at a time. What is merged while one waits for its approval is released after it, as one version. So approve or reject each release soon.
+
+The last number of a beta is the number of the workflow run. It always goes up, and may skip some.
 
 ## What Git keeps
 
 - **`main`** has the version and the changelogs of the newest stable release.
-- **`beta`** has the same, and the changesets that are not in a stable release yet. The version of a beta is only a tag, such as `v0.3.0-beta.1`. So the two branches never differ in versions, and merges between them have no conflicts.
+- **`beta`** has the same, and the changesets that are not in a stable release yet. The version of a beta is only a tag, such as `v0.3.0-beta.42`. So the two branches never differ in versions, and merges between them have no conflicts.
 - The notes of a release on GitHub are the titles of the merged pull requests. The `CHANGELOG.md` of each package has the details.
 
 ## When something goes wrong
 
 | What happened                        | What to do                                                                          |
 | ------------------------------------ | ----------------------------------------------------------------------------------- |
-| A check failed                       | Fix it with another pull request. Nothing has left GitHub yet.                      |
+| A check failed                       | Fix it in the pull request. Nothing has left GitHub yet.                            |
 | GitHub or npm answered with an error | Choose "Re-run failed jobs", never "Re-run all jobs".                               |
 | `finish` does not find a version     | Approve the packages on npm, then choose "Re-run failed jobs".                      |
 | `check:speed` failed                 | Make it fast again, or raise `limit` in `scripts/speed.ts` and say why.             |

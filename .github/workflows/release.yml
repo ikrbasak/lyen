@@ -1,7 +1,7 @@
 # A push to `beta` or `main` that brings a new changeset releases all packages together, to the
 # channel `beta` or `latest`. RELEASING.md describes it.
-# 1. `check` runs every check, and `version` works out the version. On `main` it is committed with the
-#    changelogs, and the `back` jobs merge that into `beta`.
+# 1. `version` works out the version. On `main` it is committed with the changelogs, and the `back` jobs
+#    merge that into `beta`. No check runs again: a branch takes only what was up to date and passed.
 # 2. `stage` sends the packages to the staging area of npm. The owner approves them there, and everybody
 #    gets them at once.
 # 3. `finish` begins when the owner says here that they are approved. It tries the packages from npm, and
@@ -15,8 +15,8 @@ on:
 permissions:
   contents: read
 
-# One release at a time, also while it waits for an approval: the next version follows from the last tag.
-# Of several pushes that wait, only the newest runs, and it has what the others brought.
+# One release of a channel at a time, also while it waits for an approval: what is new follows from the
+# last tag. Of several pushes that wait, only the newest runs, and it has what the others brought.
 concurrency:
   group: release-${{ github.ref_name }}
 
@@ -24,18 +24,11 @@ env:
   CHANNEL: ${{ github.ref_name == 'main' && 'latest' || 'beta' }}
 
 jobs:
-  check:
+  version:
     # The commit with a stable version is pushed by the GitHub App, and its release is on its way.
     if: >-
       !(github.event.sender.type == 'Bot' &&
       startsWith(github.event.head_commit.message, 'chore: release '))
-    uses: ./.github/workflows/ci.yml
-    secrets:
-      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
-      TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
-
-  version:
-    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -52,12 +45,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
-        with:
-          version: 2026.12.5
-          install: false
-      - run: mise install --locked
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - id: next
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
@@ -81,12 +69,10 @@ jobs:
         with:
           ref: ${{ needs.version.outputs.commit }}
           persist-credentials: false
-      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      # What goes to users is made without anything from a cache.
+      - uses: ./.github/actions/setup
         with:
-          version: 2026.12.5
-          install: false
-      - run: mise install --locked
-      - run: pnpm install --frozen-lockfile
+          cache: false
       - if: github.ref_name == 'beta'
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -110,12 +96,7 @@ jobs:
         with:
           ref: ${{ needs.version.outputs.commit }}
           persist-credentials: false
-      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
-        with:
-          version: 2026.12.5
-          install: false
-      - run: mise install --locked
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       # Fails if one of them is not approved on npm. Then approve it, and run the failed jobs again.
       - run: pnpm check:pack "$VERSION"
       - env:

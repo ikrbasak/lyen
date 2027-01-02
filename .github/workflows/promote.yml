@@ -5,6 +5,9 @@ name: promote
 on:
   workflow_dispatch:
 
+concurrency:
+  group: promote
+
 permissions:
   actions: read
   contents: read

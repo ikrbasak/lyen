@@ -42,11 +42,10 @@ jobs:
         with:
           ref: ${{ steps.find.outputs.tag }}
           persist-credentials: false
+      # Not the action `setup`, because an older release does not have it.
       - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           version: 2026.12.5
-          install: false
-      - run: mise install --locked
       - run: pnpm install --frozen-lockfile
       - env:
           DOCS_RELEASED: 'true'

@@ -13,6 +13,7 @@ const {
   GITHUB_REPOSITORY: repo,
   GITHUB_REF_NAME: branch,
   GITHUB_SHA: head,
+  GITHUB_RUN_NUMBER: turn = '0',
   BOT: bot = '',
 } = process.env;
 const [channel, exact] = parseArgs({ allowPositionals: true }).positionals;
@@ -34,12 +35,10 @@ function fresh(): readonly string[] {
 }
 
 // The version that Changesets has written becomes a beta. Only its tag is saved in Git, so the
-// branches never differ in versions or changelogs.
+// branches never differ in versions or changelogs. Its number is the one of the workflow run: no other
+// run can have it, even if this one fails between npm and the tag, and a second try keeps it.
 function beta(stable: string): string {
-  const used = lines('git', 'tag', '--list', `v${stable}-beta.*`).map((tag) =>
-    Number(tag.split('.').at(-1)),
-  );
-  const version = exact ?? `${stable}-beta.${Math.max(-1, ...used) + 1}`;
+  const version = exact ?? `${stable}-beta.${turn}`;
   for (const name of packages) {
     for (const [file, line] of [
       ['package.json', '"version": "?"'],

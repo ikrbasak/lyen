@@ -1,5 +1,6 @@
 # Runs every check for a pull request, and puts its packages on https://pkg.pr.new, so that they can
-# be tried: `pnpm add https://pkg.pr.new/@lyen/core@<number>`. `release.yml` uses the checks too.
+# be tried: `pnpm add https://pkg.pr.new/@lyen/core@<number>`. `release.yml` uses the checks for the merge
+# of `main` into `beta`, which has no pull request.
 name: ci
 
 on:
@@ -20,7 +21,8 @@ permissions:
 
 concurrency:
   group: check-${{ inputs.ref || github.ref }}
-  cancel-in-progress: true
+  # A newer commit of a pull request replaces the older one. A release is never cut off.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -36,12 +38,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
-      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
-        with:
-          version: 2026.12.5
-          install: false
-      - run: mise install --locked
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - id: about
         run: |
           echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
@@ -77,12 +74,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
-        with:
-          version: 2026.12.5
-          install: false
-      - run: mise install --locked
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - run: pnpm turbo run build --filter='./packages/*'
       - continue-on-error: true
         run: >-

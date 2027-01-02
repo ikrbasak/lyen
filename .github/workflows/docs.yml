@@ -1,7 +1,7 @@
 # Puts the documentation of the newest stable release on GitHub Pages, after each run of `release` on
 # `main`, also one that failed: another job may fail when the packages are already live. It is never too
 # early, because `release` makes the GitHub release, which this builds, only once they are.
-# Alphas and betas have none of their own: the site always describes what `latest` installs.
+# Betas have none of their own: the site always describes what `latest` installs.
 name: docs
 
 on:

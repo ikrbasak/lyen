@@ -1,39 +1,5 @@
 # @lyen/evals
 
-## 0.3.0-alpha.1
-
-### Minor Changes
-
-- [#15](https://github.com/ikrbasak/lyen/pull/15) [`93ce7d2`](https://github.com/ikrbasak/lyen/commit/93ce7d2266203b21b31c2c4ff8cfb31ebeaf9e5b2cf5ff8a9a69e2d3d4377291) - More of what an interface of your own needs:
-
-  - `app.named(name)` finds a tool, agent or workflow by a name that is only known while the app runs, and runs, queues, answers, follows or restarts it. The input is checked against its schema.
-  - `app.about(name)` tells the models, instructions, guards, limits and answer of an agent, and the input of every part.
-  - `memory.notes` reads, corrects and removes what agents have noted about a person, and `memory.threads.all()` lists the conversations of everyone.
-  - `app.crons.run(id)` queues the run of a schedule now, `app.crons.get(id)` reads one schedule, and both it and `list` have the `last` time with its run. The runs of schedules have the label `cron`, also in traces.
-  - `monitor.get(run)` reads the scores of one run. Scores from before this version are only in `list`.
-
-### Patch Changes
-
-- Updated dependencies [[`93ce7d2`](https://github.com/ikrbasak/lyen/commit/93ce7d2266203b21b31c2c4ff8cfb31ebeaf9e5b2cf5ff8a9a69e2d3d4377291), [`df8248a`](https://github.com/ikrbasak/lyen/commit/df8248aecc6bde52f81427644da6a012c9b7b8e87aaf32214df4e0bb0de155e3), [`07b21a4`](https://github.com/ikrbasak/lyen/commit/07b21a4ef0c2cd8c75d2e68626c96f66ff02e7b5d58ec51e5ea903837829ed52), [`978132f`](https://github.com/ikrbasak/lyen/commit/978132fd831a36d59164cde0e0e9d5ccdf5b26bbde1012e01df30145f6eef67d)]:
-  - @lyen/core@0.3.0-alpha.1
-
-## 0.3.0-alpha.0
-
-### Minor Changes
-
-- [#14](https://github.com/ikrbasak/lyen/pull/14) [`20c69b5`](https://github.com/ikrbasak/lyen/commit/20c69b5cb3ab7a97ecc173ef180e793926895c02368749dc644d265e17dd1337) - More scorers that need no model:
-
-  - `calls` also takes `never` and `max`, and without options it reads the `tools` of each case.
-  - `worked` says how many tool calls did not fail.
-  - `found` and `ranked` measure a search by the documents it should find.
-
-  `faithful` and `enough` also accept `sources` that the run returns, and not only those of the case.
-
-### Patch Changes
-
-- Updated dependencies [[`4d0fefb`](https://github.com/ikrbasak/lyen/commit/4d0fefbd195f977a1d4518076863e05cb7ea2b3897df70d5572cc9fd4aba7db7)]:
-  - @lyen/core@0.3.0-alpha.0
-
 ## 0.2.0
 
 ### Minor Changes

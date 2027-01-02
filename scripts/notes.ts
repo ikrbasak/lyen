@@ -1,8 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { field, released, root } from '#scripts/workspace';
+import { packages, root } from '#scripts/workspace';
 
-const cfg = { config: '.changeset/config.json', heading: /^## (?<version>\S+)$/gmu } as const;
+const cfg = {
+  heading: /^## (?<version>\S+)$/gmu,
+  compare: 'https://github.com/ikrbasak/lyen/compare',
+} as const;
 
 const kinds = { Major: 'Breaking changes', Minor: 'New', Patch: 'Fixes' } as const;
 
@@ -13,11 +16,11 @@ function between(text: string, start: string, end: string): string {
 }
 
 // The links come first in a changelog, but here people look for what has changed.
-function entry(text: string, packages: readonly string[]): string {
+function entry(text: string, about: readonly string[]): string {
   const { links = '', words = text } =
     /^- (?:(?<links>\[.*?\]\(\S+\)) - )?(?<words>.*)$/su.exec(text)?.groups ?? {};
   const [first = '', ...rest] = words.trimEnd().split('\n');
-  const names = packages.map((name) => `\`${name.replace('@lyen/', '')}\``).join(', ');
+  const names = about.map((name) => `\`${name}\``).join(', ');
   return [`- ${names}: ${first}${links === '' ? '' : ` (${links})`}`, ...rest].join('\n');
 }
 
@@ -25,11 +28,9 @@ function entry(text: string, packages: readonly string[]): string {
 function compare(version: string, log: string): readonly string[] {
   const all = [...log.matchAll(cfg.heading)].map(({ groups }) => groups?.version);
   const before = all[all.indexOf(version) + 1];
-  const config: unknown = JSON.parse(readFileSync(path.join(root, cfg.config), 'utf8'));
-  const repo = field(field(field(config, 'changelog'), '1'), 'repo');
   return before === undefined
     ? []
-    : [`**Full changelog:** https://github.com/${String(repo)}/compare/v${before}...v${version}`];
+    : [`**Full changelog:** ${cfg.compare}/v${before}...v${version}`];
 }
 
 /**
@@ -40,8 +41,8 @@ function compare(version: string, log: string): readonly string[] {
  * @returns The text, in Markdown.
  */
 export function notes(version: string): string {
-  const logs = released().flatMap(({ name, folder }) => {
-    const file = path.join(root, 'packages', folder, 'CHANGELOG.md');
+  const logs = packages.flatMap((name) => {
+    const file = path.join(root, 'packages', name, 'CHANGELOG.md');
     return existsSync(file) ? [{ name, whole: readFileSync(file, 'utf8') }] : [];
   });
   const parts = logs.map(({ name, whole }) => ({
@@ -49,7 +50,7 @@ export function notes(version: string): string {
     text: between(whole, `\n## ${version}\n`, '\n## '),
   }));
   // A package that was added later does not have all versions.
-  const core = logs.find(({ name }) => name === '@lyen/core')?.whole ?? '';
+  const core = logs.find(({ name }) => name === 'core')?.whole ?? '';
   const changes = Object.entries(kinds).flatMap(([kind, title]) => {
     const found = new Map<string, string[]>();
     for (const { name, text } of parts) {
@@ -60,7 +61,7 @@ export function notes(version: string): string {
         }
       }
     }
-    const entries = [...found].map(([text, packages]) => entry(text, packages));
+    const entries = [...found].map(([text, about]) => entry(text, about));
     return entries.length > 0 ? [`## ${title}\n\n${entries.join('\n')}`] : [];
   });
   return [...changes, ...compare(version, core)].join('\n\n');

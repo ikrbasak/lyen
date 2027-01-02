@@ -1,7 +1,7 @@
 ---
 title: Packages
 description: What to install, and what each package is for.
-words: install, npm, versions, channels, alpha, beta
+words: install, npm, versions, channels, beta
 ---
 
 `@lyen/core` has everything to build and run agents. It depends on no database, no vendor and no model. Each connection to the outside is a package of its own, so you install only what you use.
@@ -46,12 +46,11 @@ All packages have the same version. Keep them equal.
 
 ## Versions
 
-New versions come out on three channels:
+New versions come out on two channels:
 
 ```sh
 pnpm add @lyen/core         # the newest stable version
 pnpm add @lyen/core@beta    # what comes next
-pnpm add @lyen/core@alpha   # the newest changes
 ```
 
 What changed in this version is in its [release notes](https://github.com/ikrbasak/lyen/releases).

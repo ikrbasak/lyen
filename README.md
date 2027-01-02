@@ -1,6 +1,6 @@
 # Lyen
 
-[![npm](https://img.shields.io/npm/v/@lyen/core)](https://www.npmjs.com/package/@lyen/core) [![npm alpha](https://img.shields.io/npm/v/@lyen/core/alpha)](https://www.npmjs.com/package/@lyen/core?activeTab=versions) [![release](https://github.com/ikrbasak/lyen/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/ikrbasak/lyen/actions/workflows/release.yml) [![license](https://img.shields.io/github/license/ikrbasak/lyen)](LICENSE) [![pkg.pr.new](https://pkg.pr.new/badge/ikrbasak/lyen)](https://pkg.pr.new/~/ikrbasak/lyen) [![maintained with changesets](https://img.shields.io/badge/maintained%20with-changesets-176de3)](https://github.com/changesets/changesets) [![built with Starlight](https://astro.badg.es/v2/built-with-starlight/tiny.svg)](https://starlight.astro.build)
+[![npm](https://img.shields.io/npm/v/@lyen/core)](https://www.npmjs.com/package/@lyen/core) [![npm beta](https://img.shields.io/npm/v/@lyen/core/beta)](https://www.npmjs.com/package/@lyen/core?activeTab=versions) [![release](https://github.com/ikrbasak/lyen/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/ikrbasak/lyen/actions/workflows/release.yml) [![license](https://img.shields.io/github/license/ikrbasak/lyen)](LICENSE) [![pkg.pr.new](https://pkg.pr.new/badge/ikrbasak/lyen)](https://pkg.pr.new/~/ikrbasak/lyen) [![maintained with changesets](https://img.shields.io/badge/maintained%20with-changesets-176de3)](https://github.com/changesets/changesets) [![built with Starlight](https://astro.badg.es/v2/built-with-starlight/tiny.svg)](https://starlight.astro.build)
 
 > [!WARNING]
 > Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
@@ -153,7 +153,7 @@ pnpm turbo run build typecheck test test:types lint format:check
 
 [`AGENTS.md`](AGENTS.md) covers the layout, the rules and how to add a package.
 
-[RELEASING.md](RELEASING.md) describes how a push to `alpha`, `beta` or `main` gets to npm.
+[RELEASING.md](RELEASING.md) describes how a push to `beta` or `main` gets to npm.
 
 ## License
 

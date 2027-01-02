@@ -1,6 +1,6 @@
 {
   "name": "@lyen/redis",
-  "version": "0.3.0-alpha.1",
+  "version": "0.2.0",
   "description": "Keep the runs, cache and events of a Lyen app in Redis",
   "keywords": [
     "agents",

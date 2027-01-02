@@ -5,10 +5,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { again } from '#scripts/again';
 import { provider, source } from '#scripts/programs';
+import { packages, root } from '#scripts/workspace';
 
-const root = path.join(import.meta.dirname, '..');
 const { positionals } = parseArgs({ allowPositionals: true });
 const [version] = positionals;
 const dir = mkdtempSync(path.join(tmpdir(), 'lyen-pack-'));
@@ -20,26 +19,6 @@ const versions = {
   '@ai-sdk/openai': '4.0.145',
   '@ai-sdk/anthropic': '4.0.129',
 };
-
-const names = [
-  'core',
-  'ai-sdk',
-  'sqlite',
-  'postgres',
-  'redis',
-  'evals',
-  'rag',
-  'files',
-  'sandbox',
-  'browser',
-  'chat',
-  'otel',
-  'skills',
-  'mcp',
-  'a2a',
-  'acp',
-  'voice',
-];
 
 function run(cmd: string, args: string[], cwd: string): void {
   console.log(`$ ${cmd} ${args.join(' ')}`);
@@ -65,7 +44,7 @@ function inspect(name: string): void {
 }
 
 try {
-  for (const name of version === undefined ? names : []) {
+  for (const name of version === undefined ? packages : []) {
     run(
       'pnpm',
       ['--filter', `@lyen/${name}`, 'pack', '--out', path.join(dir, `${name}.tgz`)],
@@ -75,7 +54,7 @@ try {
     run('pnpm', ['exec', 'publint', 'run', path.join(dir, `${name}.tgz`), '--strict'], root);
   }
   const deps: Record<string, string> = { ...versions };
-  for (const name of names) {
+  for (const name of packages) {
     deps[`@lyen/${name}`] = version ?? `file:./${name}.tgz`;
   }
   writeFileSync(
@@ -89,10 +68,7 @@ try {
   );
   writeFileSync(path.join(dir, 'main.ts'), source);
   writeFileSync(path.join(dir, 'provider.ts'), provider);
-  // A version that was published a moment ago is not everywhere at once.
-  await again('npm install', () => {
-    run('npm', ['install', '--no-audit', '--no-fund'], dir);
-  });
+  run('npm', ['install', '--no-audit', '--no-fund'], dir);
 
   const flags = ['--strict', '--target', 'esnext', '--skipLibCheck', 'false', '--types', ''];
   const tsc = ['tsc', ...flags, 'main.ts'];

@@ -4,7 +4,6 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { again } from '#scripts/again';
 import { cases } from '#scripts/cases';
 import { run } from '#scripts/workspace';
 
@@ -24,7 +23,7 @@ type Times = ReadonlyMap<string, number>;
 
 const dir = mkdtempSync(path.join(tmpdir(), 'lyen-speed-'));
 
-async function install(side: string, from: (name: string) => string): Promise<string> {
+function install(side: string, from: (name: string) => string): string {
   const cwd = path.join(dir, side);
   mkdirSync(cwd);
   const own = cfg.packages.map((name) => [`@lyen/${name}`, from(name)] as const);
@@ -32,9 +31,7 @@ async function install(side: string, from: (name: string) => string): Promise<st
   const about = { name: side, private: true, type: 'module', dependencies };
   writeFileSync(path.join(cwd, 'package.json'), JSON.stringify(about));
   writeFileSync(path.join(cwd, 'cases.js'), cases);
-  await again('npm install', () => {
-    execFileSync('npm', ['install', '--no-audit', '--no-fund'], { cwd, stdio: 'inherit' });
-  });
+  execFileSync('npm', ['install', '--no-audit', '--no-fund'], { cwd, stdio: 'inherit' });
   return cwd;
 }
 
@@ -103,10 +100,8 @@ try {
   for (const name of cfg.packages) {
     run('pnpm', '--filter', `@lyen/${name}`, 'pack', '--out', path.join(dir, `${name}.tgz`));
   }
-  const [old, fresh] = await Promise.all([
-    install('latest', () => 'latest'),
-    install('now', (name) => `file:../${name}.tgz`),
-  ]);
+  const old = install('latest', () => 'latest');
+  const fresh = install('now', (name) => `file:../${name}.tgz`);
   measure(fresh);
   if (runs(old)) {
     compare(old, fresh);

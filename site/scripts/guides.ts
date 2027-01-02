@@ -9,7 +9,7 @@ const cfg = {
   from: path.resolve(import.meta.dirname, '../guides'),
   out: path.resolve(import.meta.dirname, '../src/content/docs'),
   packages: path.resolve(import.meta.dirname, '../../packages'),
-  edit: 'https://github.com/ikrbasak/lyen/edit/alpha/site/guides',
+  edit: 'https://github.com/ikrbasak/lyen/edit/beta/site/guides',
 } as const;
 
 // The guide of each package, for links from one README to another.

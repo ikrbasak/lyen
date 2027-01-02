@@ -1,41 +1,28 @@
-# A push to `alpha`, `beta` or `main` releases all packages together to the channel `alpha`, `beta`
-# or `latest`, if it brings a new changeset. RELEASING.md describes it.
-# 1. `check` runs every check. `version` commits the new versions and changelogs to the same branch,
-#    and `merge.yml` takes them back into the branches before it.
-# 2. The packages get to npm under the tag `candidate`. For an alpha or a beta, the commit of
-#    `version` starts `prerelease.yml`, which publishes them. Here, `stage` only sends a stable
-#    version to the staging area. `live` waits for both, and so for the approval of the owner.
-# 3. `promote` installs and runs them from npm, and moves the tag of the channel for all of them.
-# 4. `tag` makes the GitHub release.
+# A push to `beta` or `main` that brings a new changeset releases all packages together, to the
+# channel `beta` or `latest`. RELEASING.md describes it.
+# 1. `check` runs every check, and `version` works out the version. On `beta` only a tag keeps it. On
+#    `main` it is committed with the changelogs, and the `back` jobs merge that into `beta`.
+# 2. `publish` sends a beta to npm under the tag `candidate`. A stable version only goes to the staging
+#    area, and everybody gets it at once when the owner approves it there.
+# 3. `finish` begins once a beta has been scanned by npm, or when the owner says that the stable
+#    version is approved. It tries the packages from npm, moves the tag `beta`, and makes the release
+#    on GitHub.
 name: release
 
 on:
   push:
-    branches: [alpha, beta, main]
-  workflow_dispatch:
-    inputs:
-      channel:
-        description: The channel that goes back
-        type: choice
-        options: [alpha, beta, latest]
-        required: true
-      back:
-        description: A version that is on npm, such as 0.1.0
-        type: string
-        required: true
+    branches: [beta, main]
 
 permissions:
   contents: read
 
 env:
-  CHANNEL: ${{ inputs.channel || (github.ref_name == 'main' && 'latest') || github.ref_name }}
+  CHANNEL: ${{ github.ref_name == 'main' && 'latest' || 'beta' }}
 
 jobs:
   check:
-    # A new branch has nothing that is not released yet. And the GitHub App pushes the commit with the
-    # versions, whose release is already on its way.
+    # The commit with a stable version is pushed by the GitHub App, and its release is on its way.
     if: >-
-      github.event_name == 'push' && !github.event.created && !github.event.deleted &&
       !(github.event.sender.type == 'Bot' &&
       startsWith(github.event.head_commit.message, 'chore: release '))
     uses: ./.github/workflows/ci.yml
@@ -47,13 +34,13 @@ jobs:
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # By default, GitHub keeps only the newest one that waits, and checks may end in another order.
     concurrency:
       group: version-of-${{ github.ref_name }}
       queue: max
     outputs:
       version: ${{ steps.next.outputs.version }}
       commit: ${{ steps.next.outputs.commit }}
+      notes: ${{ steps.next.outputs.notes }}
     steps:
       - id: app
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
@@ -71,124 +58,31 @@ jobs:
           install: false
       - run: mise install --locked
       - run: pnpm install --frozen-lockfile
-      - name: Look up who commits
-        env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
-          BOT: ${{ steps.app.outputs.app-slug }}[bot]
-        run: node scripts/release.ts author >> "$GITHUB_ENV"
       - id: next
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           GITHUB_TOKEN: ${{ steps.app.outputs.token }}
-        run: node scripts/release.ts version "$CHANNEL"
+          BOT: ${{ steps.app.outputs.app-slug }}[bot]
+        run: node scripts/release.ts "$CHANNEL"
+      - if: github.ref_name == 'beta' && steps.next.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          TAG: v${{ steps.next.outputs.version }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --silent
 
-  # The branches before this one take it back. A stable version comes first, because `alpha` starts
-  # again from it.
-  main-into-beta:
+  publish:
     needs: version
-    if: github.ref_name == 'main'
-    uses: ./.github/workflows/merge.yml
-    with: { from: main, to: beta }
-    secrets: inherit
-
-  main-into-alpha:
-    needs: version
-    if: github.ref_name != 'alpha'
-    uses: ./.github/workflows/merge.yml
-    with: { from: main, to: alpha }
-    secrets: inherit
-
-  beta-into-alpha:
-    needs: main-into-alpha
-    if: github.ref_name == 'beta'
-    uses: ./.github/workflows/merge.yml
-    with: { from: beta, to: alpha }
-    secrets: inherit
-
-  stage:
-    needs: version
-    if: github.ref_name == 'main' && needs.version.outputs.version != ''
+    if: needs.version.outputs.version != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.version.outputs.commit }}
-          persist-credentials: false
-      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
-        with:
-          version: 2026.12.5
-          install: false
-      - run: mise install --locked
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm turbo run build
-      - run: pnpm -r stage publish --tag candidate --access public --no-git-checks
-      - env:
-          VERSION: ${{ needs.version.outputs.version }}
-        run: >-
-          echo "**$VERSION** waits for your approval on
-          [npm](https://www.npmjs.com/settings/ikrbasak/staged-packages)." >> "$GITHUB_STEP_SUMMARY"
-
-  live:
-    name: live on npm
-    needs: [version, stage]
-    if: ${{ !cancelled() && needs.version.outputs.version != '' && needs.stage.result != 'failure' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: ${{ github.ref_name == 'main' && 355 || 30 }}
-    # A newer version replaces one that still waits.
-    concurrency:
-      group: live-of-${{ github.ref_name }}
-      cancel-in-progress: true
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.version.outputs.commit }}
-          persist-credentials: false
-      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
-        with:
-          version: 2026.12.5
-          install: false
-      - run: mise install --locked
-      - env:
-          VERSION: ${{ needs.version.outputs.version }}
-        run: node scripts/release.ts wait "$VERSION"
-
-  promote:
-    needs: [version, live]
-    if: ${{ !cancelled() && (needs.live.result == 'success' || inputs.back != '') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    concurrency:
-      group: promote-of-${{ inputs.channel || github.ref_name }}
+    # On npm, only `prerelease` may publish, and only `beta` may use it. So a stable version never gets
+    # past the staging area without an approval.
+    environment: ${{ github.ref_name == 'beta' && 'prerelease' || 'staging' }}
     permissions:
       contents: read
       id-token: write
     env:
-      VERSION: ${{ inputs.back || needs.version.outputs.version }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.version.outputs.commit || github.sha }}
-          persist-credentials: false
-      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
-        with:
-          version: 2026.12.5
-          install: false
-      - run: mise install --locked
-      - run: pnpm install --frozen-lockfile
-      - run: node scripts/pack.ts "$VERSION"
-      - run: node scripts/release.ts promote "$CHANNEL" "$VERSION"
-
-  tag:
-    needs: [version, promote]
-    if: ${{ !cancelled() && github.event_name == 'push' && needs.promote.result == 'success' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -199,9 +93,109 @@ jobs:
           version: 2026.12.5
           install: false
       - run: mise install --locked
+      - run: pnpm install --frozen-lockfile
+      - if: github.ref_name == 'beta'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/release.ts beta "$VERSION"
+      - run: pnpm turbo run build
+      - if: github.ref_name == 'beta'
+        run: pnpm -r publish --tag candidate --access public --no-git-checks
+      - if: github.ref_name == 'main'
+        run: |
+          pnpm -r stage publish --tag latest --access public --no-git-checks
+          echo "Approve **$VERSION** on [npm](https://www.npmjs.com/settings/ikrbasak/staged-packages), and then \`finish\` here." >> "$GITHUB_STEP_SUMMARY"
+
+  finish:
+    needs: [version, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # `scanned` has a timer, and `npm` waits for the owner. Neither needs a runner for that.
+    environment: ${{ github.ref_name == 'beta' && 'scanned' || 'npm' }}
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.commit }}
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          version: 2026.12.5
+          install: false
+      - run: mise install --locked
+      - run: pnpm install --frozen-lockfile
+      # Fails if one of them is not on npm yet. Then run the failed jobs again a little later.
+      - run: pnpm check:pack "$VERSION"
+      - if: github.ref_name == 'beta'
+        run: for dir in packages/*; do npm dist-tag add "@lyen/${dir#packages/}@$VERSION" beta; done
       - env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.version.outputs.version }}
           COMMIT: ${{ needs.version.outputs.commit }}
-          KIND: ${{ github.ref_name == 'main' && 'latest' || 'prerelease' }}
-        run: node scripts/release.ts announce "$VERSION" "$COMMIT" "$KIND"
+          NOTES: ${{ needs.version.outputs.notes }}
+          KIND: ${{ github.ref_name == 'beta' && '--prerelease' || '--latest' }}
+        run: gh release create "v$VERSION" --target "$COMMIT" --title "$VERSION" --notes "$NOTES" "$KIND"
+
+  # `beta` gets the stable version, and what was fixed on `main`. The merge is made on a branch of its
+  # own and checked there first.
+  back:
+    needs: version
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.merge.outputs.commit }}
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-workflows: write
+      - id: merge
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          BOT: ${{ steps.app.outputs.app-slug }}[bot]
+          REPO: repos/${{ github.repository }}
+          HEAD: ${{ needs.version.outputs.commit || github.sha }}
+        run: |
+          beta=$(gh api "$REPO/commits/beta" --jq .sha)
+          gh api "$REPO/git/refs" -f ref="refs/heads/merge-$GITHUB_RUN_ID" -f sha="$beta" --silent
+          commit=$(gh api "$REPO/merges" -f base="merge-$GITHUB_RUN_ID" -f head="$HEAD" --jq .sha \
+            -f commit_message="chore: merge main into beta"$'\n\n'"Signed-off-by: $BOT <$BOT@users.noreply.github.com>")
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+  back-check:
+    needs: back
+    if: needs.back.outputs.commit != ''
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.back.outputs.commit }}
+    secrets:
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
+
+  back-land:
+    needs: [back, back-check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-workflows: write
+      # GitHub refuses it if `beta` has moved in the meantime. Then open a pull request from `main`.
+      - env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REFS: repos/${{ github.repository }}/git/refs/heads
+          COMMIT: ${{ needs.back.outputs.commit }}
+        run: |
+          gh api --method PATCH "$REFS/beta" -f sha="$COMMIT" -F force=false --silent
+          gh api --method DELETE "$REFS/merge-$GITHUB_RUN_ID" --silent

@@ -22,8 +22,7 @@
     "typecheck": "tsrs --noEmit",
     "lint": "oxlint --deny-warnings --no-error-on-unmatched-pattern *.config.ts scripts",
     "check:pack": "node scripts/pack.ts",
-    "check:speed": "node scripts/speed.ts",
-    "release": "node scripts/release.ts"
+    "check:speed": "node scripts/speed.ts"
   },
   "devDependencies": {
     "@changesets/changelog-github": "catalog:",

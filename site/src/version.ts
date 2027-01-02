@@ -52,6 +52,6 @@ export const about = {
   /** What changed in it. A preview has no release of its own. */
   notes: isReleased ? `${home}/releases/tag/v${version}` : `${home}/releases`,
   /** What Git calls this code. */
-  ref: isReleased ? `v${version}` : 'alpha',
+  ref: isReleased ? `v${version}` : 'beta',
   home,
 } as const;

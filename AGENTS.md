@@ -27,10 +27,10 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 - `examples/*`: private programs that use the packages as a consumer would. Those with a model need `OPENAI_API_KEY`. `tooling/scenarios` runs each of them against a local server.
 - `site/`: the documentation, made with Astro and Starlight. Its pages come from `site/guides`, READMEs, examples and TSDoc. GitHub Pages shows the newest stable release.
 - `docs/design.md`: how everything of Lyen looks.
-- `.github/workflows/preview.yml`: puts the packages of each pull request on `pkg.pr.new`. It may fail without failing a check, so never make it required.
+- `.github/workflows`: `ci` checks a pull request and puts its packages on `pkg.pr.new`, `release` publishes, `promote` merges `beta` into `main`, and `docs` publishes the site. The job `preview` of `ci` is only a help, so never make it required.
 - `scripts/pack.ts`: checks the packed packages with `publint`, installs them outside the workspace and tests that.
 - `scripts/speed.ts`: runs the cases of `scripts/cases.ts` with the built packages and with `latest` from npm, and fails if one takes more than 1.5 times as long.
-- `scripts/again.ts`: repeats what depends on GitHub or npm. Scripts call `gh` only through `scripts/github.ts`, which uses it.
+- `scripts/release.ts`: writes the next version and its changelogs, for `release`. `scripts/notes.ts` makes the text of a release from them.
 - `.claude/skills/`: agent skills. `.agents/skills` is a symlink to it.
 - `docs/adr/`: why larger decisions were made. `docs/scope.md`: what Lyen does not do, and the rules behind its API. Read both before proposing a feature or changing something that looks odd.
 - `.claude/execution/PROGRESS.md` and `.local/`: local notes, ignored by Git. They hold what was done, how it was proven, and the decisions made, and `.local/mastra.md` has the order of work. They may be missing in a fresh clone. Everything in `docs/` is committed.
@@ -65,8 +65,8 @@ The general ones are `codebase-design`, `domain-modeling`, `pnpm`, `turborepo` a
 - Write tool configs in TypeScript when the tool supports it.
 - Never weaken a type, skip a test or disable a lint rule to get a green run. A rule that is off in `oxlint.config.ts` needs a written reason.
 - Commit IDs are SHA-256, so 64 characters long. Never assume 40.
-- Work goes to the branch `alpha`, then `beta`, then `main`, with merge commits. All three take changes only through a pull request. A push to one of them that brings a new changeset releases all packages to the channel `alpha`, `beta` or `latest`. The owner has to approve only `latest`, on npm. Read `RELEASING.md` before you push there. Merge one of them into another with `pnpm release merge <from> <to>`. Never publish to npm, set a version or edit a changelog by hand.
-- The owner makes the first release of a new package by hand, before it is merged into `alpha`, because no workflow can do that.
+- Work goes to the branch `beta`, then `main`, with merge commits. Both take changes only through a pull request. A push to one of them that brings a new changeset releases all packages to the channel `beta` or `latest`. The owner has to approve only `latest`, on npm. Read `RELEASING.md` before you push there. `beta` gets to `main` with the workflow `promote`. Never publish to npm, set a version or edit a changelog by hand.
+- The owner makes the first release of a new package by hand, before it is merged into `beta`, because no workflow can do that.
 
 ## Not part of Lyen
 
@@ -91,7 +91,7 @@ Split the work into targets that each fit in one reviewable commit. Start one on
 5. **Review:** reread the diff against the checklist at the end of `lyen-style`.
 6. **Record:** update `PROGRESS.md`, and this file in the same commit if a package, command, rule or decision in it changed. Then commit the work.
 
-Subagents that write code work in a separate git worktree. Review the diff, rebase it onto `alpha`, merge it with `--ff-only`, and run every check again before the next one.
+Subagents that write code work in a separate git worktree. Review the diff, rebase it onto `beta`, merge it with `--ff-only`, and run every check again before the next one.
 
 After three failed attempts at the same problem, stop and report what you tried, the exact error and the likely cause. When resuming, read `PROGRESS.md` and rerun the last proof first.
 

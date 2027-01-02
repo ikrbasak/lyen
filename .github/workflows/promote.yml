@@ -64,6 +64,6 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           BOT: ${{ steps.app.outputs.app-slug }}[bot]
           SHA: ${{ steps.beta.outputs.sha }}
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/merges" -f base=main -f head="$SHA" --silent \
-            -f commit_message="chore: merge beta into main"$'\n\n'"Signed-off-by: $BOT <$BOT@users.noreply.github.com>"
+        run: >-
+          gh api "repos/$GITHUB_REPOSITORY/merges" -f base=main -f head="$SHA" --silent
+          -f commit_message="chore: merge beta into main"$'\n\n'"Signed-off-by: $BOT <$BOT@users.noreply.github.com>"

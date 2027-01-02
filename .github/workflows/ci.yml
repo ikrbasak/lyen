@@ -73,9 +73,9 @@ jobs:
           TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
           TURBO_TEAM: ${{ vars.TURBO_TEAM }}
           TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
-        run: |
-          env -u GITHUB_STEP_SUMMARY pnpm turbo run build typecheck test test:types lint \
-            format:check --continue=dependencies-successful --concurrency=2
+        run: >-
+          env -u GITHUB_STEP_SUMMARY pnpm turbo run build typecheck test test:types lint
+          format:check --continue=dependencies-successful --concurrency=2
 
   # Only a help, so no rule of a branch asks for it. It has no secrets, because it runs the code of the
   # pull request and sends the result to another service.
@@ -103,6 +103,6 @@ jobs:
 
       - name: Put them on pkg.pr.new
         continue-on-error: true
-        run: |
-          pnpm exec pkg-pr-new publish './packages/*' --pnpm --previewVersion --peerDeps \
-            --no-template --packageManager=pnpm
+        run: >-
+          pnpm exec pkg-pr-new publish './packages/*' --pnpm --previewVersion --peerDeps
+          --no-template --packageManager=pnpm

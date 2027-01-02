@@ -187,7 +187,9 @@ jobs:
       - name: Say what to approve
         env:
           VERSION: ${{ steps.read.outputs.version }}
-        run: echo "Approve **$VERSION** on [npm](https://www.npmjs.com/settings/ikrbasak/staged-packages), and then \`Tag and release on GitHub\` here." >> "$GITHUB_STEP_SUMMARY"
+        run: >-
+          echo "Approve **$VERSION** on [npm](https://www.npmjs.com/settings/ikrbasak/staged-packages),
+          and then \`Tag and release on GitHub\` here." >> "$GITHUB_STEP_SUMMARY"
 
   finish:
     name: Tag and release on GitHub
@@ -220,9 +222,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           COMMIT: ${{ needs.version.outputs.commit }}
-        run: |
-          gh release create "v$VERSION" --target "$COMMIT" --title "$VERSION" --generate-notes \
-            --prerelease
+        run: >-
+          gh release create "v$VERSION" --target "$COMMIT" --title "$VERSION" --generate-notes
+          --prerelease
 
       - name: Make the tag and the release of a stable version
         if: github.ref_name == 'main'
@@ -231,9 +233,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
           COMMIT: ${{ needs.version.outputs.commit }}
           LAST: ${{ steps.last.outputs.tag }}
-        run: |
-          gh release create "v$VERSION" --target "$COMMIT" --title "$VERSION" --generate-notes \
-            --latest --notes-start-tag "$LAST"
+        run: >-
+          gh release create "v$VERSION" --target "$COMMIT" --title "$VERSION" --generate-notes
+          --latest --notes-start-tag "$LAST"
 
   # `beta` gets the stable version, and what was fixed on `main`. The merge is made on a branch of its
   # own and checked there first.
@@ -307,7 +309,9 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           COMMIT: ${{ needs.back.outputs.commit }}
-        run: gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/beta" --silent -f sha="$COMMIT" -F force=false
+        run: >-
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/beta" --silent
+          -f sha="$COMMIT" -F force=false
 
       - name: Delete the branch of the merge
         if: always() && steps.app.outputs.token != ''

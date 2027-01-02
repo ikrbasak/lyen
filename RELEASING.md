@@ -22,7 +22,7 @@ Documentation and tests need no changeset, and release nothing.
 
 1. Run [`promote`](.github/workflows/promote.yml) under "Actions", or `gh workflow run promote.yml`. It merges `beta` into `main`, if the release of the newest beta has succeeded.
 2. `release.yml` commits the version and the changelogs to `main`, merges that back into `beta` after the checks have passed, and sends the packages to the staging area of npm.
-3. Approve it, as below. After that, [`docs.yml`](.github/workflows/docs.yml) publishes the documentation.
+3. Approve it, as below. After that, the same run publishes the documentation. To publish it again, re-run `Build the documentation` there.
 
 A fix for `latest` that cannot wait is a pull request against `main`, with a changeset. It gets to `beta` by itself.
 

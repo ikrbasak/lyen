@@ -6,7 +6,7 @@
 # 2. `stage` sends the packages to the staging area of npm. The owner approves them there, and everybody
 #    gets them at once.
 # 3. `finish` begins when the owner says here that they are approved. It makes the tag and the release on
-#    GitHub. After that, `docs.yml` publishes the documentation.
+#    GitHub. For a stable version, the `docs` jobs then publish the documentation.
 name: Release
 run-name: Release ${{ github.ref_name == 'main' && 'latest' || 'beta' }}
 
@@ -236,6 +236,56 @@ jobs:
         run: >-
           gh release create "v$VERSION" --target "$COMMIT" --title "$VERSION" --generate-notes
           --latest --notes-start-tag "$LAST"
+
+  # The site describes what `npm install` gives, so it only changes with a stable version.
+  docs-build:
+    name: Build the documentation
+    needs: [version, finish]
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.commit }}
+          persist-credentials: false
+
+      - name: Install the tools
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          version: 2026.12.5
+
+      - name: Install the packages
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the site
+        env:
+          DOCS_RELEASED: 'true'
+        run: pnpm turbo run build --filter=@lyen/site
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site/dist
+          # For `.well-known/security.txt`.
+          include-hidden-files: true
+
+  docs-publish:
+    name: Publish the documentation
+    needs: docs-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Publish it on GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   # `beta` gets the stable version, and what was fixed on `main`. The merge is made on a branch of its
   # own and checked there first.

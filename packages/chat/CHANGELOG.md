@@ -1,5 +1,18 @@
 # @lyen/chat
 
+## 0.2.0
+
+### Minor Changes
+
+- [#9](https://github.com/ikrbasak/lyen/pull/9) [`0cae846`](https://github.com/ikrbasak/lyen/commit/0cae846569bf1d7169bc26bba37e08fbc7cc86661d07359650195680689e3ba8) - Bots on Discord can be in more than 2500 servers. By default there are as many connections as Discord says, and `shards` spreads them over processes. A bot that has few new connections left for the day waits, because Discord would take its token away.
+
+- [#9](https://github.com/ikrbasak/lyen/pull/9) [`9bf0a63`](https://github.com/ikrbasak/lyen/commit/9bf0a631312cb8b5515d0ca3710650b7f3a03b3c84a3889f8814fa357ea815c4) - Talk to people on Microsoft Teams and WhatsApp, with `teams` and `whatsapp`. A `Platform` can also show that the agent works (`typing`), give an address for the answers (`Place.url`), tell when a message was written (`Incoming.time`), and answer a request with a `Response`.
+
+### Patch Changes
+
+- Updated dependencies [[`6246893`](https://github.com/ikrbasak/lyen/commit/6246893faa49b32526de901a1355e95bb97d8d62eb44c97b03895a34927af996), [`8c56413`](https://github.com/ikrbasak/lyen/commit/8c5641384956d0718e780b625c8ca3eb4a22c89f966261c4edb7857ec5f2500d), [`4778cf2`](https://github.com/ikrbasak/lyen/commit/4778cf2b44c1e5eda9d7ae30749049a34e984bcfd789fe97083200a89a57391c), [`6246893`](https://github.com/ikrbasak/lyen/commit/6246893faa49b32526de901a1355e95bb97d8d62eb44c97b03895a34927af996)]:
+  - @lyen/core@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

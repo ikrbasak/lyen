@@ -1,5 +1,19 @@
 # @lyen/core
 
+## 0.2.0
+
+### Minor Changes
+
+- [#9](https://github.com/ikrbasak/lyen/pull/9) [`6246893`](https://github.com/ikrbasak/lyen/commit/6246893faa49b32526de901a1355e95bb97d8d62eb44c97b03895a34927af996) - Three more guards: `personal` lets a model find names and addresses and hides them, `confidential` blocks answers that quote a text such as the instructions, and `language` lets only some languages through.
+
+- [#11](https://github.com/ikrbasak/lyen/pull/11) [`4778cf2`](https://github.com/ikrbasak/lyen/commit/4778cf2b44c1e5eda9d7ae30749049a34e984bcfd789fe97083200a89a57391c) - What a provider warns about, such as a `temperature` that the model ignores, is now in the log of the app. `reasoning` can also be `xhigh` and `max`, and `realtime` takes a `person` for the safety checks of OpenAI. The examples no longer use models that were shut down.
+
+- [#9](https://github.com/ikrbasak/lyen/pull/9) [`6246893`](https://github.com/ikrbasak/lyen/commit/6246893faa49b32526de901a1355e95bb97d8d62eb44c97b03895a34927af996) - Label runs with `tags`, such as the plan of a customer or an experiment. `run`, `stream`, `queue` and `say` take them, tracers get them for every span, and `@lyen/otel` sends them as `lyen.tag.<name>`.
+
+### Patch Changes
+
+- [#13](https://github.com/ikrbasak/lyen/pull/13) [`8c56413`](https://github.com/ikrbasak/lyen/commit/8c5641384956d0718e780b625c8ca3eb4a22c89f966261c4edb7857ec5f2500d) - `app.listen` no longer misses a message and its answer when it looks at the moment in which another process starts the run for it.
+
 ## 0.1.0
 
 ### Minor Changes

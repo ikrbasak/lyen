@@ -1,5 +1,11 @@
 # @lyen/files
 
+## 0.2.0
+
+### Minor Changes
+
+- [#11](https://github.com/ikrbasak/lyen/pull/11) [`4778cf2`](https://github.com/ikrbasak/lyen/commit/4778cf2b44c1e5eda9d7ae30749049a34e984bcfd789fe97083200a89a57391c) - `pdf` stops a file that unpacks to more `memory` than it may use. It reads columns one after the other, keeps the cells of a table apart, and reads Chinese, Japanese and Korean files if `pdfjs-dist` is installed.
+
 ## 0.1.0
 
 ### Minor Changes

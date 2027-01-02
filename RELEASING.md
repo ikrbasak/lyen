@@ -31,7 +31,7 @@ A fix for `latest` that cannot wait is a pull request against `main`, with a cha
 Nothing gets to users without the owner, on either channel:
 
 1. Approve all packages on [npm](https://www.npmjs.com/settings/ikrbasak/staged-packages). Everybody can install them then, under the tag `beta` or `latest`.
-2. Right after that, approve `finish` in the run on GitHub. It installs and tries the packages from npm, and then makes the tag and the release on GitHub.
+2. Right after that, approve `finish` in the run on GitHub. It makes the tag and the release on GitHub, and does not look whether the packages are live.
 
 npm scans each new version, which can take more than 15 minutes and is different for each package. It does that in the staging area, so all packages come out together.
 
@@ -51,7 +51,6 @@ The last number of a beta is the number of the workflow run. It always goes up, 
 | ------------------------------------ | ----------------------------------------------------------------------------------- |
 | A check failed                       | Fix it in the pull request. Nothing has left GitHub yet.                            |
 | GitHub or npm answered with an error | Choose "Re-run failed jobs", never "Re-run all jobs".                               |
-| `finish` does not find a version     | Approve the packages on npm, then choose "Re-run failed jobs".                      |
 | `check:speed` failed                 | Make it fast again, or raise `limit` in `scripts/speed.ts` and say why.             |
 | You do not want a staged version     | Reject it on npm, and reject `finish` on GitHub. Then merge a fix with a changeset. |
 | `back` failed, or `beta` has moved   | Open a pull request from `main` against `beta`, and use a merge commit.             |

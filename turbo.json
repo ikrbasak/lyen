@@ -2,7 +2,6 @@
   "$schema": "./node_modules/turbo/schema.json",
   "concurrency": "4",
   "remoteCache": { "signature": true },
-  "globalEnv": ["ImageOS", "ImageVersion"],
   "globalDependencies": [".config/mise/config.toml"],
   "tasks": {
     "build": {
@@ -16,7 +15,7 @@
     },
     "test": {
       "dependsOn": ["^build"],
-      "env": ["POSTGRES_URL", "REDIS_URL"],
+      "env": ["ImageOS", "POSTGRES_URL", "REDIS_URL"],
       "inputs": ["$TURBO_DEFAULT$", "!*.md"]
     },
     "test:types": {

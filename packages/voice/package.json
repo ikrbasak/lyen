@@ -1,6 +1,6 @@
 {
   "name": "@lyen/voice",
-  "version": "0.2.0-beta.0",
+  "version": "0.2.0-beta.1",
   "description": "Talk with Lyen agents: read answers out, and hold live spoken conversations",
   "keywords": [
     "agents",

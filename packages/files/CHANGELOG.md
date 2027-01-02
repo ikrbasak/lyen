@@ -1,5 +1,9 @@
 # @lyen/files
 
+## 0.2.0-beta.1
+
+No changes in this release.
+
 ## 0.2.0-beta.0
 
 ### Minor Changes

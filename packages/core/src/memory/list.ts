@@ -23,6 +23,8 @@ export type List = {
   readonly owned: (user: string) => Promise<readonly string[]>;
   /** Reads all threads of all users, some at a time. */
   readonly all: (opts: Omit<Aged, 'age'>) => AsyncIterable<ThreadInfo>;
+  /** Reads threads of all users in the order of their keys, after one of them. */
+  readonly any: (first: number, after: string | undefined) => Promise<readonly ThreadInfo[]>;
   readonly drop: (id: string) => Promise<void>;
 };
 
@@ -83,6 +85,11 @@ export function createList(store: Store): List {
       const entries = await store.list(group(user), { ...from, first });
       const found = await Promise.all(entries.map(async ({ key, value }) => find(key, value)));
       return found.flat();
+    },
+    any: async (first, after) => {
+      const from = after === undefined ? {} : { after: `about/${enc(after)}` };
+      const entries = await store.list('about/', { ...from, first });
+      return entries.map(({ value }) => value).filter((value) => isinfo(value));
     },
     owned: async (user) => {
       const entries = await store.list(`owner/${enc(user)}/`);

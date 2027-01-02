@@ -9,6 +9,7 @@ import type {
   Trigger,
   WorkOptions,
 } from '#src/options';
+import type { Naming } from '#src/named';
 import type { Finished } from '#src/run/finish';
 import type { Control } from '#src/run/track';
 import type { Topic } from '#src/run/topic';
@@ -294,4 +295,5 @@ export type App<TTools extends Tools<never>, TContext = Record<never, never>> = 
    */
   work: (opts?: WorkOptions<TTools, TContext>) => Worker;
 } & Control &
+  Naming<TContext> &
   View<TTools>;

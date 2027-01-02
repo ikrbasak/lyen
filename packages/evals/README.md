@@ -170,6 +170,7 @@ const quality = createMonitor({
 app.watch('chat', quality.add);
 
 const { relevant: score } = await quality.average({ since: Date.now() - 86_400_000 });
+const one = await quality.get(run.id); // the scores of one run
 const newest = await quality.list({ first: 20 });
 ```
 

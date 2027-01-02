@@ -1,6 +1,31 @@
 import type { Owner, Remembered } from '#src/memory/memory';
 import type { Store } from '#src/service/store';
+import { parse } from '#src/tool/schema';
 import type { Schema } from '#src/tool/schema';
+
+/** A person, or a conversation that names none. */
+export type NotesOwner = { readonly user: string } | { readonly thread: string };
+
+/**
+ * What agents have noted about people, for a page where they see and correct it. It does not know
+ * who asks, so take the `user` from your own session.
+ *
+ * @example
+ * ```ts
+ * const known = await memory.notes.get({ user: "ada" });
+ * ```
+ */
+export type Notes = {
+  /** Reads the notes, in the shape of the `notes` of the memory, or `{ notes: string }`. */
+  readonly get: (owner: NotesOwner) => Promise<unknown>;
+  /**
+   * Replaces the notes. Rejects with a {@link ValidationError} if they have another shape, and if
+   * the memory has no `notes`.
+   */
+  readonly set: (owner: NotesOwner, notes: unknown) => Promise<void>;
+  /** Removes only the notes, and no conversation. */
+  readonly delete: (owner: NotesOwner) => Promise<void>;
+};
 
 /** Facts that an agent keeps by itself. */
 export type Notebook = {
@@ -8,6 +33,7 @@ export type Notebook = {
   /** Copies the notes of one conversation to another. */
   readonly copy: (from: string, to: string) => Promise<void>;
   readonly drop: (owner: Owner) => Promise<void>;
+  readonly notes: Notes;
 };
 
 // Written by hand, because core does not depend on a validator.
@@ -39,11 +65,19 @@ function threadkey(thread: string): string {
   return `notes/thread/${encodeURIComponent(thread)}`;
 }
 
+function userkey(user: string): string {
+  return `notes/user/${encodeURIComponent(user)}`;
+}
+
 function keyof({ user, thread }: Owner): string | undefined {
   if (user !== undefined) {
-    return `notes/user/${encodeURIComponent(user)}`;
+    return userkey(user);
   }
   return thread === undefined ? undefined : threadkey(thread);
+}
+
+function place(owner: NotesOwner): string {
+  return 'user' in owner ? userkey(owner.user) : threadkey(owner.thread);
 }
 
 /**
@@ -56,6 +90,16 @@ function keyof({ user, thread }: Owner): string | undefined {
 export function notebook(store: Store, shape: true | Schema | undefined): Notebook {
   const input = shape === true ? plain : shape;
   const notes: Notebook = {
+    notes: {
+      get: async (owner) => store.get(place(owner)),
+      set: async (owner, value) => {
+        if (!input) {
+          throw new Error('This memory keeps no notes');
+        }
+        await store.set(place(owner), await parse(input, value, 'notes'));
+      },
+      delete: async (owner) => store.delete(place(owner)),
+    },
     read: async (owner) => {
       const key = keyof(owner);
       if (!input || key === undefined) {

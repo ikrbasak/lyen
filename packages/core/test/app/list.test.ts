@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { NotFoundError, createKit, createStore, mockModel } from '#src/index';
+import { NotFoundError, createKit, createMemory, createStore, mockModel, pii } from '#src/index';
 import { log } from '#test/log';
 import { paused } from '#test/pause';
 
@@ -82,6 +82,68 @@ describe('what an app tells about itself', () => {
       'mail skill',
     ]);
     expect(graph).toBeUndefined();
+  });
+
+  test('about tells how an agent works, also one inside of something', () => {
+    const inner = agent({
+      id: 'inner',
+      name: 'Inner',
+      description: 'Helps',
+      model: () => mockModel([]),
+      instructions: () => 'Secret',
+      output: z.object({ ok: z.boolean() }),
+      limit: { steps: 3 },
+    });
+    const outer = agent({
+      id: 'outer',
+      name: 'Outer',
+      description: 'Leads',
+      model: [mockModel([]), { ...mockModel([]), id: 'spare' }],
+      instructions: 'Lead.',
+      tools: { inner },
+      memory: createMemory({ store: createStore() }),
+      guards: [pii()],
+    });
+    const details = start({ agents: { outer }, log }).about('outer');
+
+    expect(details.agent).toStrictEqual({
+      models: ['mock', 'spare'],
+      instructions: 'Lead.',
+      memory: true,
+      guards: [pii().id],
+      limit: { steps: 20 },
+    });
+    expect(details.parts).toMatchObject([
+      {
+        input: { required: ['prompt'] },
+        agent: {
+          memory: false,
+          guards: [],
+          limit: { steps: 3 },
+          output: { properties: { ok: { type: 'boolean' } } },
+        },
+      },
+    ]);
+    expect(JSON.stringify(details)).not.toContain('Secret');
+  });
+
+  test('a part whose input has no JSON Schema is still listed', () => {
+    const odd = tool({
+      id: 'odd',
+      name: 'Odd',
+      description: 'Odd',
+      input: z.date(),
+      needs: [],
+      run: async () => 'x',
+    });
+    const outer = workflow({ ...about, id: 'dated', name: 'Dated' })
+      .map(() => new Date(0))
+      .step(odd);
+    const { parts } = start({ workflows: { outer }, log }).about('outer');
+
+    expect(parts).toStrictEqual([
+      { id: 'odd', kind: 'tool', name: 'Odd', description: 'Odd', parts: [] },
+    ]);
   });
 
   test('about has the input of a tool as JSON Schema, and the graph of a workflow', () => {

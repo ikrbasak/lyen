@@ -46,6 +46,23 @@ function said(model: MockModel): string {
 }
 
 describe('threads', () => {
+  test('of everyone are listed in pages, whoever they belong to', async () => {
+    const { memory, say } = setup(answers(3));
+    await say({ prompt: 'Hi', thread: 't/2', user: 'ada' });
+    await say({ prompt: 'Hi', thread: 't/1' });
+    await say({ prompt: 'Hi', thread: 't/3', user: 'bob' });
+    const first = await memory.threads.all({ first: 2 });
+    const rest = await memory.threads.all({ first: 2, after: first.at(-1)?.id });
+
+    expect([first, rest].map((list) => list.map(({ id, user }) => [id, user]))).toStrictEqual([
+      [
+        ['t/1', undefined],
+        ['t/2', 'ada'],
+      ],
+      [['t/3', 'bob']],
+    ]);
+  });
+
   test('are listed for each user, the last used first, in pages', async () => {
     const { memory, say } = setup(answers(6));
     for (const thread of ['a', 'b/1', 'c', 'a']) {

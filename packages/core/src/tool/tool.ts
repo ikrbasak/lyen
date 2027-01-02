@@ -38,10 +38,27 @@ export type Keep<TInput, TDeps> = {
   key(ctx: { input: TInput; deps: TDeps }): string;
 };
 
+/** How an agent works, as plain data. What a function decides for each run is missing. */
+export type Traits = {
+  /** The ids of its models. The first that works is used. */
+  readonly models?: readonly string[];
+  readonly instructions?: string;
+  /** Whether it remembers conversations. */
+  readonly memory: boolean;
+  /** The ids of its guards, in the order. */
+  readonly guards: readonly string[];
+  /** The most steps, tokens and dollars of one run. */
+  readonly limit: { readonly steps: number; readonly tokens?: number; readonly cost?: number };
+  /** The shape of its answer, as JSON Schema, if that is not text. */
+  readonly output?: Readonly<Record<string, unknown>>;
+};
+
 /** Something with an id, and what it is made of. */
 export type Part = {
   readonly id: string;
   readonly parts?: readonly Part[];
+  /** How it works, if it is an agent. */
+  readonly traits?: Traits;
   /** What it remembers, if it is an agent with a memory. */
   readonly memory?: Pick<Memory, 'check' | 'threads'>;
 };

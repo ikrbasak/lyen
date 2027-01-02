@@ -1,4 +1,6 @@
 import type { App } from '#src/app';
+import { naming } from '#src/named';
+import type { LooseNaming } from '#src/named';
 import { register } from '#src/register';
 import { watched } from '#src/run/finish';
 import type { Finished } from '#src/run/finish';
@@ -24,6 +26,7 @@ type Runner = {
   readonly watch: (name: string, hear: (run: Finished) => unknown) => () => void;
 } & Background &
   Control &
+  LooseNaming &
   View<Tools<Bag>>;
 
 type LooseStart = {
@@ -72,7 +75,7 @@ export function launch(opts: LooseStart): Control {
   const { go } = active;
   const hub = createHub(tools, active, { ...base, events });
 
-  const app: Runner = {
+  const app: Omit<Runner, 'named'> = {
     run: async (name, input, { context, ...rest } = {}) =>
       go({ name, input, context }, root({ ...base, ...rest })),
     stream: (name, input, { context, ...rest } = {}) => {
@@ -89,5 +92,5 @@ export function launch(opts: LooseStart): Control {
     nudge: active.nudge,
     runs: active.runs,
   };
-  return app;
+  return { ...app, ...naming(tools, app) };
 }

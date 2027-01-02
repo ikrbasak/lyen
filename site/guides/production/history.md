@@ -24,4 +24,4 @@ async function details(user: string, id: string) {
 }
 ```
 
-What an app can run is in `app.list()` and `app.about(name)`, and what waits for a person in `app.runs({ status: 'paused' })`: see [People](/agents/people/).
+What an app can run is in `app.list()` and `app.about(name)`, and what waits for a person in `app.runs({ status: 'paused' })`: see [People](/lyen/agents/people/).

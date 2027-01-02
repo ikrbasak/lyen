@@ -259,20 +259,21 @@ For a `background` tool, both run around the real work, not around the note that
 
 ## Control a run
 
-| Method                            | What it does                                                                       |
-| --------------------------------- | ---------------------------------------------------------------------------------- |
-| `app.run(name, input)`            | Runs it and returns the result                                                     |
-| `app.stream(name, input)`         | The same, with text and events on the way                                          |
-| `app.resume(name, id, answer)`    | Answers a run that waits for a person                                              |
-| `app.nudge(id, message)`          | Sends a message to an agent while it works                                         |
-| `app.stop(id)`                    | Stops a run and keeps its progress                                                 |
-| `app.continue(name, id)`          | Goes on after a stop, a failure, a limit or a crash                                |
-| `app.restart(name, id, { from })` | Goes back to a step of a workflow or graph, and does it and all that follows again |
-| `app.watch(name, hear)`           | Calls `hear` with each finished run of this process, for example to score it       |
-| `app.runs({ status, first })`     | Lists the saved runs, by name and status, some at a time                           |
-| `app.drop(id)`                    | Forgets a saved run                                                                |
-| `app.list()`                      | Lists the agents, workflows, graphs and tools of the app                           |
-| `app.about(name)`                 | Describes one of them: its input as JSON Schema, its parts and its graph           |
+| Method                            | What it does                                                                                                                 |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `app.run(name, input)`            | Runs it and returns the result                                                                                               |
+| `app.stream(name, input)`         | The same, with text and events on the way                                                                                    |
+| `app.resume(name, id, answer)`    | Answers a run that waits for a person                                                                                        |
+| `app.nudge(id, message)`          | Sends a message to an agent while it works                                                                                   |
+| `app.stop(id)`                    | Stops a run and keeps its progress                                                                                           |
+| `app.continue(name, id)`          | Goes on after a stop, a failure, a limit or a crash                                                                          |
+| `app.restart(name, id, { from })` | Goes back to a step of a workflow or graph, and does it and all that follows again                                           |
+| `app.watch(name, hear)`           | Calls `hear` with each finished run of this process, for example to score it                                                 |
+| `app.runs({ status, first })`     | Lists the saved runs, by name and status, some at a time                                                                     |
+| `app.drop(id)`                    | Forgets a saved run                                                                                                          |
+| `app.list()`                      | Lists the agents, workflows, graphs and tools of the app                                                                     |
+| `app.about(name)`                 | Describes one of them: its input as JSON Schema, its parts and its graph, and the model, instructions and limits of an agent |
+| `app.named(name)`                 | Finds one by a name from outside, and runs, queues, answers or follows it with any input, which is checked                   |
 
 `list`, `about` and `runs` return plain data, so an interface of your own can be built on them: a form from `input`, a drawing from `graph`, and a list of what waits.
 
@@ -364,15 +365,17 @@ await app.run('chat', { prompt: 'Where should I go in May?', thread: 't1', user:
 
 `notes` keeps facts about a user, `recall` finds earlier turns by meaning, and `compact` sums up long conversations. `name` lets a model name new conversations. Without it, the name is the start of the first message.
 
-| Method                               | What it does                                                                           |
-| ------------------------------------ | -------------------------------------------------------------------------------------- |
-| `memory.threads.list({ user })`      | Lists the conversations of a user, the last used first. `after` goes on                |
-| `memory.threads.get(id)`             | Reads the name, the times and your own `data`                                          |
-| `memory.threads.set(id, change)`     | Changes the name or `data`                                                             |
-| `memory.threads.turns(id)`           | Reads every turn, word for word, with the id of its run                                |
-| `memory.threads.copy(id, { until })` | Branches a conversation, after the run `until` or at its end                           |
-| `memory.threads.cut(id, turn)`       | Takes out of an answer what the person did not get                                     |
-| `memory.delete({ thread })`          | Forgets a conversation. With `user`, also everything else of this user, with the notes |
+| Method                               | What it does                                                                             |
+| ------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `memory.threads.list({ user })`      | Lists the conversations of a user, the last used first. `after` goes on                  |
+| `memory.threads.get(id)`             | Reads the name, the times and your own `data`                                            |
+| `memory.threads.set(id, change)`     | Changes the name or `data`                                                               |
+| `memory.threads.turns(id)`           | Reads every turn, word for word, with the id of its run                                  |
+| `memory.threads.copy(id, { until })` | Branches a conversation, after the run `until` or at its end                             |
+| `memory.threads.cut(id, turn)`       | Takes out of an answer what the person did not get                                       |
+| `memory.threads.all()`               | Lists the conversations of everyone, for those who may see them                          |
+| `memory.notes.get({ user })`         | Reads what an agent has noted about a person. `set` corrects it, and `delete` removes it |
+| `memory.delete({ thread })`          | Forgets a conversation. With `user`, also everything else of this user, with the notes   |
 
 A run that names the thread of another user rejects with a `NotFoundError`. `memory.threads` does not know who asks, so check the `user` of a thread before you show or change it.
 
@@ -491,6 +494,8 @@ await app.crons.set({
   zone: 'Europe/Paris',
 });
 await app.crons.pause('digest-7');
+await app.crons.run('digest-7'); // now, and resolves to the id of the run
+await app.crons.get('digest-7'); // { paused: true, next, last: { time, run }, ... }
 ```
 
 There are also `resume`, `delete` and `list`. Times that a paused schedule missed do not come back.

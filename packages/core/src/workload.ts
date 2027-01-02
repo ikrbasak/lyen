@@ -3,7 +3,7 @@ import type { RunFilter, RunInfo } from '#src/run/record';
 import { find } from '#src/tool/exec';
 import type { Bag, Unit } from '#src/tool/exec';
 import { json } from '#src/tool/schema';
-import type { Part } from '#src/tool/tool';
+import type { Part, Traits } from '#src/tool/tool';
 import type { Tools } from '#src/tool/tools';
 import type { Graph } from '#src/workflow/draw';
 
@@ -27,6 +27,9 @@ export type WorkPart = {
   readonly kind: WorkKind | 'skill';
   readonly name: string;
   readonly description: string;
+  /** What it takes, as JSON Schema. A skill takes nothing, and some inputs cannot be described. */
+  readonly input?: Readonly<Record<string, unknown>>;
+  readonly agent?: Traits;
   /** The ids of what it is made of itself. They are in the same list. */
   readonly parts: readonly string[];
 };
@@ -39,6 +42,8 @@ export type WorkloadDetails<TKey extends string = string> = {
   readonly needs: readonly string[];
   /** Everything it is made of, however deep, each once. */
   readonly parts: readonly WorkPart[];
+  /** Its model, instructions, limits and so on, if it is an agent. */
+  readonly agent?: Traits;
   /** The steps of a workflow or graph. */
   readonly graph?: Graph;
 } & Workload<TKey>;
@@ -100,15 +105,31 @@ function text(part: Part, key: 'name' | 'description'): string {
   return typeof value === 'string' ? value : '';
 }
 
+// Parts never have to be described to a model, so nobody has checked that they can be.
+function inputof(part: Part): WorkPart['input'] {
+  try {
+    return isunit(part) ? json(part.input) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function traitsof({ traits }: Part): Pick<WorkPart, 'agent'> {
+  return traits ? { agent: { ...traits } } : {};
+}
+
 function collect(parts: readonly Part[], seen: Map<string, WorkPart>): void {
   for (const part of parts) {
     const { id, parts: inner = [] } = part;
     if (!seen.has(id)) {
+      const input = inputof(part);
       seen.set(id, {
         id,
         kind: isunit(part) ? kindof(part) : 'skill',
         name: text(part, 'name'),
         description: text(part, 'description'),
+        ...(input && { input }),
+        ...traitsof(part),
         parts: inner.map((item) => item.id),
       });
       collect(inner, seen);
@@ -134,6 +155,7 @@ export function listing(tools: Tools<Bag>): Pick<Listing<Tools<Bag>>, 'list' | '
         input: json(tool.input),
         needs: tool.needs,
         parts: [...parts.values()],
+        ...traitsof(tool),
         ...(graph && { graph }),
       };
     },

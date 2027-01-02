@@ -40,7 +40,7 @@ export const provider = `
 import { anthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
 import { router } from "@lyen/ai-sdk";
-import { calls, createFeedback, evaluate, includes } from "@lyen/evals";
+import { calls, createFeedback, evaluate, found, includes, ranked, worked } from "@lyen/evals";
 import { otel } from "@lyen/otel";
 import { readSkills } from "@lyen/skills";
 import { ConnectionError, createClient, createServer } from "@lyen/mcp";
@@ -95,7 +95,7 @@ const report = await evaluate({
   id: "greeting", name: "Greeting", description: "Says hello",
   cases: [{ input: "Hi", expected: "hello" }],
   run: async ({ input }) => app.run("chat", input),
-  scorers: [includes(), calls({ tools: [] })],
+  scorers: [includes(), calls({ max: 0 }), worked()],
 });
 if (!report.passed || report.scores.includes !== 1) throw new Error(JSON.stringify(report));
 const opinions = createFeedback({
@@ -117,6 +117,13 @@ const names = createSearch({ keywords: sqlite(":memory:").keywords });
 await names.add([{ id: "a", text: "Drill AB-1234" }]);
 const [code] = await names.find("ab-1234");
 if (code?.score !== 1) throw new Error("The keywords found nothing");
+const hits = await evaluate({
+  id: "hits", name: "Hits", description: "Finds the drill",
+  cases: [{ input: "ab-1234", docs: ["a"] }],
+  run: async ({ input }) => names.find(input),
+  scorers: [found(), ranked()],
+});
+if (hits.scores.found !== 1 || hits.scores.ranked !== 1) throw new Error(JSON.stringify(hits));
 const [size] = await embed(embedder, "Hello");
 if (size !== 5) throw new Error("The vector is wrong");
 const about = { id: "lessons", name: "Lessons", description: "What was learned" };

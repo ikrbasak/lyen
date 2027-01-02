@@ -76,7 +76,10 @@ export function createMouth(opts: MouthOptions): Mouth {
       const { message, text } = event;
       if (message !== now.message) {
         now.message = message;
-        now.take = takes.findLast((take) => take.passed === 0 && take.text.startsWith(text));
+        // One answer can have several messages.
+        const same = now.take?.text.startsWith(text, now.take.passed) === true;
+        const fresh = takes.findLast((take) => take.passed === 0 && take.text.startsWith(text));
+        now.take = fresh ?? (same ? now.take : undefined);
       }
       if (now.take) {
         advance(now.take, text);

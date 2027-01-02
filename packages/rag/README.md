@@ -47,16 +47,16 @@ await docs.add([{ id: 'guide', text }]);
 const [best] = await docs.find('How do I get a refund?');
 ```
 
-## HTML and PDF
+## Files
 
-`html` and `pdf` of [`@lyen/files`](../files) turn files into text. A document can have `pages` instead of a `text`, and then each hit has the `page` it is on:
+[`@lyen/files`](../files) turns HTML, PDF, Word, PowerPoint and Excel files into text. A document can have `pages` instead of a `text`, and then each hit has the `page` it is on:
 
 ```ts
 const { title, pages } = await pdf(await readFile('report.pdf'));
 await docs.add([{ id: 'report', pages, data: { title } }]);
 ```
 
-No piece goes over the end of a page.
+No piece goes over the end of a page. The slides of `pptx` and the sheets of `xlsx` are such pages too.
 
 ## Names and codes
 
@@ -165,7 +165,7 @@ The store is the truth, and the search follows. If indexing fails after an entry
 
 ## Better hits
 
-- `split` takes `size` and `overlap` in characters, or your own function. With `markdown`, each piece begins with the headings above it.
+- `split` takes `size` and `overlap` in characters, or your own function. With `markdown`, each piece begins with the headings above it, and each piece of a long table with the names of its columns.
 - `rank: ranker(model)` lets a model sort four times as many hits as you ask for, and keeps the best. It costs one model call per search.
 - `find` takes `top`, a lowest `score`, and `where`, which compares values of `data`.
 

@@ -1,6 +1,6 @@
 ---
 name: lyen-test
-description: How to test Lyen and how to find out why a test fails, above all one that fails only sometimes. Use when writing tests for agents, runs, workers, conversations or backends, when choosing between a unit test, the shared contract cases and a scenario, when a test is flaky or times out, when the pre-push check fails but CI is green or the other way round, and when a bug depends on two processes, a crash or the order of events.
+description: How to test Lyen and how to find out why a test fails, above all one that fails only sometimes. Use when a bug is found or fixed, when writing tests for agents, runs, workers, conversations or backends, when choosing between a unit test, the shared contract cases and a scenario, when a test is flaky or times out, when the pre-push check fails but CI is green or the other way round, and when a bug depends on two processes, a crash or the order of events.
 ---
 
 # Test
@@ -17,9 +17,22 @@ description: How to test Lyen and how to find out why a test fails, above all on
 | That a provider accepts what is sent            | `tooling/providers`, a local server that refuses      |
 | A whole app that is killed and started again    | `tooling/scenarios`, also for each example            |
 | That the packed packages work for a user        | `pnpm check:pack`, outside of Turborepo and its cache |
+| That nothing got much slower                    | a case in `scripts/cases.ts`, for `pnpm check:speed`  |
 | How the site looks and moves                    | Playwright by hand, as `lyen-design` describes        |
 
 Helpers for conversations are in `packages/core/test/talk`: `boot` makes one more process on the same store, `begin` a worker that ends with the test, `held` a model that waits, and `open` and `shows` what a page would show.
+
+## A test for a bug
+
+`AGENTS.md` has the rule: report, get a yes, test, fix. What makes the test worth keeping:
+
+1. Write it before the fix, through the public API, the way a user would meet the bug.
+2. Run it and read the failure. It must fail because of the bug, and not because of a typo or a missing import.
+3. Ask where else the same mistake can show: the other ways to start the same thing (`run`, `stream`, a worker, a resume), the empty and the largest input, and the case that worked before and must go on working. Test those that go through other code.
+4. Fix it, and see the tests pass. If one was written after the fix, take the fix out for a moment and see it fail.
+5. Name the test after what must hold, not after the bug.
+
+If every backend could have the bug, the test is a case in `tooling/contract`.
 
 ## A test that fails sometimes
 

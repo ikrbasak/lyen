@@ -38,6 +38,7 @@ export const { agent, graph, guard, skill, start, tool, topic, workflow } = kit;
 
 export declare const db: Db;
 export declare const mail: Deps['mail'];
+export declare const connect: () => Deps['mail'];
 export declare const bank: Deps['bank'];
 export declare const embedder: Embedder;
 export declare const signal: AbortSignal;

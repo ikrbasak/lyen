@@ -1,6 +1,17 @@
 import { mockModel } from '@lyen/core';
 import { describe, expectTypeOf, test } from 'vitest';
-import { calls, correct, enough, equal, evaluate, faithful, includes } from '#src/index';
+import {
+  calls,
+  correct,
+  enough,
+  equal,
+  evaluate,
+  faithful,
+  found,
+  includes,
+  ranked,
+  worked,
+} from '#src/index';
 import type { Report } from '#src/index';
 
 const model = mockModel([]);
@@ -11,6 +22,14 @@ const base = {
   cases: [{ input: 1, expected: 'a' }],
   run: async (): Promise<string> => 'a',
 };
+
+const sourced = async (): Promise<{ text: string; sources: readonly string[] }> => ({
+  text: 'a',
+  sources: [],
+});
+const wrong = async (): Promise<{ sources: number }> => ({ sources: 1 });
+const silent = async (): Promise<{ messages: [] }> => ({ messages: [] });
+const hits = async (): Promise<{ doc: string }[]> => [];
 
 describe('evaluate types', () => {
   test('scorers see the case and the result, and name the scores', async () => {
@@ -52,6 +71,32 @@ describe('evaluate types', () => {
     expectTypeOf(evaluate({ ...base, scorers: [calls({ tools: [] })] })).not.toBeAny();
     // @ts-expect-error there is no such scorer
     expectTypeOf(evaluate({ ...base, scorers: [equal()], min: { other: 1 } })).not.toBeAny();
+  });
+
+  test('sources come from the case or from the run', () => {
+    expectTypeOf(
+      evaluate({ ...base, run: sourced, scorers: [faithful(model), enough(model)] }),
+    ).not.toBeAny();
+    // @ts-expect-error the sources are not texts
+    expectTypeOf(evaluate({ ...base, run: wrong, scorers: [faithful(model)] })).not.toBeAny();
+  });
+
+  test('tools and documents that a scorer compares with are in the case', () => {
+    const tools = [{ input: 1, tools: ['find'] }];
+    const docs = [{ input: 1, docs: ['a'] }];
+
+    expectTypeOf(
+      evaluate({ ...base, cases: tools, run: silent, scorers: [calls(), worked()] }),
+    ).not.toBeAny();
+    // @ts-expect-error the cases name no tools
+    expectTypeOf(evaluate({ ...base, run: silent, scorers: [calls()] })).not.toBeAny();
+    expectTypeOf(
+      evaluate({ ...base, cases: docs, run: hits, scorers: [found(), ranked()] }),
+    ).not.toBeAny();
+    // @ts-expect-error the cases name no documents
+    expectTypeOf(evaluate({ ...base, run: hits, scorers: [found()] })).not.toBeAny();
+    // @ts-expect-error the result is not a list of hits
+    expectTypeOf(evaluate({ ...base, cases: docs, scorers: [ranked()] })).not.toBeAny();
   });
 
   test('an inline run is typed next to scorers that are ready', async () => {

@@ -42,7 +42,11 @@ It needs no test runner. In Vitest, write `expect(report.problems).toStrictEqual
 | `includes()`                       | Has the expected texts                                    | `expected`   |
 | `similar()`                        | Close to the expected text, letter by letter              | `expected`   |
 | `close(embedder)`                  | Close to the expected text in meaning                     | `expected`   |
-| `calls({ tools })`                 | The agent called the right tools, in order with `ordered` |              |
+| `calls()`                          | The agent called the right tools                          | `tools`      |
+| `calls({ tools, never, max })`     | The same for all cases, and what it must not do           |              |
+| `worked()`                         | The tool calls of the agent did not fail                  |              |
+| `found()`                          | A search found the right documents                        | `docs`       |
+| `ranked()`                         | A search put the right documents first                    | `docs`       |
 | `matches(pattern)`                 | Has a text of some form, given as a regular expression    |              |
 | `correct(model)`                   | Says the same as expected, in any words                   | `expected`   |
 | `relevant(model)`                  | Answers what was asked, and nothing else                  |              |
@@ -63,6 +67,40 @@ scorers: [
     score: ({ data }) => data.text.length < 200,
   },
 ];
+```
+
+### What an agent does with its tools
+
+```ts
+scorers: [calls({ tools: ['order', 'refund'], ordered: true, never: ['delete'], max: 5 }), worked()],
+```
+
+`tools` counts in part: one of two is 0.5, and others may be called too. `never` and `max` do not: one forbidden call, or one call too many, makes the score 0. So `calls({ max: 0 })` checks that an agent answers without tools. If each case needs other tools, name them in the field `tools` of the case, and use `calls()`.
+
+### How good a search is
+
+Say which documents belong to a question, and give back the hits of `createSearch` from `@lyen/rag`, or any list of objects with a `doc`. No model grades it, so the same hits always get the same score:
+
+```ts
+const report = await evaluate({
+  ...about,
+  cases: [{ input: 'How long does a refund take?', docs: ['refunds'] }],
+  run: async ({ input, signal }) => docs.find(input, { signal }),
+  scorers: [found(), ranked()],
+});
+```
+
+If `found` is low, change how the documents are cut, the embedder, or the number of hits. If only `ranked` is low, add a ranker.
+
+For a whole answer, let the run return the texts it was based on as `sources`, and a judge reads them:
+
+```ts
+run: async ({ input }) => {
+  const hits = await docs.find(input);
+  const { text } = await app.run('chat', JSON.stringify({ input, hits }));
+  return { text, sources: hits.map((hit) => hit.text) };
+},
+scorers: [enough(model), faithful(model)],
 ```
 
 ## Compare with an earlier report

@@ -40,14 +40,14 @@ export const provider = `
 import { anthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
 import { router } from "@lyen/ai-sdk";
-import { calls, createFeedback, evaluate, includes } from "@lyen/evals";
+import { calls, createFeedback, evaluate, found, includes, ranked, worked } from "@lyen/evals";
 import { otel } from "@lyen/otel";
 import { readSkills } from "@lyen/skills";
 import { ConnectionError, createClient, createServer } from "@lyen/mcp";
 import { createClient as callPeer, createServer as createPeer } from "@lyen/a2a";
 import { createServer as createEditor } from "@lyen/acp";
-import { createCall, realtime, speak } from "@lyen/voice";
-import { FileError, html, pdf } from "@lyen/files";
+import { createCall, realtime, speak, voiced } from "@lyen/voice";
+import { FileError, docx, html, pdf } from "@lyen/files";
 import { createKnowledge, createSearch, embed, knowledgeTools } from "@lyen/rag";
 import type { KnowledgeBase } from "@lyen/rag";
 import { SandboxError, docker, sandboxTools, unsandboxed } from "@lyen/sandbox";
@@ -95,7 +95,7 @@ const report = await evaluate({
   id: "greeting", name: "Greeting", description: "Says hello",
   cases: [{ input: "Hi", expected: "hello" }],
   run: async ({ input }) => app.run("chat", input),
-  scorers: [includes(), calls({ tools: [] })],
+  scorers: [includes(), calls({ max: 0 }), worked()],
 });
 if (!report.passed || report.scores.includes !== 1) throw new Error(JSON.stringify(report));
 const opinions = createFeedback({
@@ -117,6 +117,13 @@ const names = createSearch({ keywords: sqlite(":memory:").keywords });
 await names.add([{ id: "a", text: "Drill AB-1234" }]);
 const [code] = await names.find("ab-1234");
 if (code?.score !== 1) throw new Error("The keywords found nothing");
+const hits = await evaluate({
+  id: "hits", name: "Hits", description: "Finds the drill",
+  cases: [{ input: "ab-1234", docs: ["a"] }],
+  run: async ({ input }) => names.find(input),
+  scorers: [found(), ranked()],
+});
+if (hits.scores.found !== 1 || hits.scores.ranked !== 1) throw new Error(JSON.stringify(hits));
 const [size] = await embed(embedder, "Hello");
 if (size !== 5) throw new Error("The vector is wrong");
 const about = { id: "lessons", name: "Lessons", description: "What was learned" };
@@ -153,6 +160,8 @@ const { pages } = await pdf(new TextEncoder().encode(file));
 if (pages[0]?.text !== "Hello") throw new Error("The PDF is wrong");
 const broken: unknown = await pdf(new Uint8Array()).catch((error: unknown) => error);
 if (!(broken instanceof FileError)) throw new Error("Expected a FileError");
+const letter: unknown = await docx(new Uint8Array()).catch((error: unknown) => error);
+if (!(letter instanceof FileError) || !letter.message.includes("its end is missing")) throw new Error("Expected a FileError");
 const remote = { id: "shop", name: "Shop", description: "Orders", log };
 const shop = createClient({ ...remote, server: { command: "no-such-program" } });
 const gone: unknown = await shop.list().catch((error: unknown) => error);
@@ -193,6 +202,19 @@ const lost: unknown = await createCall({
   reply: ({ text, signal }) => app.stream("chat", text, { signal }),
 }).catch((error: unknown) => error);
 if (!(lost instanceof Error) || !lost.message.includes("is lost")) throw new Error("The call is wrong");
+const spoken = await createCall({
+  live: voiced({
+    model: { id: "text", async *stream() {} },
+    listener: { id: "ear", listen: async () => "Hi" },
+    speaker: { id: "mouth", async *speak() {} },
+  }),
+  reply: ({ text, signal }) => app.stream("chat", text, { signal }),
+});
+spoken.send(new Uint8Array(48000).map((_byte, at) => (at < 24000 && at % 2 ? 32 : 0)));
+for await (const part of spoken) {
+  if (part.type !== "said" || part.text !== "Hi") throw new Error("The voiced call is wrong");
+  break;
+}
 const near = createClient({
   ...remote,
   server: { url, fetch: async (at, init) => offered.fetch(new Request(at, init)) },

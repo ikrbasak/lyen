@@ -14,11 +14,12 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 | Run one example             | `pnpm turbo run start --filter=@lyen/example-basic`                |
 | Write documentation         | `pnpm --filter @lyen/site dev`                                     |
 | Check the packed tarball    | `pnpm check:pack`                                                  |
+| Compare the speed with npm  | `pnpm check:speed`                                                 |
 | Describe a release change   | `pnpm changeset`                                                   |
 
 ## Layout
 
-- `packages/*`: published packages. `packages/core` is `@lyen/core`, `packages/ai-sdk` adapts AI SDK providers, `packages/sqlite` keeps data in SQLite, `packages/postgres` in Postgres, `packages/redis` in Redis, `packages/evals` measures quality, `packages/rag` searches documents and keeps knowledge, `packages/files` reads HTML and PDF files, `packages/sandbox` runs programs and keeps files for agents, `packages/browser` uses web pages, `packages/chat` talks to people on chat platforms, `packages/otel` sends traces and metrics, `packages/mcp` speaks the Model Context Protocol, `packages/a2a` speaks the Agent2Agent protocol, `packages/acp` connects agents to editors, `packages/voice` lets people talk with agents, and `packages/skills` reads `SKILL.md` files.
+- `packages/*`: published packages. `packages/core` is `@lyen/core`, `packages/ai-sdk` adapts AI SDK providers, `packages/sqlite` keeps data in SQLite, `packages/postgres` in Postgres, `packages/redis` in Redis, `packages/evals` measures quality, `packages/rag` searches documents and keeps knowledge, `packages/files` reads HTML, PDF, Word, PowerPoint and Excel files, `packages/sandbox` runs programs and keeps files for agents, `packages/browser` uses web pages, `packages/chat` talks to people on chat platforms, `packages/otel` sends traces and metrics, `packages/mcp` speaks the Model Context Protocol, `packages/a2a` speaks the Agent2Agent protocol, `packages/acp` connects agents to editors, `packages/voice` lets people talk with agents, and `packages/skills` reads `SKILL.md` files.
 - `tooling/tsconfig`: the shared TypeScript config.
 - `tooling/contract`: test cases that every store, cache, set of events, set of keywords and set of vectors must pass, and a way to start a server for tests in Docker. The tests of `packages/postgres` and `packages/redis` need Docker, or a server at `POSTGRES_URL` and `REDIS_URL`. Those of `packages/sandbox` always need Docker. Containers of the tests are named `lyen-test-<process>-…` and have a label: `guard` removes them when the process ends, however it does, and those that are left at the next start. Anything that starts one must use it. The cases for its backends are in the package itself, so that users can run them too. The tests of `packages/browser` need the Chromium of Playwright: `pnpm --filter @lyen/browser exec playwright-core install --only-shell chromium`.
 - `tooling/providers`: the APIs of model providers as local servers, which refuse what the real ones refuse. No test calls a real one.
@@ -27,7 +28,9 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 - `site/`: the documentation, made with Astro and Starlight. Its pages come from `site/guides`, READMEs, examples and TSDoc. GitHub Pages shows the newest stable release.
 - `docs/design.md`: how everything of Lyen looks.
 - `.github/workflows/preview.yml`: puts the packages of each pull request on `pkg.pr.new`. It may fail without failing a check, so never make it required.
-- `scripts/pack.ts`: installs the packed packages outside the workspace and tests it.
+- `scripts/pack.ts`: checks the packed packages with `publint`, installs them outside the workspace and tests that.
+- `scripts/speed.ts`: runs the cases of `scripts/cases.ts` with the built packages and with `latest` from npm, and fails if one takes more than 1.5 times as long.
+- `scripts/again.ts`: repeats what depends on GitHub or npm. Scripts call `gh` only through `scripts/github.ts`, which uses it.
 - `.claude/skills/`: agent skills. `.agents/skills` is a symlink to it.
 - `docs/adr/`: why larger decisions were made. `docs/scope.md`: what Lyen does not do, and the rules behind its API. Read both before proposing a feature or changing something that looks odd.
 - `.claude/execution/PROGRESS.md` and `.local/`: local notes, ignored by Git. They hold what was done, how it was proven, and the decisions made, and `.local/mastra.md` has the order of work. They may be missing in a fresh clone. Everything in `docs/` is committed.
@@ -94,9 +97,19 @@ After three failed attempts at the same problem, stop and report what you tried,
 
 Commit with `git commit -s -S` and Conventional Commits, without co-author or attribution lines. Git hooks lint, format and typecheck on commit, and run every check on push.
 
+## When an agent finds a bug
+
+1. **Report it first:** what goes wrong, for whom, and how it was seen. Do not fix it yet, even if the fix is small.
+2. **Fix it only after the owner has agreed.** A mistake in work that is not committed yet is part of that work, and needs no question.
+3. **Write the test first,** and see it fail because of the bug. Cover the cases around it too, not only the one that was seen.
+4. **Call it fixed only when that test passes** and every check does. Say which test proves it. A change of code without a test is not a fix.
+
+The test stays, so that the bug cannot come back unnoticed. If a bug cannot be tested, say so and why, and do not call it fixed. `lyen-test` says how to write such a test.
+
 ## Definition of done
 
+- Each fixed bug has a test that failed before the fix.
 - Every check passes, and a second run is fully cached.
-- The examples run, and `pnpm check:pack` passes.
+- The examples run, and `pnpm check:pack` and `pnpm check:speed` pass.
 - New public API has type tests for success and failure, runtime tests, TSDoc and a place in a guide.
 - A change that users will notice has a changeset.

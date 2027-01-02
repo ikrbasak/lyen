@@ -66,3 +66,6 @@ jobs:
       - if: ${{ !cancelled() }}
         run: node scripts/report.ts
       - run: pnpm check:pack
+      # Both sides run on the same machine, so once is enough.
+      - if: matrix.os == 'ubuntu-24.04'
+        run: pnpm check:speed

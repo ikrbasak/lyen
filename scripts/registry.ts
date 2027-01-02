@@ -1,4 +1,5 @@
 import { setTimeout } from 'node:timers/promises';
+import { again } from '#scripts/again';
 import { belongs } from '#scripts/channel';
 import type { Channel } from '#scripts/channel';
 import { field, released, run } from '#scripts/workspace';
@@ -34,7 +35,7 @@ function lacking(all: readonly Found[], version: string): readonly string[] {
 
 // No workflow can publish a package that npm does not know yet.
 export async function known(): Promise<void> {
-  const all = await look();
+  const all = await again('npm', look);
   const fresh = all
     .filter(({ about }) => field(about, 'versions') === undefined)
     .map(({ name }) => name);
@@ -68,7 +69,7 @@ function tag(name: string, version: string, channel: Channel): void {
 // Either all packages move or none, as far as npm allows.
 export async function promote(channel: Channel, version: string): Promise<void> {
   belongs(version, channel);
-  const all = await look();
+  const all = await again('npm', look);
   const missing = lacking(all, version);
   if (missing.length > 0) {
     throw new Error(`${version} is not on npm for ${missing.join(', ')}`);
@@ -77,7 +78,9 @@ export async function promote(channel: Channel, version: string): Promise<void> 
   for (const { name, about } of all) {
     const before = field(field(about, 'dist-tags'), channel);
     try {
-      tag(name, version, channel);
+      await again(name, () => {
+        tag(name, version, channel);
+      });
     } catch (error) {
       for (const old of moved) {
         tag(old.name, old.version, channel);

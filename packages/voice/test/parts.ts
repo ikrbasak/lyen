@@ -1,5 +1,6 @@
 import type { Guard } from '@lyen/core';
 import { onTestFinished, vi } from 'vitest';
+import type { CallPart } from '#src/index';
 import type { Phone } from '#test/phone';
 
 // Lets a test decide how long the sound has played.
@@ -20,7 +21,7 @@ export function kinds({ parts }: Phone): readonly string[] {
 }
 
 // The id of the run that waits for a person.
-export function paused({ parts }: Phone): string {
+export function paused({ parts }: Pick<Phone, 'parts'>): string {
   return parts.map((part) => (part.type === 'paused' ? part.run : '')).join('');
 }
 
@@ -28,6 +29,13 @@ export function guard(
   more: Pick<Guard<object, never>, 'on' | 'check'> & Partial<Guard<object, never>>,
 ): Guard<object, never> {
   return { id: 'g', name: 'G', description: 'Checks', needs: [], ...more };
+}
+
+// The sound that was given.
+export function sounds({
+  parts,
+}: Pick<Phone, 'parts'>): readonly Extract<CallPart, { readonly type: 'sound' }>[] {
+  return parts.flatMap((part) => (part.type === 'sound' ? [part] : []));
 }
 
 // What the person said, as the conversation has it.

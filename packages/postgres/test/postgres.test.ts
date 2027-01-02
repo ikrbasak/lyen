@@ -1,5 +1,14 @@
 import { setTimeout } from 'node:timers/promises';
-import { cache, keywords as cases, events, pruning, store, talking, vectors } from '@lyen/contract';
+import {
+  archive,
+  cache,
+  keywords as cases,
+  events,
+  pruning,
+  store,
+  talking,
+  vectors,
+} from '@lyen/contract';
 import { createKit } from '@lyen/core';
 import { pino } from 'pino';
 import { describe, expect, test, vi } from 'vitest';
@@ -15,6 +24,12 @@ describe('the services in a Postgres server', () => {
     await using own = await open();
 
     await expect(run(own.db.store)).resolves.toStrictEqual(expected);
+  });
+
+  test.each(archive)('archive: $name', async ({ run, expected }) => {
+    await using own = await open();
+
+    await expect(run(own.db.archive)).resolves.toStrictEqual(expected);
   });
 
   test.each(cache)('cache: $name', async ({ run, expected }) => {
@@ -87,7 +102,7 @@ describe('the services in a Postgres server', () => {
 
   test('many processes can create the tables at once', async () => {
     await using own = await open();
-    await own.pool.query('DROP TABLE lyen_store, lyen_cache');
+    await own.pool.query('DROP TABLE lyen_store, lyen_cache, lyen_runs, lyen_steps');
     const all = Array.from({ length: 8 }, async () => {
       await own.again();
       await pgvector(own.pool, { size: 2 });

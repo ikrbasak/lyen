@@ -50,6 +50,40 @@ describe('cutting texts', () => {
     ]);
   });
 
+  test('every piece of a long table begins with the names of its columns', () => {
+    const head = '| Tool | Price |\n| --- | --- |\n';
+    const rows = Array.from({ length: 9 }, (_row, at) => `| Tool ${at} | ${at} |`);
+    const text = `# Prices\n\nIn euros.\n\n${head}${rows.join('\n')}\n\nThe end.`;
+    const pieces = split(text, { markdown: true, size: 90, overlap: 10 });
+    const tables = pieces.slice(1, -1);
+
+    expect(pieces[0]).toBe('Prices\n\nIn euros.');
+    expect(pieces.at(-1)).toBe('Prices\n\nThe end.');
+    expect(tables.map((piece) => piece.startsWith(`Prices\n\n${head}| Tool`))).toStrictEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(tables.flatMap((piece) => piece.split('\n').slice(4))).toStrictEqual(rows);
+    expect(Math.max(...pieces.map((piece) => piece.length))).toBeLessThanOrEqual(100);
+  });
+
+  test('a table that fits stays with the text around it', () => {
+    const text = 'Prices:\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\nThe end.';
+
+    expect(split(text, { markdown: true })).toStrictEqual([text]);
+  });
+
+  test('a table in code, or with names that are too long to repeat, is cut as any text', () => {
+    const table = '| A | B |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |\n| 5 | 6 |';
+    const wide = table.replace('A', 'name '.repeat(9).trim());
+
+    expect(split(`\`\`\`\n${table}\n\`\`\``, { markdown: true, size: 36 }).at(-1)).not.toContain(
+      '| A |',
+    );
+    expect(split(wide, { markdown: true, size: 60 }).at(-1)).not.toContain('name');
+  });
+
   test('an overlap that is too large throws', () => {
     expect(() => split('a', { size: 5, overlap: 5 })).toThrow('smaller');
   });

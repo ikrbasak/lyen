@@ -1,7 +1,14 @@
 import { setTimeout } from 'node:timers/promises';
 import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { NotFoundError, ValidationError, createKit, createStore } from '#src/index';
+import {
+  NotFoundError,
+  ValidationError,
+  createArchive,
+  createHistory,
+  createKit,
+  createStore,
+} from '#src/index';
 import type { Crons, Store } from '#src/index';
 import { log } from '#test/log';
 
@@ -35,7 +42,10 @@ async function echo(input: string): Promise<string> {
 }
 
 type Own = {
-  readonly crons: Pick<Crons<{ work: typeof work }, object>, 'pause' | 'resume' | 'delete'>;
+  readonly crons: Pick<
+    Crons<{ work: typeof work }, object>,
+    'get' | 'list' | 'pause' | 'resume' | 'delete'
+  >;
   readonly store: Store;
   /** Moves the clock, and gives the workers time to see it. */
   readonly go: (minute: number) => Promise<void>;
@@ -103,6 +113,32 @@ describe('schedules added while workers run', () => {
 
     expect(hook).toHaveBeenCalledTimes(1);
     await expect(own.store.list('')).resolves.toStrictEqual([]);
+  });
+
+  test('a schedule can run now, also while it is paused', async () => {
+    const history = createHistory({ archive: createArchive(), log });
+    const app = start({ tools: { work }, deps: { hook: echo }, history, log });
+    await app.crons.set(tick);
+    await app.crons.pause('tick');
+    const id = await app.crons.run('tick');
+    const worker = app.work(quick);
+    await app.result('work', id);
+    await worker.stop();
+
+    await expect(app.crons.get('tick')).resolves.not.toHaveProperty('last');
+    await expect(history.list({ tags: { cron: 'tick' } })).resolves.toMatchObject([{ id }]);
+    await expect(app.crons.get('other')).resolves.toBeUndefined();
+    await expect(app.crons.run('other')).rejects.toThrow(NotFoundError);
+  });
+
+  test('a schedule says when it last came by itself, and with which run', async () => {
+    const hook = vi.fn<Deps['hook']>(echo);
+    await using own = await open(hook);
+    await own.go(1);
+    const last = { time: at(1), run: 'tick/2026-01-01T00:01:00.000Z' };
+
+    await expect(own.crons.get('tick')).resolves.toMatchObject({ last });
+    await expect(own.crons.list()).resolves.toMatchObject([{ last }]);
   });
 
   test('a new version of a schedule replaces the old one, and stays paused', async () => {

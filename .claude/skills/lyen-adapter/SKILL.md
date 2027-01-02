@@ -34,7 +34,7 @@ test.each(store)('store: $name', async ({ run, expected }) => {
 - A change of an adapter type touches core, `tooling/contract` and every backend in one commit.
 - What differs between backends is tested in its package and written in its README.
 - Usual mistakes: order of keys, `%` and `_` in a prefix, `undefined` as a value, quotes and Unicode, an empty list, writes at the same time, and one bad item in a batch that must leave the old ones in place.
-- Servers start in Docker with `container`, or are read from `POSTGRES_URL` and `REDIS_URL`. Do not install one.
+- Servers start in Docker with a module of Testcontainers, in `test/setup.ts`, or are read from `POSTGRES_URL` and `REDIS_URL`. Do not install one.
 
 Values go to a database as parameters. Text of a user never becomes query syntax.
 

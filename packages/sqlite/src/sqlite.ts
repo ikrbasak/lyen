@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
-import type { Cache, Keywords, Store, Vectors } from '@lyen/core';
+import type { Archive, Cache, Keywords, Store, Vectors } from '@lyen/core';
+import { archive } from '#src/archive';
 import { cache } from '#src/cache';
 import { keywords } from '#src/keywords';
 import { store } from '#src/store';
@@ -11,6 +12,8 @@ export type Sqlite = {
   readonly cache: Cache;
   readonly vectors: Vectors;
   readonly keywords: Keywords;
+  /** For `createHistory`. */
+  readonly archive: Archive;
   /** Closes the database. Stop workers first. */
   close(): void;
 };
@@ -29,7 +32,7 @@ const setup = `
  * be opened.
  *
  * @param path - The file, or `:memory:`.
- * @returns A store, a cache, vectors and keywords.
+ * @returns A store, a cache, vectors, keywords and an archive.
  *
  * @example
  * ```ts
@@ -47,6 +50,7 @@ export function sqlite(path: string): Sqlite {
     cache: cache(db),
     vectors: vectors(db),
     keywords: keywords(db),
+    archive: archive(db),
     close: () => {
       db.close();
     },

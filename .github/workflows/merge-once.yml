@@ -46,9 +46,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           BOT: ${{ steps.app.outputs.app-slug }}[bot]
-        run: |
-          id=$(gh api "users/$BOT" --jq .id)
-          echo "BOT=$BOT <$id+$BOT@users.noreply.github.com>" >> "$GITHUB_ENV"
+        run: node scripts/release.ts author >> "$GITHUB_ENV"
       - id: merge
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
@@ -91,7 +89,8 @@ jobs:
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
           permission-contents: write
           permission-workflows: write
-      # GitHub refuses it if the branch has moved in the meantime. Any other failure is an error.
+      # GitHub refuses it if the branch has moved in the meantime. It can also answer with an error, even
+      # after it has done it, so the branch itself says what is true.
       - id: land
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
@@ -100,14 +99,29 @@ jobs:
           TO: ${{ inputs.to }}
         run: |
           git="repos/$GITHUB_REPOSITORY/git"
-          if ! gh api --method PATCH "$git/refs/heads/$TO" -f sha="$COMMIT" -F force=false --silent; then
-            base=$(gh api "$git/commits/$COMMIT" --jq '.parents[0].sha')
-            now=$(gh api "$git/ref/heads/$TO" --jq .object.sha)
-            if [ "$base" = "$now" ]; then
-              exit 1
+          for wait in 5 15 45 0; do
+            if gh api --method PATCH "$git/refs/heads/$TO" -f sha="$COMMIT" -F force=false --silent; then
+              landed=yes
+              break
             fi
-            echo "::notice::$TO has moved during the checks"
-            echo "late=yes" >> "$GITHUB_OUTPUT"
-            exit
+            if base=$(gh api "$git/commits/$COMMIT" --jq '.parents[0].sha') &&
+              now=$(gh api "$git/ref/heads/$TO" --jq .object.sha); then
+              if [ "$now" = "$COMMIT" ]; then
+                landed=yes
+                break
+              fi
+              if [ "$now" != "$base" ]; then
+                echo "::notice::$TO has moved during the checks"
+                echo "late=yes" >> "$GITHUB_OUTPUT"
+                exit
+              fi
+            fi
+            sleep "$wait"
+          done
+          if [ "${landed:-}" != yes ]; then
+            echo "::error::GitHub did not take the merge. Run the failed jobs again"
+            exit 1
           fi
-          gh api --method DELETE "$git/refs/heads/merge/$FROM-into-$TO" --silent
+          # The next merge replaces the branch if it is still there.
+          gh api --method DELETE "$git/refs/heads/merge/$FROM-into-$TO" --silent ||
+            echo "::warning::The branch merge/$FROM-into-$TO is left"

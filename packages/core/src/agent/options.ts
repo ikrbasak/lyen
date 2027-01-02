@@ -11,7 +11,7 @@ import type { Skills } from '#src/agent/skill';
 import type { Guards } from '#src/guard/guard';
 import type { Memory } from '#src/memory/memory';
 import type { Out, Schema } from '#src/tool/schema';
-import type { Options, Tool } from '#src/tool/tool';
+import type { Options, Tool, Traits } from '#src/tool/tool';
 import type { Tools } from '#src/tool/tools';
 
 /** An agent: a tool that takes a prompt and returns a {@link Reply}. */
@@ -20,7 +20,9 @@ export type Agent<TDeps, TKey extends keyof TDeps, TData> = Tool<
   TKey,
   typeof prompt,
   Reply<TData>
->;
+> & {
+  readonly traits?: Traits;
+};
 
 /** What the `agent` function of a kit takes. */
 export type AgentOptions<

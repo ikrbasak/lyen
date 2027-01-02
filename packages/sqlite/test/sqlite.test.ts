@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { cache, keywords, pruning, store, talking, vectors } from '@lyen/contract';
+import { archive, cache, keywords, pruning, store, talking, vectors } from '@lyen/contract';
 import { createKit } from '@lyen/core';
 import { pino } from 'pino';
 import { describe, expect, test, vi } from 'vitest';
@@ -14,6 +14,10 @@ const { tool, start } = createKit();
 describe('the services in SQLite', () => {
   test.each(store)('store: $name', async ({ run, expected }) => {
     await expect(run(sqlite(':memory:').store)).resolves.toStrictEqual(expected);
+  });
+
+  test.each(archive)('archive: $name', async ({ run, expected }) => {
+    await expect(run(sqlite(':memory:').archive)).resolves.toStrictEqual(expected);
   });
 
   test.each(cache)('cache: $name', async ({ run, expected }) => {

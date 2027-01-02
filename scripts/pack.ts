@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { again } from '#scripts/again';
 import { provider, source } from '#scripts/programs';
 
 const root = path.join(import.meta.dirname, '..');
@@ -71,6 +72,7 @@ try {
       root,
     );
     inspect(name);
+    run('pnpm', ['exec', 'publint', 'run', path.join(dir, `${name}.tgz`), '--strict'], root);
   }
   const deps: Record<string, string> = { ...versions };
   for (const name of names) {
@@ -87,7 +89,10 @@ try {
   );
   writeFileSync(path.join(dir, 'main.ts'), source);
   writeFileSync(path.join(dir, 'provider.ts'), provider);
-  run('npm', ['install', '--no-audit', '--no-fund'], dir);
+  // A version that was published a moment ago is not everywhere at once.
+  await again('npm install', () => {
+    run('npm', ['install', '--no-audit', '--no-fund'], dir);
+  });
 
   const flags = ['--strict', '--target', 'esnext', '--skipLibCheck', 'false', '--types', ''];
   const tsc = ['tsc', ...flags, 'main.ts'];

@@ -17,13 +17,13 @@ All packages have the same version. Keep them equal.
 
 ## Data
 
-| Package                                       | For                                                  |
-| --------------------------------------------- | ---------------------------------------------------- |
-| [`@lyen/sqlite`](/lyen/production/storage/)   | Everything in one file, for one machine              |
-| [`@lyen/postgres`](/lyen/production/storage/) | Everything in Postgres, with pgvector                |
-| [`@lyen/redis`](/lyen/production/storage/)    | Everything in Redis                                  |
-| [`@lyen/rag`](/lyen/memory/search/)           | Search in documents, and knowledge that agents write |
-| [`@lyen/files`](/lyen/memory/search/)         | Text from HTML and PDF files                         |
+| Package                                       | For                                                   |
+| --------------------------------------------- | ----------------------------------------------------- |
+| [`@lyen/sqlite`](/lyen/production/storage/)   | Everything in one file, for one machine               |
+| [`@lyen/postgres`](/lyen/production/storage/) | Everything in Postgres, with pgvector                 |
+| [`@lyen/redis`](/lyen/production/storage/)    | Everything in Redis                                   |
+| [`@lyen/rag`](/lyen/memory/search/)           | Search in documents, and knowledge that agents write  |
+| [`@lyen/files`](/lyen/memory/search/)         | Text from HTML, PDF, Word, PowerPoint and Excel files |
 
 ## Tools and connections
 

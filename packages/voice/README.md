@@ -111,12 +111,43 @@ Each thing the person says starts one run, in the same conversation as your writ
 | `paused`      | `run` waits for a person, for example for approval of a tool. See below    |
 | `failed`      | The run failed with `error`. The call goes on with the next thing they say |
 
-Send everything the microphone hears, also silence, and use one that takes out the echo of the speaker, as browsers do. Otherwise the agent interrupts itself. Sound is `audio/pcm;rate=24000` both ways: samples of 16 bits in one channel.
+Send everything the microphone hears, also silence, and use one that takes out the echo of the speaker, as browsers do. Otherwise the agent interrupts itself. Sound is `audio/pcm;rate=24000` both ways: samples of 16 bits in one channel. With `voiced`, `rate` is that of the microphone, and `media` of a `sound` has that of the speaker.
+
+### With any model
+
+`voiced` makes a live model of three ordinary ones, so that Gemini, Claude or a model on your own machine can hold a call. Only `live` changes:
+
+```ts
+import { createCall, voiced } from '@lyen/voice';
+import { listener, router, speaker } from '@lyen/ai-sdk';
+
+const live = voiced({
+  model: router(google)('gemini-3.8-flash'),
+  listener: listener(openai.transcription('gpt-transcribe')),
+  speaker: speaker(elevenlabs.speech('eleven_flash_v2_5'), { voice, format: 'pcm' }),
+});
+```
+
+It hears when the person talks, has that written down, and says each sentence while the next ones are written. All the rest of this page holds too, and some things are stricter: no word is heard before the guards have let its sentence through, and `usage` and `priced` count the text model, but not the listener and the speaker.
+
+| Option      | By default | What it does                                                                                             |
+| ----------- | ---------- | -------------------------------------------------------------------------------------------------------- |
+| `pause`     | 600        | Milliseconds of silence after which the person is done. Less is faster, but cuts off those who think     |
+| `threshold` | 0.01       | How loud speech is at least, from 0 to 1. It must also be three times as loud as the noise in the room   |
+| `detect`    | loudness   | Your own check whether somebody talks, for 32 milliseconds of samples at a time, for example with Silero |
+| `rate`      | 24,000     | Samples a second of the microphone                                                                       |
+
+- **Slower than `realtime`:** an answer begins after the pause, the last words, the first sentence and its sound. A listener that takes sound while it comes, a small model and a speaker that streams make the most difference.
+- **No tone of voice:** the model reads words. It does not hear laughter or doubt, and not which of two people talks.
+- **Loudness is a simple measure:** music, a television or a second person count as speech. Use `detect` there.
+- **Failures:** if the listener or the detector fails, the call ends, because the person would talk to nobody. If the model or the speaker fails, only the run does.
+
+Choose `realtime` for quick answers that hear the tone, and `voiced` for the choice of models or strict guards.
 
 ### Interruptions
 
 - While the agent speaks, any speech stops the sound, the model and the tools. The conversation keeps what was heard, and the model forgets the rest too.
-- How much that is, is an estimate: the player is taken to play without gaps from the moment you get a piece, and the words to be spread evenly. With a slow connection it can be a few words off.
+- How much that is, is an estimate: the player is taken to play without gaps from the moment you get a piece, and the words to be spread evenly, with `voiced` only inside of each sentence. With a slow connection it can be a few words off.
 - While the agent works in silence, a cough does not stop it. Words do. Something that must go on then, such as a payment, belongs in a run of its own, which a tool starts with `app.queue`.
 - If a person pauses in a sentence, its parts are answered together.
 
@@ -154,4 +185,4 @@ After a crash of your server, runs that were active can go on as all others, wit
 - `usage` has the tokens that the model reports, also those of sound. Providers charge more for these than for text, so a single price per token is not exact. What writes the words down is not in it.
 - Pass `person` to `realtime`, a hash of your id of the user, so that OpenAI can tell abuse by one person from the rest of your app.
 - Use the key only on your server, and take the `thread` from your own session.
-- For another provider, write a `Live`. It hears, says when a person talks, and answers only when it is asked.
+- For another model that hears and speaks itself, write a `Live`. It hears, says when a person talks, and answers only when it is asked.

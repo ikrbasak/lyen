@@ -1,4 +1,5 @@
-const cfg = { size: 1200, overlap: 150 } as const;
+// The names of the columns and the line below them are the head of a table.
+const cfg = { size: 1200, overlap: 150, head: 2 } as const;
 
 /** How {@link split} cuts a text. */
 export type SplitOptions = {
@@ -6,7 +7,7 @@ export type SplitOptions = {
   readonly size?: number;
   /** How many characters a piece may repeat from the one before it, so that nothing loses its context. 150 by default. */
   readonly overlap?: number;
-  /** Cuts Markdown at its headings, and begins each piece with the headings above it. */
+  /** Cuts Markdown at its headings, and begins each piece with the headings above it. Each piece of a long table begins with its column names. */
   readonly markdown?: boolean;
 };
 
@@ -45,6 +46,50 @@ function merge(list: readonly string[], size: number, overlap: number): readonly
   return [...pieces, now.join('')].map((piece) => piece.trim()).filter((piece) => piece !== '');
 }
 
+// The sign that begins or ends code, if the line is one.
+function fenced(line: string): string {
+  return /^ {0,3}(?<mark>```|~~~)/u.exec(line)?.groups?.mark ?? '';
+}
+
+type Block = { readonly head: string; readonly text: string };
+
+// The rows of the table that begins at a line, or only that line.
+function table(lines: readonly string[], from: number): readonly string[] {
+  let end = from + 1;
+  if (/^\|(?:[ \t]*:?-+:?[ \t]*\|)+\s*$/u.test(lines[end] ?? '')) {
+    while (lines[from]?.startsWith('|') === true && lines[end]?.startsWith('|') === true) {
+      end += 1;
+    }
+  }
+  return lines.slice(from, end);
+}
+
+// Takes long tables out of a text, each with the names of its columns. A table that fits stays, and
+// so does one whose names would take most of a piece.
+function blocks(text: string, size: number): readonly Block[] {
+  const lines = text.split(/(?<=\n)/u);
+  const res: Block[] = [];
+  let rest: string[] = [];
+  let fence = '';
+  for (let at = 0; at < lines.length;) {
+    const line = lines[at] ?? '';
+    const mark = fenced(line);
+    if (mark !== '' && (fence === '' || fence === mark)) {
+      fence = fence === '' ? mark : '';
+    }
+    const rows = fence === '' ? table(lines, at) : [line];
+    const head = rows.slice(0, cfg.head).join('');
+    if (rows.length > cfg.head && rows.join('').length > size && head.length * cfg.head < size) {
+      res.push({ head: '', text: rest.join('') }, { head, text: rows.slice(cfg.head).join('') });
+      rest = [];
+    } else {
+      rest.push(...rows);
+    }
+    at += rows.length;
+  }
+  return [...res, { head: '', text: rest.join('') }];
+}
+
 type Section = { readonly path: readonly string[]; readonly text: string };
 
 function sections(text: string): readonly Section[] {
@@ -52,7 +97,7 @@ function sections(text: string): readonly Section[] {
   const path: string[] = [];
   let fence = '';
   for (const line of text.split(/(?<=\n)/u)) {
-    const mark = /^ {0,3}(?<mark>```|~~~)/u.exec(line)?.groups?.mark ?? '';
+    const mark = fenced(line);
     // A line that starts with # inside a code block is not a heading.
     const heading =
       fence === '' ? /^(?<level>#{1,6})\s+(?<title>.+)/u.exec(line)?.groups : undefined;
@@ -96,7 +141,12 @@ export function split(text: string, opts: SplitOptions = {}): readonly string[] 
     return merge(parts(text, size), size, overlap);
   }
   return sections(text).flatMap(({ path, text: body }) => {
-    const pieces = merge(parts(body, size), size, overlap);
+    const pieces = blocks(body, size).flatMap(({ head, text: block }) => {
+      const room = size - head.length;
+      // Whole rows say enough without the ones before them.
+      const cut = merge(parts(block, room), room, head === '' ? overlap : 0);
+      return cut.map((piece) => head + piece);
+    });
     return pieces.map((piece) => (path.length > 0 ? `${path.join(' > ')}\n\n${piece}` : piece));
   });
 }

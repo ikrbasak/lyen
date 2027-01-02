@@ -28,6 +28,7 @@ const worker = app.work();
 | ---------- | ---------------------------------------------------------------------------- |
 | `store`    | Paused and queued runs, and conversations                                    |
 | `cache`    | Results of tools with a `cache`                                              |
+| `archive`  | The history of all runs, for `createHistory`                                 |
 | `events`   | Following, stopping and nudging a run from another process                   |
 | `close()`  | Gives back the connection of `events`, after `worker.stop()`                 |
 | `pgvector` | Finding things by meaning, with the `vector` extension, version 0.8 or later |

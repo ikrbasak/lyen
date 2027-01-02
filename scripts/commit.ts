@@ -1,20 +1,19 @@
 import { execFileSync } from 'node:child_process';
 import process from 'node:process';
+import { again } from '#scripts/again';
+import { github } from '#scripts/github';
 import { field, read } from '#scripts/workspace';
 
 type Body = Readonly<Record<string, unknown>>;
 
 const encoding = 'base64';
 
-function ask(method: string, url: string, body?: Body): unknown {
+async function ask(method: string, url: string, body?: Body): Promise<unknown> {
   const args = ['api', '--method', method, `repos/{owner}/{repo}/git/${url}`];
-  const input = body && JSON.stringify(body);
-  return JSON.parse(
-    execFileSync('gh', input === undefined ? args : [...args, '--input', '-'], {
-      encoding: 'utf8',
-      ...(input !== undefined && { input }),
-    }),
-  );
+  const text = await (body === undefined
+    ? github(args)
+    : github([...args, '--input', '-'], JSON.stringify(body)));
+  return JSON.parse(text);
 }
 
 function idof(made: unknown): string {
@@ -34,28 +33,28 @@ function files(tree: string): readonly Body[] {
 }
 
 // Uploads the contents that none of the parents has.
-function upload(all: readonly Body[], parents: readonly string[]): void {
+async function upload(all: readonly Body[], parents: readonly string[]): Promise<void> {
   const old = new Set(parents.flatMap((one) => files(one)).map(({ sha }) => sha));
   for (const sha of new Set(all.map(({ sha: id }) => String(id)))) {
     if (!old.has(sha)) {
       const content = execFileSync('git', ['cat-file', 'blob', sha]).toString(encoding);
-      ask('POST', 'blobs', { content, encoding });
+      await ask('POST', 'blobs', { content, encoding });
     }
   }
 }
 
 // Makes the commit. It is on no branch yet.
-function make(title: string, parents: readonly string[]): string {
+async function make(title: string, parents: readonly string[]): Promise<string> {
   const wanted = read('git', 'write-tree').trim();
   const all = files(wanted);
-  upload(all, parents);
-  const tree = idof(ask('POST', 'trees', { tree: all }));
+  await upload(all, parents);
+  const tree = idof(await ask('POST', 'trees', { tree: all }));
   if (tree !== wanted) {
     throw new Error(`GitHub has other files: ${tree} is not ${wanted}`);
   }
   const { BOT: author = '' } = process.env;
   const message = `${title}\n\nSigned-off-by: ${author}`;
-  const made = ask('POST', 'commits', { message, tree, parents });
+  const made = await ask('POST', 'commits', { message, tree, parents });
   const proof = field(made, 'verification');
   if (field(proof, 'verified') !== true) {
     throw new Error(`GitHub did not sign the commit: ${JSON.stringify(proof)}`);
@@ -76,13 +75,13 @@ function head(): string {
  * @param title - The first line of the message.
  * @returns The id of the commit, or `undefined` if the branch has moved.
  */
-export function commit(branch: string, title: string): string | undefined {
+export async function commit(branch: string, title: string): Promise<string | undefined> {
   const base = head();
-  const sha = make(title, [base]);
+  const sha = await make(title, [base]);
   try {
-    ask('PATCH', `refs/heads/${branch}`, { sha, force: false });
+    await ask('PATCH', `refs/heads/${branch}`, { sha, force: false });
   } catch (error) {
-    if (idof(field(ask('GET', `ref/heads/${branch}`), 'object')) === base) {
+    if (idof(field(await ask('GET', `ref/heads/${branch}`), 'object')) === base) {
       throw error;
     }
     return undefined;
@@ -98,15 +97,16 @@ export function commit(branch: string, title: string): string | undefined {
  * @param other - The commit that was merged.
  * @returns The id of the commit.
  */
-export function propose(branch: string, title: string, other: string): string {
-  const sha = make(title, [head(), other]);
+export async function propose(branch: string, title: string, other: string): Promise<string> {
+  const sha = await make(title, [head(), other]);
   const ref = `refs/heads/${branch}`;
-  // GitHub gives a list of all that begin with the name.
-  const left = JSON.stringify(ask('GET', `matching-refs/heads/${branch}`)).includes(`"${ref}"`);
-  if (left) {
-    ask('PATCH', ref, { sha, force: true });
-  } else {
-    ask('POST', 'refs', { ref, sha });
-  }
+  // It may be there although GitHub answered with an error, so each try looks first.
+  await again(`The branch ${branch}`, async () => {
+    // GitHub gives a list of all that begin with the name.
+    const found = JSON.stringify(await ask('GET', `matching-refs/heads/${branch}`));
+    await (found.includes(`"${ref}"`)
+      ? ask('PATCH', ref, { sha, force: true })
+      : ask('POST', 'refs', { ref, sha }));
+  });
   return sha;
 }

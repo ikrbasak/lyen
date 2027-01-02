@@ -10,6 +10,7 @@ import type { Host } from '#test/host';
 import { log } from '#test/log';
 import { open, route } from '#test/peer';
 import { call } from '#test/raw';
+import { until } from '#test/until';
 
 const prompt = 'Pay me back';
 const refund = [{ name: 'refund', input: { amount: 20 } }];
@@ -30,7 +31,7 @@ async function tasks({ store }: Site): Promise<number> {
 
 // Waits until this side knows the task, as it must before a crash.
 async function saved({ store }: Office): Promise<void> {
-  await vi.waitFor(async () => {
+  await until(async () => {
     const all = JSON.stringify(await store.list(''));
 
     expect(all).toContain('"task":');
@@ -100,7 +101,7 @@ describe('one app of Lyen with another', () => {
     const id = await app.queue('travel', { prompt });
     await begun;
     await app.stop(id);
-    await vi.waitFor(async () => {
+    await until(async () => {
       const runs = JSON.stringify(await call(site, 'ListTasks', {}));
 
       expect(runs).toContain('TASK_STATE_CANCELED');

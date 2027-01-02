@@ -22,6 +22,7 @@ catalog:
   '@changesets/cli': ^3.2.0
   '@fontsource-variable/hanken-grotesk': ^6.0.2
   '@fontsource-variable/jetbrains-mono': ^6.0.2
+  '@lyen/voice': workspace:*
   '@modelcontextprotocol/client': ^2.6.0
   '@modelcontextprotocol/server': ^2.6.0
   '@opentelemetry/api': ^1.9.0
@@ -30,6 +31,8 @@ catalog:
   '@opentelemetry/sdk-trace': ^3.2.0
   '@standard-schema/spec': ^1.1.0
   '@takumi-rs/core': ^2.26.3
+  '@testcontainers/postgresql': ^12.2.4
+  '@testcontainers/redis': ^12.2.4
   '@types/json-schema': ^7.0.15
   '@types/node': ^26.6.12
   '@types/pg': ^8.23.1
@@ -46,6 +49,7 @@ catalog:
   pino: ^10.4.0
   pkg-pr-new: ^0.0.96
   playwright-core: ^1.66.1
+  publint: ^0.3.25
   redis: ^6.4.0
   sharp: ^0.35.6
   tsdown: ^0.23.13
@@ -61,3 +65,9 @@ catalog:
 # Skills come only from `skills-lock.json`, never from dependencies.
 skills:
   dirs: []
+
+# What Testcontainers brings along. It works without them.
+allowBuilds:
+  cpu-features: true
+  protobufjs: true
+  ssh2: true

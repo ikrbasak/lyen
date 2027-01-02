@@ -8,7 +8,7 @@ import type { Agent, AgentOptions } from '#src/agent/options';
 import type { Model } from '#src/agent/model';
 import { prompt } from '#src/agent/prompt';
 import type { Needs, Tools } from '#src/tool/tools';
-import { pick, recorder, settle } from '#src/agent/setup';
+import { pick, recorder, settle, traits } from '#src/agent/setup';
 import { load, loader } from '#src/agent/skill';
 import type { Skills, Taught } from '#src/agent/skill';
 import { fence } from '#src/guard/guard';
@@ -58,6 +58,7 @@ export function build(
     id,
     name,
     parts,
+    traits: traits(def, defaults.steps),
     ...(memory && { memory }),
     description,
     approve: async ({ input, deps, run, signal }): Promise<boolean> =>

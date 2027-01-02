@@ -38,6 +38,31 @@ A function from `Request` to `Response` fits Hono, Next.js, Bun, Deno and others
 - **Start the app once**, when the process starts, and not for each request.
 - **Answer fast.** For work that takes longer than a request may, [queue](/lyen/workflows/queue/) it and return the id.
 
+## An interface for all of it
+
+An admin page or a studio finds what there is while it runs, so it has names only as texts. `app.named` takes such a name, and checks the input against the schema of what it finds:
+
+```ts
+// Only for people who may run everything. Check that before.
+async function start(name: string, request: Request): Promise<Response> {
+  const id = await app.named(name).queue(await request.json());
+  return Response.json({ id });
+}
+```
+
+| To show or do                                     | Call                                                                                         |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| What there is, and a form for its input           | `app.list()`, `app.about(name)`                                                              |
+| Run, queue, answer or go back                     | `app.named(name)`                                                                            |
+| Follow, stop or nudge a run                       | `app.named(name).follow(id)`, `app.stop(id)`, `app.nudge(id, text)`                          |
+| What waits or works now                           | `app.runs({ status })`                                                                       |
+| Past runs with their steps, and sums for charts   | `history.list()`, `get(id)`, `count()`, `totals()`: see [History](/lyen/production/history/) |
+| Conversations, and what was noted about a person  | `memory.threads`, `memory.notes`                                                             |
+| Schedules, when they came last, and one right now | `app.crons`; `history.list({ tags: { cron: id } })` has all of their runs                    |
+| Scores and feedback of a run                      | `quality.get(run)`, `feedback.list({ run })`                                                 |
+| Versions of skills                                | `library.list()`, `library.versions(name)`                                                   |
+| Whether all is well                               | `app.health()`                                                                               |
+
 ## Errors
 
 | Error             | What it means                                                        | A good status |

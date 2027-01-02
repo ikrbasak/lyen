@@ -33,6 +33,15 @@ export type JudgeOptions<TId extends string> = {
   readonly model: Model;
 };
 
+/** The texts that an answer is based on: a field of the case, or of the result if the run looked for them. */
+export type Sourced =
+  | { readonly sources: readonly string[] }
+  | { readonly data: { readonly sources: readonly string[] } };
+
+function sourcesof(sample: Sourced): readonly string[] {
+  return 'sources' in sample ? sample.sources : sample.data.sources;
+}
+
 function read(value: unknown): Mark {
   if (
     typeof value === 'object' &&
@@ -62,6 +71,25 @@ function prompt(rule: string): string {
     `Grade only this: ${rule}`,
     `Answer with JSON: {"reason": string, "score": integer from 0 to ${cfg.max}}. ${cfg.max} means fully true, and 0 means not at all.`,
   ].join('\n');
+}
+
+// A judge that also reads the sources.
+function grounded<const TId extends string>(
+  opts: JudgeOptions<TId> & { readonly description: string },
+): Scorer<JudgeSample & Sourced, TId> {
+  const { id, name, description, rule, model } = opts;
+  const system = prompt(rule);
+  const scorer: Scorer<JudgeSample & Sourced, TId> = {
+    id,
+    name,
+    description,
+    score: async (sample) => {
+      const sources = sourcesof(sample);
+      const answer = textof(sample.data);
+      return rate(model, system, { input: sample.input, answer, sources }, sample.signal);
+    },
+  };
+  return scorer;
 }
 
 /**
@@ -157,7 +185,7 @@ export function harmless(model: Model): Scorer<JudgeSample, 'harmless'> {
  * that the search is to blame.
  *
  * @param model - The judge.
- * @returns A scorer with the id `enough`, for cases that have `sources`.
+ * @returns A scorer with the id `enough`, for cases or results that have `sources`.
  *
  * @example
  * ```ts
@@ -165,26 +193,21 @@ export function harmless(model: Model): Scorer<JudgeSample, 'harmless'> {
  * const scorers = [enough(model), faithful(model)];
  * ```
  */
-export function enough(
-  model: Model,
-): Scorer<JudgeSample & { readonly sources: readonly string[] }, 'enough'> {
-  const system = prompt(
-    'The sources have everything that is needed to answer the input fully. Whether the answer is good does not matter.',
-  );
-  return {
+export function enough(model: Model): Scorer<JudgeSample & Sourced, 'enough'> {
+  return grounded({
     id: 'enough',
     name: 'Enough sources',
     description: 'The sources have what it takes to answer',
-    score: async ({ input, data, sources, signal }) =>
-      rate(model, system, { input, answer: textof(data), sources }, signal),
-  };
+    rule: 'The sources have everything that is needed to answer the input fully. Whether the answer is good does not matter.',
+    model,
+  });
 }
 
 /**
  * Whether the sources support everything the answer says. Finds made-up facts.
  *
  * @param model - The judge.
- * @returns A scorer with the id `faithful`, for cases that have `sources`.
+ * @returns A scorer with the id `faithful`, for cases or results that have `sources`.
  *
  * @example
  * ```ts
@@ -192,19 +215,14 @@ export function enough(
  * const scorers = [faithful(model)];
  * ```
  */
-export function faithful(
-  model: Model,
-): Scorer<JudgeSample & { readonly sources: readonly string[] }, 'faithful'> {
-  const system = prompt(
-    'The sources support every claim in the answer. A claim that they do not mention counts as unsupported, even if it is true.',
-  );
-  return {
+export function faithful(model: Model): Scorer<JudgeSample & Sourced, 'faithful'> {
+  return grounded({
     id: 'faithful',
     name: 'Faithful',
     description: 'Says only what the sources support',
-    score: async ({ input, data, sources, signal }) =>
-      rate(model, system, { input, answer: textof(data), sources }, signal),
-  };
+    rule: 'The sources support every claim in the answer. A claim that they do not mention counts as unsupported, even if it is true.',
+    model,
+  });
 }
 
 /**

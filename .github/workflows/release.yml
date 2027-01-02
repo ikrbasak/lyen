@@ -75,9 +75,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           BOT: ${{ steps.app.outputs.app-slug }}[bot]
-        run: |
-          id=$(gh api "users/$BOT" --jq .id)
-          echo "BOT=$BOT <$id+$BOT@users.noreply.github.com>" >> "$GITHUB_ENV"
+        run: node scripts/release.ts author >> "$GITHUB_ENV"
       - id: next
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
@@ -205,8 +203,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
           COMMIT: ${{ needs.version.outputs.commit }}
-          KIND: ${{ github.ref_name == 'main' && '--latest' || '--prerelease' }}
-        run: |
-          node scripts/release.ts notes "$VERSION" > "$RUNNER_TEMP/notes.md"
-          gh release create "v$VERSION" --target "$COMMIT" --title "$VERSION" \
-            --notes-file "$RUNNER_TEMP/notes.md" "$KIND"
+          KIND: ${{ github.ref_name == 'main' && 'latest' || 'prerelease' }}
+        run: node scripts/release.ts announce "$VERSION" "$COMMIT" "$KIND"

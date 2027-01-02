@@ -122,6 +122,6 @@ export async function reenter({ store, saved }: Place, row: Row): Promise<void> 
   }
   if (!alive(row)) {
     // From now on, others see that it is active.
-    await saved.write({ ...row, status: 'running', time: Date.now() });
+    await saved.turn({ ...row, status: 'running' });
   }
 }

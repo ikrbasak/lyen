@@ -26,6 +26,7 @@
     "@lyen/providers": "workspace:*",
     "@lyen/sqlite": "workspace:*",
     "@lyen/tsconfig": "workspace:*",
+    "@lyen/voice": "catalog:",
     "@types/node": "catalog:",
     "oxlint": "catalog:",
     "pino": "catalog:",

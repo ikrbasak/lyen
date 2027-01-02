@@ -1,12 +1,11 @@
 # A push to `beta` or `main` that brings a new changeset releases all packages together, to the
 # channel `beta` or `latest`. RELEASING.md describes it.
-# 1. `check` runs every check, and `version` works out the version. On `beta` only a tag keeps it. On
-#    `main` it is committed with the changelogs, and the `back` jobs merge that into `beta`.
-# 2. `publish` sends a beta to npm under the tag `candidate`. A stable version only goes to the staging
-#    area, and everybody gets it at once when the owner approves it there.
-# 3. `finish` begins once a beta has been scanned by npm, or when the owner says that the stable
-#    version is approved. It tries the packages from npm, moves the tag `beta`, and makes the release
-#    on GitHub.
+# 1. `check` runs every check, and `version` works out the version. On `main` it is committed with the
+#    changelogs, and the `back` jobs merge that into `beta`.
+# 2. `stage` sends the packages to the staging area of npm. The owner approves them there, and everybody
+#    gets them at once.
+# 3. `finish` begins when the owner says here that they are approved. It tries the packages from npm, and
+#    makes the tag and the release on GitHub. After that, `docs.yml` publishes the documentation.
 name: release
 
 on:
@@ -15,6 +14,11 @@ on:
 
 permissions:
   contents: read
+
+# One release at a time, also while it waits for an approval: the next version follows from the last tag.
+# Of several pushes that wait, only the newest runs, and it has what the others brought.
+concurrency:
+  group: release-${{ github.ref_name }}
 
 env:
   CHANNEL: ${{ github.ref_name == 'main' && 'latest' || 'beta' }}
@@ -34,9 +38,6 @@ jobs:
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    concurrency:
-      group: version-of-${{ github.ref_name }}
-      queue: max
     outputs:
       version: ${{ steps.next.outputs.version }}
       commit: ${{ steps.next.outputs.commit }}
@@ -63,20 +64,13 @@ jobs:
           GITHUB_TOKEN: ${{ steps.app.outputs.token }}
           BOT: ${{ steps.app.outputs.app-slug }}[bot]
         run: node scripts/release.ts "$CHANNEL"
-      - if: github.ref_name == 'beta' && steps.next.outputs.version != ''
-        env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
-          TAG: v${{ steps.next.outputs.version }}
-        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --silent
 
-  publish:
+  stage:
     needs: version
     if: needs.version.outputs.version != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # On npm, only `prerelease` may publish, and only `beta` may use it. So a stable version never gets
-    # past the staging area without an approval.
-    environment: ${{ github.ref_name == 'beta' && 'prerelease' || 'staging' }}
+    # On npm, this workflow may only stage. So nothing gets to users without an approval.
     permissions:
       contents: read
       id-token: write
@@ -98,22 +92,17 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/release.ts beta "$VERSION"
       - run: pnpm turbo run build
-      - if: github.ref_name == 'beta'
-        run: pnpm -r publish --tag candidate --access public --no-git-checks
-      - if: github.ref_name == 'main'
-        run: |
-          pnpm -r stage publish --tag latest --access public --no-git-checks
-          echo "Approve **$VERSION** on [npm](https://www.npmjs.com/settings/ikrbasak/staged-packages), and then \`finish\` here." >> "$GITHUB_STEP_SUMMARY"
+      - run: pnpm -r stage publish --tag "$CHANNEL" --access public --no-git-checks
+      - run: echo "Approve **$VERSION** on [npm](https://www.npmjs.com/settings/ikrbasak/staged-packages), and then \`finish\` here." >> "$GITHUB_STEP_SUMMARY"
 
   finish:
-    needs: [version, publish]
+    needs: [version, stage]
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # `scanned` has a timer, and `npm` waits for the owner. Neither needs a runner for that.
-    environment: ${{ github.ref_name == 'beta' && 'scanned' || 'npm' }}
+    # Waits for the owner, without a runner.
+    environment: npm
     permissions:
       contents: write
-      id-token: write
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -127,10 +116,8 @@ jobs:
           install: false
       - run: mise install --locked
       - run: pnpm install --frozen-lockfile
-      # Fails if one of them is not on npm yet. Then run the failed jobs again a little later.
+      # Fails if one of them is not approved on npm. Then approve it, and run the failed jobs again.
       - run: pnpm check:pack "$VERSION"
-      - if: github.ref_name == 'beta'
-        run: for dir in packages/*; do npm dist-tag add "@lyen/${dir#packages/}@$VERSION" beta; done
       - env:
           GH_TOKEN: ${{ github.token }}
           COMMIT: ${{ needs.version.outputs.commit }}

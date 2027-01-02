@@ -1,6 +1,6 @@
 {
   "name": "@lyen/acp",
-  "version": "0.2.0-alpha.2",
+  "version": "0.2.0",
   "description": "Use your agents in editors over the Agent Client Protocol",
   "keywords": [
     "acp",

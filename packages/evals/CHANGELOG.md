@@ -1,21 +1,6 @@
 # @lyen/evals
 
-## 0.2.0-alpha.2
-
-### Patch Changes
-
-- Updated dependencies [[`8c56413`](https://github.com/ikrbasak/lyen/commit/8c5641384956d0718e780b625c8ca3eb4a22c89f966261c4edb7857ec5f2500d)]:
-  - @lyen/core@0.2.0-alpha.2
-
-## 0.2.0-alpha.1
-
-### Patch Changes
-
-- [#11](https://github.com/ikrbasak/lyen/pull/11) [`cfc1121`](https://github.com/ikrbasak/lyen/commit/cfc1121fa39adea80598fcfe0bfa026fbdd97f63e750bda6f5746cc7059b5942) - `evaluate` compiles again when its cases have different values. Before, scorers such as `includes()` only fitted if there was a single case.
-- Updated dependencies [[`4778cf2`](https://github.com/ikrbasak/lyen/commit/4778cf2b44c1e5eda9d7ae30749049a34e984bcfd789fe97083200a89a57391c)]:
-  - @lyen/core@0.2.0-alpha.1
-
-## 0.2.0-alpha.0
+## 0.2.0
 
 ### Minor Changes
 
@@ -23,8 +8,9 @@
 
 ### Patch Changes
 
-- Updated dependencies [[`6246893`](https://github.com/ikrbasak/lyen/commit/6246893faa49b32526de901a1355e95bb97d8d62eb44c97b03895a34927af996), [`6246893`](https://github.com/ikrbasak/lyen/commit/6246893faa49b32526de901a1355e95bb97d8d62eb44c97b03895a34927af996)]:
-  - @lyen/core@0.2.0-alpha.0
+- [#11](https://github.com/ikrbasak/lyen/pull/11) [`cfc1121`](https://github.com/ikrbasak/lyen/commit/cfc1121fa39adea80598fcfe0bfa026fbdd97f63e750bda6f5746cc7059b5942) - `evaluate` compiles again when its cases have different values. Before, scorers such as `includes()` only fitted if there was a single case.
+- Updated dependencies [[`6246893`](https://github.com/ikrbasak/lyen/commit/6246893faa49b32526de901a1355e95bb97d8d62eb44c97b03895a34927af996), [`8c56413`](https://github.com/ikrbasak/lyen/commit/8c5641384956d0718e780b625c8ca3eb4a22c89f966261c4edb7857ec5f2500d), [`4778cf2`](https://github.com/ikrbasak/lyen/commit/4778cf2b44c1e5eda9d7ae30749049a34e984bcfd789fe97083200a89a57391c), [`6246893`](https://github.com/ikrbasak/lyen/commit/6246893faa49b32526de901a1355e95bb97d8d62eb44c97b03895a34927af996)]:
+  - @lyen/core@0.2.0
 
 ## 0.1.0
 

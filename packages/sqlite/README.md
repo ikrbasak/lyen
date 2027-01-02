@@ -1,7 +1,7 @@
 # @lyen/sqlite
 
 > [!WARNING]
-> Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
+> Lyen is in active development and not ready for production workloads yet. Anything can change without notice.
 
 Keep the runs, conversations, cache, history, vectors and keywords of a Lyen app in one SQLite file. It uses the SQLite that is part of Node, so there is nothing else to install.
 

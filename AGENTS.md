@@ -78,7 +78,7 @@ A server or REST API, auth, deployers, a studio, a logger, and workflows made fr
 2. Copy the config files and scripts of `packages/core`, and name it `@lyen/<name>`. Give it its own `description`, `keywords`, `homepage` and `repository.directory`.
 3. Set `sideEffects: false`, ESM only, and export only from `src/index.ts`. `files` lists exactly what is published: `dist`, `README.md` and `LICENSE`, next to `package.json`. `pnpm check:pack` fails on anything else. tsdown writes `exports`.
 4. Add dependencies with `pnpm add`. For a workspace package, write `workspace:*`.
-5. Add type tests, runtime tests, a README that begins with the note about early alpha, and a changeset, and add it to `scripts/pack.ts`.
+5. Add type tests, runtime tests, a README that begins with the note about active development, and a changeset, and add it to `scripts/pack.ts`.
 
 ## How to work: one target at a time
 

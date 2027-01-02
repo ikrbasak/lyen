@@ -1,7 +1,7 @@
 # @lyen/a2a
 
 > [!WARNING]
-> Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
+> Lyen is in active development and not ready for production workloads yet. Anything can change without notice.
 
 Use agents of other frameworks over [A2A](https://a2a-protocol.org), the Agent2Agent protocol, and offer your own to them.
 

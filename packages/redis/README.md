@@ -1,7 +1,7 @@
 # @lyen/redis
 
 > [!WARNING]
-> Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
+> Lyen is in active development and not ready for production workloads yet. Anything can change without notice.
 
 Keep the runs, conversations, cache and events of a Lyen app in Redis, so that workers on many machines share them. You pass your own [`redis`](https://github.com/redis/node-redis) client.
 

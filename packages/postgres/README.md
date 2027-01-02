@@ -1,7 +1,7 @@
 # @lyen/postgres
 
 > [!WARNING]
-> Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
+> Lyen is in active development and not ready for production workloads yet. Anything can change without notice.
 
 Keep the runs, conversations, cache, vectors, keywords and events of a Lyen app in Postgres, so that workers on many machines share them. You pass your own [`pg`](https://node-postgres.com) pool.
 

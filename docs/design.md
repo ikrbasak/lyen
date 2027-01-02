@@ -43,7 +43,7 @@ The mark fills a square of 56, with a stroke of 20, a gap of 4 and a piece of 32
 
 ## Parts
 
-- **Banner** (`Notice.astro`): on each page until Lyen leaves early alpha. Rose for a release, white for a preview.
+- **Banner** (`Notice.astro`): on each page until Lyen is ready for production. Rose for a release, white for a preview.
 - **Version** (`SiteTitle.astro`): beside the logo. It leads to the release, else the tag, else the pull request, else the commit.
 - **First page** (`index.astro`): what to do comes first, so the command to install is in the first screen, and a click copies it. It is the only filled button, and as wide for each package manager. Beside it are two rings of light in small squares, white and rose (`light.ts`, `scenes.ts`), which leave the words in peace. On a phone they are above them. The steps of a run are columns of the same squares: rose waits for a person, and dark was lost. The code has neither squares nor a frame. Its `db` can be taken away, and then it shows what the compiler says.
 - **Previews** (`card.ts`): one picture for each page, made at build time, with the mark cut off at the top right and clear of the words. The icon for the home screen of a phone comes from there too.

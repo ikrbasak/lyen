@@ -1,7 +1,7 @@
 # @lyen/files
 
 > [!WARNING]
-> Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
+> Lyen is in active development and not ready for production workloads yet. Anything can change without notice.
 
 Turn HTML, PDF, Word, PowerPoint and Excel files into text that an agent can search.
 

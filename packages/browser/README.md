@@ -1,7 +1,7 @@
 # @lyen/browser
 
 > [!WARNING]
-> Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
+> Lyen is in active development and not ready for production workloads yet. Anything can change without notice.
 
 Let agents use web pages in a browser that you pass, only on the hosts that you allow.
 

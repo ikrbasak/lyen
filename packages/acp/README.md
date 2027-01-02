@@ -1,7 +1,7 @@
 # @lyen/acp
 
 > [!WARNING]
-> Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
+> Lyen is in active development and not ready for production workloads yet. Anything can change without notice.
 
 Use your agents in editors over the [Agent Client Protocol](https://agentclientprotocol.com), which Zed and others speak.
 

@@ -69,7 +69,7 @@ In later pages, `...rest` stands for the options that are not the topic: `id`, `
 
 - **One question to one model, without tools.** The AI SDK does that on its own.
 - **People without TypeScript should build the workflows.** In Lyen, workflows are code.
-- **You need something proven today.** Lyen is in early alpha, and its API still changes.
+- **You need something proven today.** Lyen is in active development, and its API still changes.
 
 ## Next
 

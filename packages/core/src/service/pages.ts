@@ -32,11 +32,11 @@ export function before(age: number): number {
 export async function* pages(
   store: Store,
   prefix: string,
-  opts: Omit<Aged, 'age'>,
+  opts: Omit<Aged, 'age'> & { readonly after?: string },
 ): AsyncGenerator<Entry> {
   const { batch = cfg.batch, signal = new AbortController().signal } = opts;
   const first = Math.max(1, batch);
-  let after = '';
+  let { after = '' } = opts;
   for (let more = true; more;) {
     const page = await store.list(prefix, { after, first });
     for (const entry of page) {

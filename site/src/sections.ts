@@ -82,6 +82,7 @@ export const sections: readonly Section[] = [
         'storage',
         'server',
         'security',
+        'history',
         'tracing',
         'health',
         'cleaning',

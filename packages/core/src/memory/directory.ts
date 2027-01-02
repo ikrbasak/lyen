@@ -51,6 +51,7 @@ function manage({ list, kept, notes, recall }: Parts): Threads {
   const threads: Threads = {
     get: list.get,
     list: async ({ user, first = cfg.page, after } = {}) => list.page(user, { first, after }),
+    all: async ({ first = cfg.page, after } = {}) => list.any(first, after),
     set: async (id, change) => {
       const old = await need(id);
       await list.put({ ...old, ...change }, old);

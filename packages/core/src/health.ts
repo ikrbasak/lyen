@@ -7,7 +7,7 @@ const cfg = { timeout: 2000 } as const;
 
 /** One connection of an app, and whether it works. */
 export type Check = {
-  /** `store`, `cache`, `events`, `memory/<id of the agent>`, or the name of your own check. */
+  /** `store`, `cache`, `events`, `history`, `memory/<id of the agent>`, or the name of your own check. */
   readonly id: string;
   readonly ok: boolean;
   /** Whether the app cannot work without it. */
@@ -35,8 +35,8 @@ export type HealthOptions = {
 export type Vitals = {
   /**
    * Whether the app can take work: the store, the memory of its agents and your
-   * own `checks` answer. Without the cache or events it still works, only
-   * slower. Never rejects.
+   * own `checks` answer. Without the cache, events or
+   * history it still works. Never rejects.
    *
    * @example
    * ```ts
@@ -63,7 +63,8 @@ type Probe = {
   readonly run: (signal: AbortSignal) => unknown;
 };
 
-type Sources = Required<Pick<Services, 'store' | 'cache'>> & Pick<Services, 'events' | 'checks'>;
+export type Sources = Required<Pick<Services, 'store' | 'cache'>> &
+  Pick<Services, 'events' | 'checks' | 'history'>;
 
 // Rejects when the time is over.
 async function late(signal: AbortSignal): Promise<never> {
@@ -129,7 +130,10 @@ async function probe({ id, needed, run }: Probe, timeout: number): Promise<Check
   return { ...check, ok: false, error: reason instanceof Error ? reason.message : String(reason) };
 }
 
-export function vitals({ store, cache, events, checks }: Sources, tools: Tools<Bag>): Vitals {
+export function vitals(
+  { store, cache, events, checks, history }: Sources,
+  tools: Tools<Bag>,
+): Vitals {
   const talk = events && {
     id: 'events',
     needed: false,
@@ -139,6 +143,7 @@ export function vitals({ store, cache, events, checks }: Sources, tools: Tools<B
     { id: 'store', needed: true, run: async () => store.get('health') },
     { id: 'cache', needed: false, run: async () => cache.get('health') },
     ...(talk ? [talk] : []),
+    ...(history ? [{ id: 'history', needed: false, run: history.check }] : []),
     ...memories(Object.values(tools)),
     ...Object.entries(checks ?? {}).map(([id, run]) => ({ id, needed: true, run })),
   ];

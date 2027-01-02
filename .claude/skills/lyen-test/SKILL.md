@@ -44,11 +44,13 @@ Treat it as a bug in Lyen until shown otherwise. `app.listen` lost messages in 0
 4. Prove it by making that moment longer, not by repeating the test until it fails. Wrap the store, wait after the first write, and let the other process look. `gap` in `packages/core/test/talk/gap.test.ts` does that.
 5. Keep that as the test. See it fail without the fix and pass with it.
 
-Wait for what happens and never for a time: a promise that the fake resolves, or `vi.waitFor`. To show that something does **not** happen, wait until the code had its chance, such as two more looks at the store. An empty list right after the start proves nothing.
+Wait for what happens and never for a time: a promise that the fake resolves, or `vi.waitFor`. `vi.waitFor` gives up after one second, which is too short where servers and processes are involved: `until` in the tests of `packages/a2a` and `packages/mcp` waits as long as the test may. To show that something does **not** happen, wait until the code had its chance, such as two more looks at the store. An empty list right after the start proves nothing.
+
+A short limit in a test often covers more than what the test is about, such as the first page of a browser. Give everything else its usual time, and shorten only the part that must run out. `packages/browser/test/act.test.ts` does that with `AbortSignal.timeout`, and `packages/core/test/agent/resume.test.ts` moves a fake `Date` over a long sleep.
 
 ## When only this machine fails
 
-The pre-push check runs every suite at once, and several start containers. On a small machine they can run into their time limit:
+The pre-push check runs four tasks at once, as `turbo.json` says for all commands, and several start containers. With more, suites that are fine run out of time. On a small machine they can run into their time limit:
 
 1. Look at the log for `FAIL`, and decide with the list above whether it is load.
 2. Run the suite alone through Turborepo: `pnpm turbo run test --filter=@lyen/sandbox`. Passed results are cached, so the next push does not repeat them.

@@ -13,6 +13,7 @@ Without a `store`, everything is in memory and gone when the process ends. That 
 | `events`   | Live text and stops between processes  | no     | yes      | yes   |
 | `vectors`  | Search by meaning                      | yes    | pgvector | no    |
 | `keywords` | Search by words                        | yes    | yes      | no    |
+| `archive`  | The history of all runs                | yes    | yes      | no    |
 
 **Which one?** SQLite for one machine. Postgres if you have it already, or if several machines work together. Redis if you have it and want it fast. You can mix them, such as the store in Postgres and the cache in Redis.
 

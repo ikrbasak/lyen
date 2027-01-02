@@ -76,6 +76,8 @@ export type Monitor<TScorer extends AnyScorer> = {
     readonly first?: number;
     readonly after?: Pick<Scored, 'run' | 'time'> | undefined;
   }) => Promise<readonly Scored<TScorer['id']>[]>;
+  /** Reads the newest scores of one run. Resolves to `undefined` if it was not scored. */
+  readonly get: (run: string) => Promise<Scored<TScorer['id']> | undefined>;
   /** The averages since a time in milliseconds since 1970, or of all that is kept. Leaves out scorers without a score. */
   readonly average: (opts?: {
     readonly since?: number;
@@ -112,6 +114,8 @@ function averages(list: readonly Scored[]): Readonly<Record<string, Average>> {
   );
 }
 
+type Entry = { readonly key: string; readonly value: unknown };
+
 // Keys sort by time, the newest first.
 function shelf(
   store: Store,
@@ -122,8 +126,11 @@ function shelf(
     first: number,
     after?: Pick<Scored, 'run' | 'time'>,
   ) => Promise<readonly Scored[]>;
+  readonly get: (run: string) => Promise<Scored | undefined>;
   readonly clean: (before: number) => Promise<void>;
 } {
+  // Where the scores of a run are, because their keys begin with a time.
+  const index = `scored/${encodeURIComponent(id)}/`;
   const prefix = `score/${encodeURIComponent(id)}/`;
 
   function key({ run, time }: Pick<Scored, 'run' | 'time'>): string {
@@ -131,8 +138,25 @@ function shelf(
     return `${prefix}${back}/${encodeURIComponent(run)}`;
   }
 
+  async function remove({ key: old, value }: Entry): Promise<void> {
+    await store.delete(old);
+    const at = isscored(value) ? index + encodeURIComponent(value.run) : undefined;
+    // A run that was scored again has newer scores.
+    if (at !== undefined && (await store.get(at)) === old) {
+      await store.delete(at);
+    }
+  }
+
   return {
-    put: async (item): Promise<void> => store.set(key(item), item),
+    put: async (item): Promise<void> => {
+      await store.set(key(item), item);
+      await store.set(index + encodeURIComponent(item.run), key(item));
+    },
+    get: async (run): Promise<Scored | undefined> => {
+      const at = await store.get(index + encodeURIComponent(run));
+      const value = typeof at === 'string' ? await store.get(at) : undefined;
+      return isscored(value) ? value : undefined;
+    },
     page: async (first, after): Promise<readonly Scored[]> => {
       const entries = await store.list(prefix, { first, ...(after && { after: key(after) }) });
       return entries.map(({ value }) => value).filter((value) => isscored(value));
@@ -140,7 +164,7 @@ function shelf(
     clean: async (before): Promise<void> => {
       const last = await store.list(prefix, { last: cfg.old });
       const gone = last.filter(({ value }) => isscored(value) && value.time < before);
-      await Promise.all(gone.map(async (entry) => store.delete(entry.key)));
+      await Promise.all(gone.map(async (entry) => remove(entry)));
     },
   };
 }
@@ -258,6 +282,7 @@ export function createMonitor(opts: LooseOptions): Monitor<Scorer<Run>> {
       }
     },
     list: async ({ first = cfg.page, after } = {}) => saved.page(first, after),
+    get: saved.get,
     average: async ({ since = 0 } = {}) => {
       const all: Scored[] = [];
       let page = await saved.page(cfg.batch);

@@ -45,8 +45,13 @@ describe('a program that attacks its sandbox', () => {
   test('writes nowhere but in the work folder', async () => {
     await using own = create();
     const box = await own.boxes.open('a');
-    const find = 'for d in $(find / -type d -not -path "/proc/*" 2>/dev/null); do';
-    const all = await sh(box, `${find} ( : > "$d/.x" ) 2>/dev/null && echo "$d"; done`);
+    const find = 'find / -type d -not -path "/proc/*" 2>/dev/null';
+    // One program tries all folders, because one for each takes too long on a busy machine.
+    const write = `${find} | sed 's|$|/.x|' | xargs touch 2>/dev/null`;
+    const all = await sh(
+      box,
+      `${write}; for d in $(${find}); do [ -e "$d/.x" ] && echo "$d"; done`,
+    );
     const tests = await sh(box, 'echo x > /dev/shm/x; mount | grep -c "on /tmp "');
 
     expect(all).toBe('/work\n');

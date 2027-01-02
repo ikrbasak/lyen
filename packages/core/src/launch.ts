@@ -1,6 +1,6 @@
 import type { App } from '#src/app';
-import { vitals } from '#src/health';
-import type { Vitals } from '#src/health';
+import { naming } from '#src/named';
+import type { LooseNaming } from '#src/named';
 import { register } from '#src/register';
 import { watched } from '#src/run/finish';
 import type { Finished } from '#src/run/finish';
@@ -8,12 +8,13 @@ import { root } from '#src/run/scope';
 import { createStream, feed } from '#src/run/stream';
 import type { Stream } from '#src/run/stream';
 import type { Control } from '#src/run/track';
-import { createCache } from '#src/service/cache';
-import { createStore } from '#src/service/store';
+import { services } from '#src/services';
 import type { Agents, Checked, Given, Merge, Services, StartOptions, Workflows } from '#src/start';
 import { exec, find } from '#src/tool/exec';
 import type { Bag } from '#src/tool/exec';
 import type { Needs, Tools } from '#src/tool/tools';
+import { view } from '#src/view';
+import type { View } from '#src/view';
 import type { LooseOptions } from '#src/worker/again';
 import { background } from '#src/worker/background';
 import type { Background } from '#src/worker/background';
@@ -25,7 +26,8 @@ type Runner = {
   readonly watch: (name: string, hear: (run: Finished) => unknown) => () => void;
 } & Background &
   Control &
-  Vitals;
+  LooseNaming &
+  View<Tools<Bag>>;
 
 type LooseStart = {
   readonly agents?: Tools<Bag>;
@@ -58,11 +60,12 @@ export function launch<
     Checked<TTools, TAgents, TFlows>,
 ): App<NoInfer<Merge<TTools, TAgents, TFlows>>, Pick<TDeps, TLate>>;
 export function launch(opts: LooseStart): Control {
-  const { deps = {}, store = createStore(), cache = createCache(), events, log, trace } = opts;
+  const { deps = {} } = opts;
   const tools = register([opts.agents, opts.workflows, opts.tools]);
+  const { store, cache, events, log, trace, teller } = services(opts, tools);
   const base = { store, cache, trace, log };
   const { active, watch } = watched(
-    { store, events, log },
+    { store, events, log, teller },
     async ({ name, input, context }, scope) => {
       const tool = find(tools, name);
       const all = context ? joined(tool.needs, deps, context) : deps;
@@ -72,7 +75,7 @@ export function launch(opts: LooseStart): Control {
   const { go } = active;
   const hub = createHub(tools, active, { ...base, events });
 
-  const app: Runner = {
+  const app: Omit<Runner, 'named'> = {
     run: async (name, input, { context, ...rest } = {}) =>
       go({ name, input, context }, root({ ...base, ...rest })),
     stream: (name, input, { context, ...rest } = {}) => {
@@ -81,7 +84,7 @@ export function launch(opts: LooseStart): Control {
       return createStream(scope.id, heard, go({ name, input, context }, scope), close);
     },
     ...background(hub, active, base),
-    ...vitals({ ...opts, store, cache }, tools),
+    ...view({ ...opts, store, cache }, tools),
     watch: (name, hear) => {
       find(tools, name);
       return watch(name, hear);
@@ -89,5 +92,5 @@ export function launch(opts: LooseStart): Control {
     nudge: active.nudge,
     runs: active.runs,
   };
-  return app;
+  return { ...app, ...naming(tools, app) };
 }

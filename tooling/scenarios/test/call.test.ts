@@ -4,7 +4,7 @@ import { ring } from '#test/ring';
 
 describe('live calls with the packages of real providers', () => {
   test.each(apis)('hears, uses a tool and speaks: %s', async (api) => {
-    const { parts, texts, sounds } = await ring(
+    const { heard, texts, sounds } = await ring(
       api,
       [
         { say: [{ call: 'orders', input: { id: 'A1' } }] },
@@ -13,8 +13,8 @@ describe('live calls with the packages of real providers', () => {
       'Where is order A1?',
     );
 
-    await expect.poll(() => parts).toHaveLength(3);
-    expect(parts).toMatchObject([
+    // However long it takes: only the time limit of the test ends this.
+    await expect(heard(3)).resolves.toMatchObject([
       { type: 'said', text: 'Where is order A1?' },
       { type: 'sound', text: 'Your order is on its way. ', media: 'audio/pcm;rate=24000' },
       { type: 'sound', text: 'It comes tomorrow.' },

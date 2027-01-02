@@ -31,6 +31,8 @@ catalog:
   '@opentelemetry/sdk-trace': ^3.2.0
   '@standard-schema/spec': ^1.1.0
   '@takumi-rs/core': ^2.26.3
+  '@testcontainers/postgresql': ^12.2.4
+  '@testcontainers/redis': ^12.2.4
   '@types/json-schema': ^7.0.15
   '@types/node': ^26.6.12
   '@types/pg': ^8.23.1
@@ -63,3 +65,9 @@ catalog:
 # Skills come only from `skills-lock.json`, never from dependencies.
 skills:
   dirs: []
+
+# What Testcontainers brings along. It works without them.
+allowBuilds:
+  cpu-features: true
+  protobufjs: true
+  ssh2: true

@@ -97,8 +97,18 @@ After three failed attempts at the same problem, stop and report what you tried,
 
 Commit with `git commit -s -S` and Conventional Commits, without co-author or attribution lines. Git hooks lint, format and typecheck on commit, and run every check on push.
 
+## When an agent finds a bug
+
+1. **Report it first:** what goes wrong, for whom, and how it was seen. Do not fix it yet, even if the fix is small.
+2. **Fix it only after the owner has agreed.** A mistake in work that is not committed yet is part of that work, and needs no question.
+3. **Write the test first,** and see it fail because of the bug. Cover the cases around it too, not only the one that was seen.
+4. **Call it fixed only when that test passes** and every check does. Say which test proves it. A change of code without a test is not a fix.
+
+The test stays, so that the bug cannot come back unnoticed. If a bug cannot be tested, say so and why, and do not call it fixed. `lyen-test` says how to write such a test.
+
 ## Definition of done
 
+- Each fixed bug has a test that failed before the fix.
 - Every check passes, and a second run is fully cached.
 - The examples run, and `pnpm check:pack` and `pnpm check:speed` pass.
 - New public API has type tests for success and failure, runtime tests, TSDoc and a place in a guide.

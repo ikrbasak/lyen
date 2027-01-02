@@ -46,7 +46,7 @@ import { readSkills } from "@lyen/skills";
 import { ConnectionError, createClient, createServer } from "@lyen/mcp";
 import { createClient as callPeer, createServer as createPeer } from "@lyen/a2a";
 import { createServer as createEditor } from "@lyen/acp";
-import { createCall, realtime, speak } from "@lyen/voice";
+import { createCall, realtime, speak, voiced } from "@lyen/voice";
 import { FileError, docx, html, pdf } from "@lyen/files";
 import { createKnowledge, createSearch, embed, knowledgeTools } from "@lyen/rag";
 import type { KnowledgeBase } from "@lyen/rag";
@@ -195,6 +195,19 @@ const lost: unknown = await createCall({
   reply: ({ text, signal }) => app.stream("chat", text, { signal }),
 }).catch((error: unknown) => error);
 if (!(lost instanceof Error) || !lost.message.includes("is lost")) throw new Error("The call is wrong");
+const spoken = await createCall({
+  live: voiced({
+    model: { id: "text", async *stream() {} },
+    listener: { id: "ear", listen: async () => "Hi" },
+    speaker: { id: "mouth", async *speak() {} },
+  }),
+  reply: ({ text, signal }) => app.stream("chat", text, { signal }),
+});
+spoken.send(new Uint8Array(48000).map((_byte, at) => (at < 24000 && at % 2 ? 32 : 0)));
+for await (const part of spoken) {
+  if (part.type !== "said" || part.text !== "Hi") throw new Error("The voiced call is wrong");
+  break;
+}
 const near = createClient({
   ...remote,
   server: { url, fetch: async (at, init) => offered.fetch(new Request(at, init)) },

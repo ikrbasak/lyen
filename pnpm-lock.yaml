@@ -222,6 +222,9 @@ catalogs:
     '@fontsource-variable/jetbrains-mono':
       specifier: ^6.0.2
       version: 6.0.2
+    '@lyen/voice':
+      specifier: workspace:*
+      version: workspace:*
     '@modelcontextprotocol/client':
       specifier: ^2.6.0
       version: 2.6.0
@@ -1474,6 +1477,9 @@ importers:
       '@lyen/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
+      '@lyen/voice':
+        specifier: 'catalog:'
+        version: link:../../packages/voice
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12

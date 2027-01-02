@@ -8,3 +8,6 @@ export type { Call, CallOptions, CallPart, Turn } from '#src/call/types';
 export { realtime } from '#src/realtime/realtime';
 export type { RealtimeOptions } from '#src/realtime/realtime';
 export type { Live, LiveEvent, LivePart, LiveSession } from '#src/live';
+export { voiced } from '#src/voiced/voiced';
+export type { VoicedOptions } from '#src/voiced/voiced';
+export type { Detect } from '#src/voiced/ear';

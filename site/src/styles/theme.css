@@ -4,7 +4,7 @@
 :root {
   color-scheme: dark;
   /* The height of the banner, which is a part of the header. */
-  --alpha: 2.25rem;
+  --notice: 2.25rem;
   --panel: #14181b;
   --line: #252b30;
   --wrong: #ffc14d;
@@ -38,7 +38,7 @@
   --sl-line-height: 1.7;
   --sl-content-width: 46rem;
   --sl-sidebar-width: 17rem;
-  --sl-nav-height: calc(3.5rem + var(--alpha));
+  --sl-nav-height: calc(3.5rem + var(--notice));
 }
 
 @media (min-width: 50em) {
@@ -198,7 +198,7 @@
   .sl-menu-button.sl-menu-button.sl-menu-button {
     --size: 2.75rem;
     position: fixed;
-    top: calc(var(--alpha) + (var(--sl-nav-height) - var(--alpha) - var(--size)) / 2);
+    top: calc(var(--notice) + (var(--sl-nav-height) - var(--notice) - var(--size)) / 2);
     inset-inline-end: calc(var(--sl-nav-pad-x) - 0.75rem);
     z-index: var(--sl-z-index-navbar);
     align-items: center;

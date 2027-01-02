@@ -1,9 +1,7 @@
 # Lyen
 
-[![npm](https://img.shields.io/npm/v/@lyen/core)](https://www.npmjs.com/package/@lyen/core) [![npm alpha](https://img.shields.io/npm/v/@lyen/core/alpha)](https://www.npmjs.com/package/@lyen/core?activeTab=versions) [![release](https://github.com/ikrbasak/lyen/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/ikrbasak/lyen/actions/workflows/release.yml) [![license](https://img.shields.io/github/license/ikrbasak/lyen)](LICENSE) [![pkg.pr.new](https://pkg.pr.new/badge/ikrbasak/lyen)](https://pkg.pr.new/~/ikrbasak/lyen) [![maintained with changesets](https://img.shields.io/badge/maintained%20with-changesets-176de3)](https://github.com/changesets/changesets) [![built with Starlight](https://astro.badg.es/v2/built-with-starlight/tiny.svg)](https://starlight.astro.build)
-
 > [!WARNING]
-> Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
+> Lyen is in active development and not ready for production workloads yet. Anything can change without notice.
 
 A lightweight, TypeScript-first framework for AI tools with typed dependency injection. The name is a respelling of the French _lien_, meaning "link".
 
@@ -38,7 +36,7 @@ const data = await app.run('user', { id: '1' });
 - Models come from any AI SDK provider or gateway, through [`@lyen/ai-sdk`](packages/ai-sdk).
 - Paused runs, queued work, memory and cache live in memory, in one file with [`@lyen/sqlite`](packages/sqlite), or in a database that many machines share with [`@lyen/postgres`](packages/postgres) or [`@lyen/redis`](packages/redis).
 - [`@lyen/rag`](packages/rag) lets agents search your documents, and share what they learned.
-- [`@lyen/files`](packages/files) turns HTML and PDF files into text to search.
+- [`@lyen/files`](packages/files) turns HTML, PDF, Word, PowerPoint and Excel files into text to search.
 - [`@lyen/sandbox`](packages/sandbox) lets agents run programs and work on files.
 - [`@lyen/browser`](packages/browser) lets agents use web pages, only on the hosts that you allow.
 - [`@lyen/chat`](packages/chat) lets agents talk to people on Slack, Microsoft Teams, Discord, Telegram and WhatsApp.
@@ -153,7 +151,7 @@ pnpm turbo run build typecheck test test:types lint format:check
 
 [`AGENTS.md`](AGENTS.md) covers the layout, the rules and how to add a package.
 
-[RELEASING.md](RELEASING.md) describes how a push to `alpha`, `beta` or `main` gets to npm.
+[RELEASING.md](RELEASING.md) describes how a push to `beta` or `main` gets to npm.
 
 ## License
 

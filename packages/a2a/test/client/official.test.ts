@@ -1,11 +1,12 @@
 import { TaskState } from '@a2a-js/sdk';
 import { StoppedError } from '@lyen/core';
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { RemoteError } from '#src/index';
 import { crashed } from '#test/crash';
 import { client, office } from '#test/desk';
 import { official } from '#test/sdk';
 import type { Turn } from '#test/sdk';
+import { until } from '#test/until';
 
 const { TASK_STATE_COMPLETED: completed, TASK_STATE_INPUT_REQUIRED: input } = TaskState;
 const prompt = 'To Rome';
@@ -167,7 +168,7 @@ describe('a client, used with an agent of the official SDK', () => {
 
     await expect(app.result('travel', id)).rejects.toBeInstanceOf(StoppedError);
 
-    await vi.waitFor(() => {
+    await until(() => {
       expect(agent.calls).toContain('CancelTask');
     });
   });
@@ -186,7 +187,7 @@ describe('a client, used with an agent of the official SDK', () => {
     const stop = work();
     const id = await app.queue('travel', { prompt }, { retry: { max: 1 } });
     await begun.promise;
-    await vi.waitFor(async () => {
+    await until(async () => {
       const list = JSON.stringify(await store.list(''));
 
       expect(list).toContain(agent.tasks[0]);
@@ -195,7 +196,7 @@ describe('a client, used with an agent of the official SDK', () => {
     await stop();
     const other = office(travel, copy);
     other.work();
-    await vi.waitFor(() => {
+    await until(() => {
       expect(agent.calls).toContain('SubscribeToTask');
     });
     gate.resolve(true);

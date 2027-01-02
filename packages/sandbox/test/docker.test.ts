@@ -46,8 +46,8 @@ describe('sandboxes in Docker', () => {
 
   test('one that nobody closes ends by itself', async () => {
     await using own = create({ limits: { life: 1000 } });
+    // Nothing else is asked of it, because on a slow machine it can end at that moment.
     const box = await own.boxes.open('a');
-    await box.write('a', '');
     await vi.waitFor(async () => {
       await expect(ask('ps', '-aq', '--filter', `label=${mark}=${own.prefix}`)).resolves.toBe('');
     }, 10_000);

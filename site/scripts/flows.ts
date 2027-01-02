@@ -40,7 +40,7 @@ const exported = z.record(z.string(), z.unknown());
 
 // Whatever a page asks of its app or its clients, the answer is this, and it can be asked again.
 const idle = `const idle = new Proxy(() => {}, { get: (_all, key) => (key === 'then' ? undefined : idle), apply: () => idle });
-const names = ['db', 'mail', 'bank', 'embedder', 'signal', 'session', 'token', 'env'];
+const names = ['db', 'mail', 'connect', 'bank', 'embedder', 'signal', 'session', 'token', 'env'];
 Object.assign(globalThis, Object.fromEntries(names.map((name) => [name, idle])), { start: () => idle });
 `;
 // The fixture needs the clients while it loads, so they come first.

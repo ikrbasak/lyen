@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { client } from '#test/desk';
 import {
   done,
@@ -33,15 +33,27 @@ describe('a client whose agent breaks or asks', () => {
   });
 
   test('finds the task again when the connection breaks or says nothing', async () => {
-    const tries = [silent(event({ task: working })), events(event({ task: done }))];
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const tries = [
+      // The time is over only once the agent was asked, however long that takes.
+      (): Response => {
+        vi.advanceTimersByTime(60_000);
+        return silent(event({ task: working }));
+      },
+      (): Response => events(event({ task: done })),
+    ];
     const looks = [new Response(undefined, { status: 502 }), result(working)];
     const agent = await peer({
       SendStreamingMessage: () => events(event({ task: working })),
-      SubscribeToTask: () => tries.shift(),
+      SubscribeToTask: () => tries.shift()?.(),
       GetTask: () => looks.shift(),
     });
-    // The other requests must fit into it too, also on a busy machine.
-    const answer = await client(agent.url, { timeout: 1000 }).send(prompt);
+    const answer = await client(agent.url, { timeout: 60_000 }).send(prompt);
+
+    expect(tries).toHaveLength(0);
 
     expect(answer).toMatchObject({ text: 'By train' });
     expect(names(agent).filter((name) => name === 'SendStreamingMessage')).toHaveLength(1);

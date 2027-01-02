@@ -93,7 +93,7 @@ export default defineConfig({
         ranking: { metaWeights: { title: 3, words: 8 }, termFrequency: 0.5, pageLength: 0.3 },
       },
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/ikrbasak/lyen' }],
-      editLink: { baseUrl: 'https://github.com/ikrbasak/lyen/edit/alpha/site/' },
+      editLink: { baseUrl: 'https://github.com/ikrbasak/lyen/edit/beta/site/' },
       customCss: ['#src/styles/theme.css', '#src/styles/flow.css'],
       components: {
         Footer: '#src/components/Footer.astro',

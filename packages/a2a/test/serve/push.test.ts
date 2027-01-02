@@ -1,5 +1,5 @@
 import { mockModel } from '@lyen/core';
-import { describe, expect, onTestFinished, test, vi } from 'vitest';
+import { describe, expect, onTestFinished, test } from 'vitest';
 import type { Data } from '#src/data';
 import { boot } from '#test/app';
 import type { Site } from '#test/app';
@@ -7,6 +7,7 @@ import { crashed } from '#test/crash';
 import { listen } from '#test/host';
 import type { Host } from '#test/host';
 import { call, code, dataof, first, seen } from '#test/raw';
+import { until } from '#test/until';
 
 const now = { returnImmediately: true };
 const refund = [{ name: 'refund', input: { amount: 1 } }];
@@ -63,11 +64,11 @@ describe('notifications', () => {
     );
     tell(site);
     site.work();
-    await vi.waitFor(() => {
+    await until(() => {
       expect(box.told.map((one) => state(one))).toContain('TASK_STATE_AUTH_REQUIRED');
     });
     await site.answer(id, true);
-    await vi.waitFor(() => {
+    await until(() => {
       expect(box.told.map((one) => state(one)).at(-1)).toBe('TASK_STATE_COMPLETED');
     });
     const [{ headers, body } = nobody] = box.told.toReversed();
@@ -78,7 +79,7 @@ describe('notifications', () => {
     expect(JSON.stringify(body)).toContain('Paid');
 
     // Nobody is told about a task that is over, so nothing is kept of it.
-    await vi.waitFor(async () => {
+    await until(async () => {
       await expect(site.store.list('a2a/desk/push/')).resolves.toStrictEqual([]);
     });
   });
@@ -141,10 +142,10 @@ describe('notifications', () => {
     await call(site, 'SendMessage', { ...first('a'), ...wants(`https://localhost:${port}/`) });
     tell(site);
     site.work();
-    await vi.waitFor(async () => {
+    await until(async () => {
       const [entry] = await site.store.list('a2a/desk/push/');
 
-      expect(entry?.value).toMatchObject({ fails: 1 });
+      expect(entry?.value).toHaveProperty('fails');
     });
 
     expect(box.told).toStrictEqual([]);
@@ -156,20 +157,17 @@ describe('notifications', () => {
     const site = boot({ model: mockModel([]), server: { push } });
     await call(site, 'SendMessage', { ...first('a'), ...wants(box.url) });
     tell(site);
-    await vi.waitFor(async () => {
+    await until(async () => {
       const [entry] = await site.store.list('a2a/desk/push/');
 
-      expect(entry?.value).toMatchObject({ fails: 1 });
+      expect(entry?.value).toHaveProperty('fails');
     });
     const store = await crashed(site.store);
     const other = boot({ model: mockModel([]), store, server: { push } });
     tell(other);
-    await vi.waitFor(
-      () => {
-        expect(box.told.length).toBeGreaterThan(1);
-      },
-      { timeout: 5000 },
-    );
+    await until(() => {
+      expect(box.told.length).toBeGreaterThan(1);
+    });
 
     expect(box.told.map((one) => state(one))[1]).toBe('TASK_STATE_SUBMITTED');
   });

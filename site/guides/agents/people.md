@@ -68,7 +68,7 @@ try {
 Save the `id`, show the question, and go on whenever the answer comes, also in another process:
 
 ```ts
-const waiting = (await office.runs()).filter(({ status }) => status === 'paused');
+const waiting = await office.runs({ status: 'paused' });
 
 for (const { id } of waiting) {
   const { text } = await office.resume('desk', id, true);

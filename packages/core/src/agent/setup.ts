@@ -1,7 +1,14 @@
+import type { AgentOptions } from '#src/agent/options';
 import type { Turns } from '#src/agent/prompt';
+import type { Skills } from '#src/agent/skill';
+import type { Guards } from '#src/guard/guard';
 import { item } from '#src/run/item';
 import type { Context, Run } from '#src/run/scope';
 import type { Bag } from '#src/tool/exec';
+import { json } from '#src/tool/schema';
+import type { Schema } from '#src/tool/schema';
+import type { Traits } from '#src/tool/tool';
+import type { Tools } from '#src/tool/tools';
 
 /** What the functions of an agent get. */
 export type Setup<TDeps> = {
@@ -90,6 +97,30 @@ export function recorder(old: Made = {}): {
         list[at] = item({ value });
         return value;
       };
+    },
+  };
+}
+
+type Loose = AgentOptions<Bag, Tools<Bag>, string, Schema, Skills<Bag>, Guards<Bag>>;
+
+// Describes an agent. The shape of its answer is made only when someone asks, because it takes time.
+export function traits(def: Loose, steps: number): Traits {
+  const { model, instructions, memory, guards = [], limit = {}, output } = def;
+  const models = typeof model === 'function' ? undefined : [model].flat();
+  const res = {
+    ...(models && { models: models.map(({ id }) => id) }),
+    ...(typeof instructions === 'string' && { instructions }),
+    memory: memory !== undefined,
+    guards: guards.map(({ id }) => id),
+    limit: { steps, ...limit },
+  };
+  if (!output) {
+    return res;
+  }
+  return {
+    ...res,
+    get output(): NonNullable<Traits['output']> {
+      return json(output);
     },
   };
 }

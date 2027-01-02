@@ -14,6 +14,7 @@ A run pauses by throwing `SuspendedError` with its state, and goes on by running
 - **What comes next follows from the saved state alone.** `loop` looks at the last message and nothing else. A variable in memory that changes what happens next is a bug after a crash.
 - **What the model sees follows from the messages.** `hide` in `agent/hidden.ts` works out which tools are visible from the conversation. Do not save visibility separately.
 - **Save before you go on.** A step that was paid for, or that changed something outside, is saved before the next one begins.
+- **A new status has a new time.** Write it with `saved.turn`. `saved.write` keeps the time, for everything else that changes in a record. `prune` and `app.answer` rely on it.
 - **Choices are made once.** Anything that may turn out differently the second time (a random number, the time, a version, a remote list) goes through `step`, or into `State`.
 - **Steps are matched by order,** so they must come in the same order each time.
 - **Work can happen twice.** A crash between doing and saving repeats it. Give outside systems a stable key, such as `call.id`, and say so in the docs.

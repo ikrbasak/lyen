@@ -1,4 +1,5 @@
 import type { Message } from '#src/agent/message';
+import type { Teller } from '#src/history/teller';
 import { BusyError, NotFoundError, SuspendedError } from '#src/run/error';
 import { ends as results } from '#src/run/end';
 import type { Ends } from '#src/run/end';
@@ -99,17 +100,25 @@ type Shared = {
   readonly store: Store;
   readonly events: Events | undefined;
   readonly log: Logger;
+  /** Writes the history, if the app has one. */
+  readonly teller?: Teller | undefined;
 };
 
 // Runs a tool, and keeps its record and its tape.
 async function track(
-  { saved, ends, work }: Pick<Tracker, 'saved' | 'ends'> & { readonly work: Work },
+  {
+    saved,
+    ends,
+    work,
+    teller,
+  }: Pick<Tracker, 'saved' | 'ends'> & Pick<Shared, 'teller'> & { readonly work: Work },
   call: Call,
   scope: Scope,
   { inbox, stop, tape }: Live,
 ): Promise<unknown> {
   const signal = AbortSignal.any([scope.signal, stop.signal]);
   const record = entry({ saved, ends }, call, { id: scope.id, inbox });
+  teller?.begin(call, scope);
   try {
     const { save } = record;
     const emit: Scope['emit'] = (event) => {
@@ -122,10 +131,12 @@ async function track(
     }
     const data = await work(call, { ...scope, signal, save, emit, inbox: () => inbox.splice(0) });
     await record.finish(data);
+    await teller?.done(call, scope, data);
     tape.end({ ok: true, data });
     return data;
   } catch (error) {
     await record.fail(error, signal.aborted);
+    await teller?.fail(call, scope, { error, stopped: signal.aborted });
     const ended = stop.signal.aborted && !(error instanceof SuspendedError);
     const reason: unknown = ended ? stop.signal.reason : error;
     tape.end({ ok: false, error: reason });
@@ -134,9 +145,9 @@ async function track(
 }
 
 export function tracker(shared: Shared, work: Work): Tracker {
-  const { store, events, log } = shared;
+  const { store, events, log, teller } = shared;
   const ends = results(store, log);
-  const saved = records(store);
+  const saved = records(store, teller?.row);
   const live = new Map<string, Live>();
 
   function free(id: string): void {
@@ -158,7 +169,7 @@ export function tracker(shared: Shared, work: Work): Tracker {
       live.set(id, self);
       void open(shared, id, self);
       try {
-        return await track({ saved, ends, work }, call, scope, self);
+        return await track({ saved, ends, work, teller }, call, scope, self);
       } finally {
         live.delete(id);
         // If the store failed, nothing else has said so.
@@ -201,7 +212,11 @@ export function tracker(shared: Shared, work: Work): Tracker {
     runs: async (filter) => saved.list(filter),
     drop: async (id) => {
       free(id);
+      const old = teller && (await saved.peek(id));
       await saved.drop(id);
+      if (old) {
+        teller.drop(old);
+      }
     },
   };
   return res;

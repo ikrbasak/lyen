@@ -595,6 +595,38 @@ const model = cached(gpt, { cache, ttl: 60_000, log });
 
 `cached` turns any model into one that gives the same answer to the same request: the same messages, tools, choice, format and settings. Only complete answers are kept. A kept answer has a usage of zero, so it does not count for `limit.tokens`. A cache that fails is logged and skipped. Pass `key` to separate answers, for example per customer: `model: ({ deps }) => cached(gpt, { cache, ttl, key: deps.customer.id })`.
 
+## See what has happened
+
+`app.runs()` has only runs that can go on. A history also remembers those that have ended, with each call of a tool or model in them:
+
+```ts
+import { createHistory } from '@lyen/core';
+import { sqlite } from '@lyen/sqlite';
+
+const db = sqlite('app.db');
+const history = createHistory({ archive: db.archive, log });
+const app = start({ agents: { chat }, store: db.store, history, log });
+
+const failed = await history.list({ name: 'chat', status: 'failed', first: 20 });
+const costs = await history.totals({ by: 'model', every: 86_400_000 });
+```
+
+| Method                          | What it does                                                                     |
+| ------------------------------- | -------------------------------------------------------------------------------- |
+| `history.list(filter)`          | Finds runs, the newest first, with what they used. `after` goes on               |
+| `history.get(id)`               | Reads a run with its steps, and which step made which                            |
+| `history.count(filter)`         | Counts the runs of each status                                                   |
+| `history.totals({ by, every })` | Adds up calls, failures, times, tokens and cost, for example by model and day    |
+| `history.delete({ user })`      | Removes the runs of a person, a conversation or one run                          |
+| `history.prune({ age })`        | Removes old runs. The app also does it by itself, after `keep`, which is 30 days |
+
+A filter takes `name`, `status`, `user`, `thread`, `tags`, `since` and `until`. The `user` and `thread` are those of the prompt of an agent. For anything else, give a run `tags`.
+
+- The `archive` can be in another database than the `store`. Any process with the same one can read the history, also without an app.
+- What runs got and returned is not kept, because it can be personal data. `content: true` keeps it, and `content: (text) => hide(text)` changes every text first. Long texts are cut, and files are only named by their size. The texts of errors are always kept.
+- A run never fails because of its history. It waits for it at its end, for 5 seconds at most, and a problem is logged.
+- It does not know who asks. Pass the `user` of your own session to `list`, and compare the one that `get` returns.
+
 ## Is it ready, is it healthy
 
 ```ts
@@ -611,7 +643,7 @@ await app.ready(); // true
 await app.health(); // { ok: true, checks: [{ id: 'store', ok: true, needed: true, time: 1 }, ...] }
 ```
 
-`ready` says whether the app can take work: the store, the memory of its agents and your own `checks` answer. `health` checks the cache and events too, and says what is wrong. Neither ever rejects, and a check that does not answer within 2 seconds has failed. Lyen has no server, so call them from your own endpoint. Error texts can name hosts, so do not show them to the public.
+`ready` says whether the app can take work: the store, the memory of its agents and your own `checks` answer. `health` checks the cache, the events and the history too, and says what is wrong. Neither ever rejects, and a check that does not answer within 2 seconds has failed. Lyen has no server, so call them from your own endpoint. Error texts can name hosts, so do not show them to the public.
 
 ## Show an answer while it is written
 

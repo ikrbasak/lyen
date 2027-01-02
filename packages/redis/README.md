@@ -40,4 +40,4 @@ You can mix backends, such as a store in [Postgres](../postgres) with the cache 
 - The first subscription opens a second connection. When it is lost, the client opens it again. Messages sent in between are missed, but no queued work is.
 - Values are kept as JSON, so a `Date` comes back as text.
 - It takes a client for one server, not a cluster client.
-- It has no `vectors` and no `keywords`. Use those of `@lyen/postgres` or `@lyen/sqlite`.
+- It has no `vectors`, no `keywords` and no `archive`. Use those of `@lyen/postgres` or `@lyen/sqlite`.

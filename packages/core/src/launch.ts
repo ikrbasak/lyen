@@ -6,8 +6,7 @@ import { root } from '#src/run/scope';
 import { createStream, feed } from '#src/run/stream';
 import type { Stream } from '#src/run/stream';
 import type { Control } from '#src/run/track';
-import { createCache } from '#src/service/cache';
-import { createStore } from '#src/service/store';
+import { services } from '#src/services';
 import type { Agents, Checked, Given, Merge, Services, StartOptions, Workflows } from '#src/start';
 import { exec, find } from '#src/tool/exec';
 import type { Bag } from '#src/tool/exec';
@@ -58,11 +57,12 @@ export function launch<
     Checked<TTools, TAgents, TFlows>,
 ): App<NoInfer<Merge<TTools, TAgents, TFlows>>, Pick<TDeps, TLate>>;
 export function launch(opts: LooseStart): Control {
-  const { deps = {}, store = createStore(), cache = createCache(), events, log, trace } = opts;
+  const { deps = {} } = opts;
   const tools = register([opts.agents, opts.workflows, opts.tools]);
+  const { store, cache, events, log, trace, teller } = services(opts, tools);
   const base = { store, cache, trace, log };
   const { active, watch } = watched(
-    { store, events, log },
+    { store, events, log, teller },
     async ({ name, input, context }, scope) => {
       const tool = find(tools, name);
       const all = context ? joined(tool.needs, deps, context) : deps;

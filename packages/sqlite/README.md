@@ -3,7 +3,7 @@
 > [!WARNING]
 > Lyen is in early alpha. Anything can change without notice, and it has not been proven in production yet.
 
-Keep the runs, conversations, cache, vectors and keywords of a Lyen app in one SQLite file. It uses the SQLite that is part of Node, so there is nothing else to install.
+Keep the runs, conversations, cache, history, vectors and keywords of a Lyen app in one SQLite file. It uses the SQLite that is part of Node, so there is nothing else to install.
 
 ```sh
 pnpm add @lyen/core @lyen/sqlite
@@ -25,6 +25,7 @@ const worker = app.work();
 | `cache`    | Results of tools with a `cache`                                |
 | `vectors`  | Finding things by meaning                                      |
 | `keywords` | Finding texts by the words, with the FTS5 index of SQLite      |
+| `archive`  | The history of all runs, for `createHistory`                   |
 | `close()`  | Closes the file, after `worker.stop()` and before the app ends |
 
 ## Good to know

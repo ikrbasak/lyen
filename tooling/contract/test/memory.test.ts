@@ -1,8 +1,19 @@
-import { createCache, createEvents, createKeywords, createStore, createVectors } from '@lyen/core';
+import {
+  createArchive,
+  createCache,
+  createEvents,
+  createKeywords,
+  createStore,
+  createVectors,
+} from '@lyen/core';
 import { describe, expect, test } from 'vitest';
-import { cache, events, keywords, pruning, store, talking, vectors } from '#src/index';
+import { archive, cache, events, keywords, pruning, store, talking, vectors } from '#src/index';
 
 describe('the services in memory', () => {
+  test.each(archive)('archive: $name', async ({ run, expected }) => {
+    await expect(run(createArchive())).resolves.toStrictEqual(expected);
+  });
+
   test.each(store)('store: $name', async ({ run, expected }) => {
     await expect(run(createStore())).resolves.toStrictEqual(expected);
   });

@@ -118,7 +118,8 @@ export type Records = {
   list(filter?: RunFilter): Promise<readonly RunInfo[]>;
 };
 
-export function records(store: Store): Records {
+// `tell` hears of each status that is written.
+export function records(store: Store, tell?: (run: Row, fresh: boolean) => void): Records {
   const log = progress(store);
   const res: Records = {
     progress: log,
@@ -137,7 +138,10 @@ export function records(store: Store): Records {
     },
     row: (value) => (isrow(value) ? value : undefined),
     peek: async (id) => res.row(await store.get(prefix + id)),
-    write: async ({ state: _state, next: _next, ...run }) => store.set(prefix + run.id, run),
+    write: async ({ state: _state, next: _next, ...run }) => {
+      await store.set(prefix + run.id, run);
+      tell?.(run, false);
+    },
     note: async (id, message) => {
       const old = await res.read(id);
       if (!old) {
@@ -145,7 +149,13 @@ export function records(store: Store): Records {
       }
       await res.write({ ...old, inbox: [...old.inbox, message] });
     },
-    add: async (run) => store.add(prefix + run.id, run),
+    add: async (run) => {
+      const fresh = await store.add(prefix + run.id, run);
+      if (fresh) {
+        tell?.(run, true);
+      }
+      return fresh;
+    },
     drop: async (id) => {
       await store.delete(prefix + id);
       await log.clear(id);

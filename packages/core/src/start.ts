@@ -1,4 +1,5 @@
 import type { Agent } from '#src/agent/options';
+import type { History } from '#src/history/history';
 import type { Tools } from '#src/tool/tools';
 import type { Cache } from '#src/service/cache';
 import type { Events } from '#src/service/events';
@@ -15,6 +16,8 @@ export type Services = {
   readonly cache?: Cache;
   /** Lets `stop` and `nudge` reach runs in other processes. Off by default. */
   readonly events?: Events;
+  /** Remembers every run, also those that have ended. Made with `createHistory`. Off by default. */
+  readonly history?: History;
   /** Your Pino logger. For no output, pass `pino({ enabled: false })`. */
   readonly log: Logger;
   /** Off by default. */

@@ -110,6 +110,23 @@ export type { ConfidentialOptions } from '#src/guard/quote';
 export { pii } from '#src/guard/pii';
 export type { Personal, PiiOptions } from '#src/guard/pii';
 export { length, visible } from '#src/guard/text';
+export { createHistory } from '#src/history/history';
+export type { History, HistoryOptions, PastDetails } from '#src/history/history';
+export { createArchive } from '#src/history/shelf';
+export type {
+  Archive,
+  PastContent,
+  PastCount,
+  PastOwner,
+  PastPage,
+  PastRun,
+  PastSplit,
+  PastStatus,
+  PastStep,
+  PastTotals,
+  PastUsage,
+  PastWhere,
+} from '#src/service/archive';
 export { createMemory } from '#src/memory/create';
 export type { StoredMemory } from '#src/memory/create';
 export type { ThreadInfo, ThreadTurn, Threads } from '#src/memory/threads';

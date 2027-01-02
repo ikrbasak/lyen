@@ -1,3 +1,4 @@
+export { archive } from '#src/archive';
 export { cache } from '#src/cache';
 export type { Case } from '#src/case';
 export { container } from '#src/container';

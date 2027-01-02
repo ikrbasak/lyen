@@ -1,5 +1,11 @@
 # @lyen/files
 
+## 0.3.0
+
+### Minor Changes
+
+- [#14](https://github.com/ikrbasak/lyen/pull/14) [`687c3c6`](https://github.com/ikrbasak/lyen/commit/687c3c6894f0c0bcd832a7f0b985a24c1980016957659a3eaba1683c00c4531e) - `docx`, `pptx` and `xlsx` turn Word, PowerPoint and Excel files into Markdown, with their headings, lists, tables, notes, slides and sheets. Like `pdf`, they work in a thread with a limit on time and memory.
+
 ## 0.2.0
 
 ### Minor Changes

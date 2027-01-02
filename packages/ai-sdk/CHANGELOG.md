@@ -1,5 +1,12 @@
 # @lyen/ai-sdk
 
+## 0.3.0-alpha.0
+
+### Patch Changes
+
+- Updated dependencies [[`4d0fefb`](https://github.com/ikrbasak/lyen/commit/4d0fefbd195f977a1d4518076863e05cb7ea2b3897df70d5572cc9fd4aba7db7)]:
+  - @lyen/core@0.3.0-alpha.0
+
 ## 0.2.0
 
 ### Minor Changes

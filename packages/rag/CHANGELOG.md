@@ -1,5 +1,16 @@
 # @lyen/rag
 
+## 0.3.0-alpha.0
+
+### Minor Changes
+
+- [#14](https://github.com/ikrbasak/lyen/pull/14) [`1d03e50`](https://github.com/ikrbasak/lyen/commit/1d03e5032bf63300e22cc7377aa4f1099c49b0aa6851883d8efb9331412ece4c) - `split` with `markdown` begins each piece of a long table with the names of its columns, so that a hit in the middle of it can be understood.
+
+### Patch Changes
+
+- Updated dependencies [[`4d0fefb`](https://github.com/ikrbasak/lyen/commit/4d0fefbd195f977a1d4518076863e05cb7ea2b3897df70d5572cc9fd4aba7db7)]:
+  - @lyen/core@0.3.0-alpha.0
+
 ## 0.2.0
 
 ### Patch Changes

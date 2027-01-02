@@ -1,5 +1,22 @@
 # @lyen/evals
 
+## 0.3.0-alpha.0
+
+### Minor Changes
+
+- [#14](https://github.com/ikrbasak/lyen/pull/14) [`20c69b5`](https://github.com/ikrbasak/lyen/commit/20c69b5cb3ab7a97ecc173ef180e793926895c02368749dc644d265e17dd1337) - More scorers that need no model:
+
+  - `calls` also takes `never` and `max`, and without options it reads the `tools` of each case.
+  - `worked` says how many tool calls did not fail.
+  - `found` and `ranked` measure a search by the documents it should find.
+
+  `faithful` and `enough` also accept `sources` that the run returns, and not only those of the case.
+
+### Patch Changes
+
+- Updated dependencies [[`4d0fefb`](https://github.com/ikrbasak/lyen/commit/4d0fefbd195f977a1d4518076863e05cb7ea2b3897df70d5572cc9fd4aba7db7)]:
+  - @lyen/core@0.3.0-alpha.0
+
 ## 0.2.0
 
 ### Minor Changes

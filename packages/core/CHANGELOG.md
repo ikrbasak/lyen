@@ -1,5 +1,11 @@
 # @lyen/core
 
+## 0.3.0-alpha.0
+
+### Patch Changes
+
+- [#14](https://github.com/ikrbasak/lyen/pull/14) [`4d0fefb`](https://github.com/ikrbasak/lyen/commit/4d0fefbd195f977a1d4518076863e05cb7ea2b3897df70d5572cc9fd4aba7db7) - A dependency behind a getter is now read only by runs that need it, also if they have a `context`. Before, each run with a `context` read all of them, which could open connections that nothing used.
+
 ## 0.2.0
 
 ### Minor Changes

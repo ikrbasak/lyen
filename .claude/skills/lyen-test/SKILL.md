@@ -46,6 +46,8 @@ Treat it as a bug in Lyen until shown otherwise. `app.listen` lost messages in 0
 
 Wait for what happens and never for a time: a promise that the fake resolves, or `vi.waitFor`. To show that something does **not** happen, wait until the code had its chance, such as two more looks at the store. An empty list right after the start proves nothing.
 
+A short limit in a test often covers more than what the test is about, such as the first page of a browser. Give everything else its usual time, and shorten only the part that must run out. `packages/browser/test/act.test.ts` does that with `AbortSignal.timeout`, and `packages/core/test/agent/resume.test.ts` moves a fake `Date` over a long sleep.
+
 ## When only this machine fails
 
 The pre-push check runs every suite at once, and several start containers. On a small machine they can run into their time limit:

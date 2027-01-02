@@ -1,8 +1,8 @@
 import { setTimeout } from 'node:timers/promises';
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { ConnectionError, RemoteError } from '#src/index';
 import { listen } from '#test/host';
-import { failure, kinds, local, reach, remote } from '#test/set';
+import { failure, kinds, local, reach, remote, until } from '#test/set';
 import { modern, older, shop } from '#test/shop';
 
 const answers = { modern, older } as const;
@@ -43,11 +43,25 @@ describe('a connection', () => {
 
   test.each(kinds)('ends a call by time and by signal, and reports progress: %s', async (kind) => {
     await using open = new AsyncDisposableStack();
-    const client = await reach(open, kind, { timeout: 4000 });
+    const client = await reach(open, kind, { timeout: 60_000 });
     await client.check();
-    const emit = vi.fn<(data: unknown) => void>();
+    const begun = Promise.withResolvers<boolean>();
+    const emit = vi.fn<(data: unknown) => void>(() => {
+      begun.resolve(true);
+    });
+    // The minute passes at once, but only when the server is at work, however long that takes.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const late = failure(client.call('slow', {}, { emit }));
+    await begun.promise;
+    await vi.advanceTimersByTimeAsync(60_000);
 
-    await expect(client.call('slow', {}, { emit })).rejects.toMatchObject({ reason: 'timeout' });
+    await expect(late).resolves.toMatchObject({ reason: 'timeout' });
+
+    vi.useRealTimers();
+
     expect(emit).toHaveBeenCalledWith({
       type: 'progress',
       server: 'shop',
@@ -75,12 +89,12 @@ describe('a connection', () => {
     const { url } = open.use(await listen(modern(state)));
     const stop = new AbortController();
     const work = failure(open.use(remote(url)).call('slow', {}, { signal: stop.signal }));
-    await vi.waitFor(() => {
+    await until(() => {
       expect(state.calls).toContain('slow');
     });
     stop.abort(new Error('Enough'));
     await work;
-    await vi.waitFor(() => {
+    await until(() => {
       expect(state.calls).toStrictEqual(['slow', 'aborted']);
     });
   });
@@ -134,7 +148,7 @@ describe('a connection', () => {
       const state = shop();
       const server = open.use(await listen(answers[kind](state)));
       const work = failure(open.use(remote(server.url)).call('slow', {}));
-      await vi.waitFor(() => {
+      await until(() => {
         expect(state.calls).toContain('slow');
       });
       await server[Symbol.asyncDispose]();

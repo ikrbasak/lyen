@@ -12,7 +12,7 @@ You never write a version, edit a changelog or delete a changeset.
 ## From a change to a beta
 
 1. Start a branch from `beta`. Describe what users will notice with `pnpm changeset`, and commit that file with the change.
-2. Open a pull request against `beta`. [`ci.yml`](.github/workflows/ci.yml) runs every check, and puts the packages on `pkg.pr.new` to try them. Its title goes into the notes of the release, grouped by its label: `enhancement`, `bug` or `documentation`.
+2. Open a pull request against `beta`. [`ci.yml`](.github/workflows/ci.yml) runs every check, and puts the packages on `pkg.pr.new` to try them. Its title goes into the notes of the release, grouped by its label: `enhancement`, `bug` or `documentation`. With the label `skip-changelog` it is left out, for example for an update of a dependency or a fix of CI.
 3. Merge it. [`release.yml`](.github/workflows/release.yml) sends the packages to the staging area of npm. The checks do not run again, because GitHub only merges what has passed them and is up to date.
 4. Approve it, as below.
 

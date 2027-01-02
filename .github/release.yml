@@ -1,6 +1,9 @@
 # How GitHub groups the merged pull requests in the notes of a release. The first label that fits
 # counts. What changed in each package is in its CHANGELOG.md.
 changelog:
+  # For what users do not need to know, such as an update of a dependency or a fix of CI.
+  exclude:
+    labels: [skip-changelog]
   categories:
     - title: New
       labels: [enhancement]

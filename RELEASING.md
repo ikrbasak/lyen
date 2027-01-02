@@ -28,11 +28,11 @@ A fix for `latest` that cannot wait is a pull request against `main`, with a cha
 
 ## What happens in a release
 
-The tag comes first, and everything else is made from it. All of this starts by itself:
+The tag comes first, and everything else is made from it. [`release.yml`](.github/workflows/release.yml) does all of it, and starts by itself:
 
-1. A push to `beta` or `main` starts [`tag.yml`](.github/workflows/tag.yml). It writes the version and the changelogs in a commit, and makes the tag and the release on GitHub from it. The commit of a stable version goes to `main`. That of a beta is on no branch, only its tag has it.
-2. The tag starts [`release.yml`](.github/workflows/release.yml). It builds the packages from the tag and sends them to the staging area of npm. For a stable version it also publishes the documentation.
-3. After a stable version, `tag.yml` merges `main` back into `beta`, once the checks have passed.
+1. A push to `beta` or `main` makes the tag. It writes the version and the changelogs in a commit, and makes the tag and the release on GitHub from it. The commit of a stable version goes to `main`. That of a beta is on no branch, only its tag has it.
+2. The tag starts a second run. It builds the packages from the tag and sends them to the staging area of npm. For a stable version it also publishes the documentation.
+3. After a stable version, the first run also merges `main` back into `beta`, once the checks have passed.
 
 The checks do not run again before a release, because GitHub only merges what has passed them and is up to date.
 
@@ -44,7 +44,7 @@ Each channel makes one tag at a time. Releases of different tags do not wait for
 
 - **`main`** has the version and the changelogs of the newest stable release.
 - **`beta`** has the same, and the changesets that are not in a stable release yet. So the two branches never differ in versions, and merges between them have no conflicts.
-- **The tag** of a version has exactly what its packages were made from, also for a beta such as `v0.3.0-beta.42`. The last number is that of the run of `tag.yml`. It always goes up, and may skip some.
+- **The tag** of a version has exactly what its packages were made from, also for a beta such as `v0.3.0-beta.42`. The last number is that of the run of `release.yml`. It always goes up, and may skip some.
 - The notes of a release on GitHub are the titles of the merged pull requests. The `CHANGELOG.md` of each package has the details.
 
 ## When something goes wrong
@@ -55,7 +55,7 @@ Each channel makes one tag at a time. Releases of different tags do not wait for
 | GitHub or npm answered with an error      | Choose "Re-run failed jobs", never "Re-run all jobs".                                                                          |
 | You do not want a staged version          | Reject it on npm, and say so in its release on GitHub. The tag stays, and its number is used up. Merge a fix with a changeset. |
 | A tag has no packages                     | `gh workflow run release.yml -f tag=v0.3.0`. With `-f part=packages` or `-f part=documentation` it does only that.             |
-| A push made no tag                        | `gh workflow run tag.yml --ref beta`, or `main`.                                                                               |
+| A push made no tag                        | `gh workflow run release.yml --ref beta`, or `main`.                                                                           |
 | `Check the merge` or `Update beta` failed | Open a pull request from `main` against `beta`, and use a merge commit.                                                        |
 | A bad version reached users               | Move the tag back, as below, and release a fix.                                                                                |
 

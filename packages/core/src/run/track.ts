@@ -4,7 +4,7 @@ import { ends as results } from '#src/run/end';
 import type { Ends } from '#src/run/end';
 import { entry } from '#src/run/entry';
 import { records } from '#src/run/record';
-import type { Records, RunInfo, Saved } from '#src/run/record';
+import type { Records, RunFilter, RunInfo, Saved } from '#src/run/record';
 import { halt, open } from '#src/run/live';
 import type { Live } from '#src/run/live';
 import { reach } from '#src/run/remote';
@@ -21,7 +21,7 @@ import type { Bag } from '#src/tool/exec';
  *
  * @example
  * ```ts
- * const waiting = (await app.runs()).filter(({ status }) => status === "paused");
+ * const waiting = await app.runs({ status: "paused" });
  * ```
  */
 export type Control = {
@@ -55,16 +55,6 @@ export type Control = {
    * ```
    */
   nudge: (id: string, message: string | Message) => Promise<void>;
-  /**
-   * Lists the saved runs: paused, stopped, failed, or still running. Finished
-   * runs are not kept. The list has the runs of everyone, so filter it before a person sees it.
-   *
-   * @example
-   * ```ts
-   * const waiting = (await app.runs()).filter(({ status }) => status === "paused");
-   * ```
-   */
-  runs: () => Promise<readonly RunInfo[]>;
   /**
    * Forgets a saved run that will not go on. Rejects with a {@link BusyError}
    * if it is active.
@@ -102,6 +92,7 @@ export type Tracker = {
   readonly load: (name: string, id: string) => Promise<Saved>;
   /** What a run of this process does, if it is active. */
   readonly tape: (name: string, id: string) => Tape | undefined;
+  readonly runs: (filter?: RunFilter) => Promise<readonly RunInfo[]>;
 } & Control;
 
 type Shared = {
@@ -207,7 +198,7 @@ export function tracker(shared: Shared, work: Work): Tracker {
         await saved.note(id, message);
       }
     },
-    runs: async () => saved.list(),
+    runs: async (filter) => saved.list(filter),
     drop: async (id) => {
       free(id);
       await saved.drop(id);

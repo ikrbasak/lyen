@@ -63,7 +63,8 @@ type Probe = {
   readonly run: (signal: AbortSignal) => unknown;
 };
 
-type Sources = Required<Pick<Services, 'store' | 'cache'>> & Pick<Services, 'events' | 'checks'>;
+export type Sources = Required<Pick<Services, 'store' | 'cache'>> &
+  Pick<Services, 'events' | 'checks'>;
 
 // Rejects when the time is over.
 async function late(signal: AbortSignal): Promise<never> {

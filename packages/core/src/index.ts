@@ -90,7 +90,8 @@ export {
 export { CutError } from '#src/run/cut';
 export { MovedError } from '#src/run/moved';
 export type { Finished } from '#src/run/finish';
-export type { RunInfo, Status } from '#src/run/record';
+export type { RunFilter, RunInfo, Status } from '#src/run/record';
+export type { Listing, Workload, WorkloadDetails, WorkKind, WorkPart } from '#src/workload';
 export type {
   Checked,
   Guard,

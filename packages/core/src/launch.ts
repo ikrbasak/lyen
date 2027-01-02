@@ -1,6 +1,4 @@
 import type { App } from '#src/app';
-import { vitals } from '#src/health';
-import type { Vitals } from '#src/health';
 import { register } from '#src/register';
 import { watched } from '#src/run/finish';
 import type { Finished } from '#src/run/finish';
@@ -14,6 +12,8 @@ import type { Agents, Checked, Given, Merge, Services, StartOptions, Workflows }
 import { exec, find } from '#src/tool/exec';
 import type { Bag } from '#src/tool/exec';
 import type { Needs, Tools } from '#src/tool/tools';
+import { view } from '#src/view';
+import type { View } from '#src/view';
 import type { LooseOptions } from '#src/worker/again';
 import { background } from '#src/worker/background';
 import type { Background } from '#src/worker/background';
@@ -25,7 +25,7 @@ type Runner = {
   readonly watch: (name: string, hear: (run: Finished) => unknown) => () => void;
 } & Background &
   Control &
-  Vitals;
+  View<Tools<Bag>>;
 
 type LooseStart = {
   readonly agents?: Tools<Bag>;
@@ -81,7 +81,7 @@ export function launch(opts: LooseStart): Control {
       return createStream(scope.id, heard, go({ name, input, context }, scope), close);
     },
     ...background(hub, active, base),
-    ...vitals({ ...opts, store, cache }, tools),
+    ...view({ ...opts, store, cache }, tools),
     watch: (name, hear) => {
       find(tools, name);
       return watch(name, hear);

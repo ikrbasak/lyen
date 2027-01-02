@@ -2,6 +2,7 @@ import type { Message } from '#src/agent/message';
 import { NotFoundError } from '#src/run/error';
 import { progress } from '#src/run/progress';
 import type { Progress, Reached } from '#src/run/progress';
+import { pages } from '#src/service/pages';
 import type { Tags } from '#src/service/trace';
 import type { Store } from '#src/service/store';
 import type { Part } from '#src/talk/box';
@@ -27,6 +28,18 @@ export type RunInfo = {
   readonly until?: number | undefined;
   /** Why a run failed, or why it is tried again. */
   readonly error?: string | undefined;
+};
+
+/** Which of the saved runs to list. */
+export type RunFilter = {
+  /** The name that `app.run` takes. */
+  readonly name?: string;
+  /** One status, or any of several. */
+  readonly status?: Status | readonly Status[];
+  /** The most runs to return. All by default. */
+  readonly first?: number;
+  /** Goes on after the run with this id, the last one of the page before. */
+  readonly after?: string;
 };
 
 /** What a worker needs to know about a queued run. */
@@ -102,7 +115,7 @@ export type Records = {
   note(id: string, message: Message): Promise<void>;
   drop(id: string): Promise<void>;
   all(): Promise<readonly Row[]>;
-  list(): Promise<readonly RunInfo[]>;
+  list(filter?: RunFilter): Promise<readonly RunInfo[]>;
 };
 
 export function records(store: Store): Records {
@@ -141,9 +154,21 @@ export function records(store: Store): Records {
       const entries = await store.list(prefix);
       return entries.map(({ value }) => value).filter((value) => isrow(value));
     },
-    list: async () => {
-      const all = await res.all();
-      return all.map((run) => brief(run));
+    list: async ({ name, status, first = Infinity, after } = {}) => {
+      const wanted = new Set(typeof status === 'string' ? [status] : status);
+      const found: RunInfo[] = [];
+      const from = after === undefined ? '' : prefix + after;
+      // Some at a time, so that a short page of many runs does not read them all.
+      for await (const { value } of first > 0 ? pages(store, prefix, { after: from }) : []) {
+        const fits = isrow(value) && (name === undefined || value.name === name);
+        if (fits && (status === undefined || wanted.has(value.status))) {
+          found.push(brief(value));
+        }
+        if (found.length >= first) {
+          break;
+        }
+      }
+      return found;
     },
   };
   return res;

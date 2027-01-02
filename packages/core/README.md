@@ -269,7 +269,12 @@ For a `background` tool, both run around the real work, not around the note that
 | `app.continue(name, id)`          | Goes on after a stop, a failure, a limit or a crash                                |
 | `app.restart(name, id, { from })` | Goes back to a step of a workflow or graph, and does it and all that follows again |
 | `app.watch(name, hear)`           | Calls `hear` with each finished run of this process, for example to score it       |
-| `app.runs()` and `app.drop(id)`   | Lists the saved runs, and forgets one                                              |
+| `app.runs({ status, first })`     | Lists the saved runs, by name and status, some at a time                           |
+| `app.drop(id)`                    | Forgets a saved run                                                                |
+| `app.list()`                      | Lists the agents, workflows, graphs and tools of the app                           |
+| `app.about(name)`                 | Describes one of them: its input as JSON Schema, its parts and its graph           |
+
+`list`, `about` and `runs` return plain data, so an interface of your own can be built on them: a form from `input`, a drawing from `graph`, and a list of what waits.
 
 A tool pauses with `ask`, or before it starts with `approve`. The run then rejects with a `SuspendedError` that has its `id` and the `question`.
 

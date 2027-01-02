@@ -38,7 +38,7 @@ const data = await app.run('user', { id: '1' });
 - Models come from any AI SDK provider or gateway, through [`@lyen/ai-sdk`](packages/ai-sdk).
 - Paused runs, queued work, memory and cache live in memory, in one file with [`@lyen/sqlite`](packages/sqlite), or in a database that many machines share with [`@lyen/postgres`](packages/postgres) or [`@lyen/redis`](packages/redis).
 - [`@lyen/rag`](packages/rag) lets agents search your documents, and share what they learned.
-- [`@lyen/files`](packages/files) turns HTML and PDF files into text to search.
+- [`@lyen/files`](packages/files) turns HTML, PDF, Word, PowerPoint and Excel files into text to search.
 - [`@lyen/sandbox`](packages/sandbox) lets agents run programs and work on files.
 - [`@lyen/browser`](packages/browser) lets agents use web pages, only on the hosts that you allow.
 - [`@lyen/chat`](packages/chat) lets agents talk to people on Slack, Microsoft Teams, Discord, Telegram and WhatsApp.

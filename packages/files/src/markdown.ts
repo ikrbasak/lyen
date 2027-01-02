@@ -39,7 +39,8 @@ export type Writer = {
   /** Begins a link, or ends it without an address. */
   link(href?: string): void;
   list(open: boolean, ordered: boolean): void;
-  item(): void;
+  /** Begins an item, with a number of its own if the list goes on from an earlier one. */
+  item(count?: number): void;
   quote(open: boolean): void;
   code(open: boolean): void;
   table(open: boolean): void;
@@ -121,7 +122,7 @@ function fence(state: State): void {
 }
 
 // A table with one column only gives a page its form, so its rows are plain text.
-function rows({ rows: all }: Table): string {
+export function grid(all: readonly (readonly string[])[]): string {
   const full = all.filter((row) => row.some((text) => text !== ''));
   if (full.every((row) => row.length === 1)) {
     return full.map((row) => escape(row.join(''))).join('\n\n');
@@ -152,7 +153,7 @@ function table(state: State, open: boolean): void {
     state.table ??= { rows: [], cell: false };
   } else if (state.tables === 0 && state.table) {
     cell(state, state.table, false);
-    const text = rows(state.table);
+    const text = grid(state.table.rows);
     state.table = undefined;
     if (text !== '') {
       push(state, text);
@@ -166,11 +167,11 @@ function link(state: State, href: string | undefined): void {
   state.link = url === undefined ? undefined : { href: url, at: state.parts.length };
 }
 
-function item(state: State): void {
+function item(state: State, count: number | undefined): void {
   flush(state);
   const list = state.lists.at(-1);
   if (list) {
-    list.count += 1;
+    list.count = count ?? list.count + 1;
   }
   if (!state.table) {
     state.marker = list?.ordered === true ? `${list.count}. ` : '- ';
@@ -226,8 +227,8 @@ export function createWriter(): Writer {
         state.lists.pop();
       }
     },
-    item: () => {
-      item(state);
+    item: (count) => {
+      item(state, count);
     },
     quote: (open) => {
       flush(state);

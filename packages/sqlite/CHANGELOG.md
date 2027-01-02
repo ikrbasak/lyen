@@ -1,5 +1,12 @@
 # @lyen/sqlite
 
+## 0.2.0-alpha.2
+
+### Patch Changes
+
+- Updated dependencies [[`8c56413`](https://github.com/ikrbasak/lyen/commit/8c5641384956d0718e780b625c8ca3eb4a22c89f966261c4edb7857ec5f2500d)]:
+  - @lyen/core@0.2.0-alpha.2
+
 ## 0.2.0-alpha.1
 
 ### Patch Changes

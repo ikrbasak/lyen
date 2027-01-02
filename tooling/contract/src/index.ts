@@ -1,13 +1,10 @@
 export { archive } from '#src/archive';
 export { cache } from '#src/cache';
 export type { Case } from '#src/case';
-export { container } from '#src/container';
-export type { Container, ContainerOptions } from '#src/container';
 export { events } from '#src/events';
 export { keywords } from '#src/keywords';
 export { pruning } from '#src/prune';
 export type { Pruning } from '#src/prune';
-export { guard } from '#src/leftovers';
 export { store } from '#src/store';
 export { talking } from '#src/talk';
 export type { Talk } from '#src/talk';

@@ -50,6 +50,7 @@
     "@lyen/contract": "workspace:*",
     "@lyen/core": "workspace:*",
     "@lyen/tsconfig": "workspace:*",
+    "@testcontainers/redis": "catalog:",
     "@types/node": "catalog:",
     "oxlint": "catalog:",
     "pino": "catalog:",

@@ -1,5 +1,5 @@
 import { env } from 'node:process';
-import { guard } from '@lyen/contract';
+import { guard } from '#test/leftovers';
 import { ask, image } from '#test/boxes';
 
 // Gets the image once, because sandboxes never do that themselves. The tests inherit how the names

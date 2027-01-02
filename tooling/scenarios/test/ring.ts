@@ -13,7 +13,8 @@ const log = pino({ enabled: false });
 const second = 24_000;
 
 export type Ring = {
-  readonly parts: readonly CallPart[];
+  /** Resolves with what was heard, once it is so many parts. */
+  readonly heard: (count: number) => Promise<readonly CallPart[]>;
   /** What writes the answers. */
   readonly texts: Server;
   /** What listens and speaks. */
@@ -67,13 +68,16 @@ export async function ring(api: Api, answers: readonly Answer[], text: string): 
       app.stream('chat', { prompt, thread: 't' }, { signal, context: { voice } }),
   });
   onTestFinished(call.close);
-  const parts: CallPart[] = [];
-  async function hear(): Promise<void> {
+  async function heard(count: number): Promise<readonly CallPart[]> {
+    const parts: CallPart[] = [];
     for await (const part of call) {
       parts.push(part);
+      if (parts.length === count) {
+        break;
+      }
     }
+    return parts;
   }
-  void hear();
   call.send(saying());
-  return { parts, texts, sounds };
+  return { heard, texts, sounds };
 }

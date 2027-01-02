@@ -109,6 +109,8 @@ export type Records = {
   /** Reads the value of an entry of the store, if it is a run. */
   row(value: unknown): Row | undefined;
   write(run: Row & Partial<Saved>): Promise<void>;
+  /** Writes a run whose status has just changed, so its time is now. */
+  turn(run: Row & Partial<Saved>): Promise<void>;
   /** Writes a new run, unless there is one with its id. */
   add(run: Row): Promise<boolean>;
   /** Leaves a message for when the run goes on. */
@@ -141,6 +143,9 @@ export function records(store: Store, tell?: (run: Row, fresh: boolean) => void)
     write: async ({ state: _state, next: _next, ...run }) => {
       await store.set(prefix + run.id, run);
       tell?.(run, false);
+    },
+    turn: async (run) => {
+      await res.write({ ...run, time: Date.now() });
     },
     note: async (id, message) => {
       const old = await res.read(id);

@@ -31,7 +31,7 @@ async function reject({ saved, log }: Hub, run: Saved, error: unknown): Promise<
     return false;
   }
   const job = { ...run.job, answer: undefined };
-  await saved.write({ ...now, status: 'paused', question: run.question, until: undefined, job });
+  await saved.turn({ ...now, status: 'paused', question: run.question, until: undefined, job });
   log.warn({ run: run.id, err: error }, 'The answer was invalid, waiting for another');
   return true;
 }
@@ -45,7 +45,7 @@ async function forget({ saved, jobs }: Hub, id: string, key: string): Promise<vo
 // A run that takes its process down each time must not go on forever.
 async function abandon({ saved, jobs }: Hub, { id, key }: Due, run: Row): Promise<Error> {
   const error = new Error(`Run ${id} was cut off ${run.job?.tries} times`);
-  await saved.write({ ...run, status: 'failed', until: undefined, error: error.message });
+  await saved.turn({ ...run, status: 'failed', until: undefined, error: error.message });
   await jobs.settle(id, key, { retry: false });
   return error;
 }
@@ -55,7 +55,7 @@ async function read({ store, saved }: Hub, { id, key }: Due): Promise<Saved | un
   const run = await saved.read(id);
   const begun = run?.job !== undefined && run.job.tries > 0 && run.status !== 'stopped';
   if (begun && (await requested(store, run))) {
-    await saved.write({ ...run, status: 'stopped' });
+    await saved.turn({ ...run, status: 'stopped' });
     return undefined;
   }
   const stale = run?.until === undefined || duekey(id, run.until) !== key;
@@ -90,7 +90,7 @@ export function runner(hub: Hub, { ttl, gate, done, failed }: Opts, closing: Abo
       await forget(hub, id, key);
       return;
     }
-    await saved.write(run);
+    await saved.turn(run);
     const post = open(hub, run.job, lease);
     const { signal, close } = guard(store, run, { ttl, ends: [lease.lost, closing, post?.cut] });
     const work = hub.go(run, { lease, signal, mail: post?.mail });

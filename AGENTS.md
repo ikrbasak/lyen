@@ -25,7 +25,7 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 - `examples/*`: private programs that use the packages as a consumer would. Those with a model need `OPENAI_API_KEY`. `tooling/scenarios` runs each of them against a local server.
 - `site/`: the documentation, made with Astro and Starlight. Its pages come from `site/guides`, READMEs, examples and TSDoc. GitHub Pages shows the newest stable release.
 - `docs/design.md`: how everything of Lyen looks.
-- `.github/workflows`: `ci` checks a pull request and puts its packages on `pkg.pr.new`, `release` writes the version and stages the packages on npm, makes the tag and publishes the site, and `promote` merges `beta` into `main`. GitHub makes the notes of a release from the titles of the merged pull requests, as `.github/release.yml` says. The job `preview` of `ci` is only a help, so never make it required.
+- `.github/workflows`: `integration` checks a pull request and puts its packages on `pkg.pr.new`. `release` has two halves: a push to `beta` or `main` writes the version, makes the tag and merges `main` back into `beta`, and the new tag starts it again to make the packages and the site. GitHub makes the notes of a release from the titles of the merged pull requests, as `.github/release.yml` says. The job `preview` of `integration` is only a help, so never make it required. npm trusts only the name `release.yml`, so never rename that file or publish from another one. Each can also be started by hand.
 - `.claude/skills/`: agent skills. `.agents/skills` is a symlink to it.
 - `docs/adr/`: why larger decisions were made. `docs/scope.md`: what Lyen does not do, and the rules behind its API. Read both before proposing a feature or changing something that looks odd.
 - `.claude/execution/PROGRESS.md` and `.local/`: local notes, ignored by Git. They hold what was done, how it was proven, and the decisions made, and `.local/mastra.md` has the order of work. They may be missing in a fresh clone. Everything in `docs/` is committed.
@@ -60,7 +60,7 @@ The general ones are `codebase-design`, `domain-modeling`, `pnpm`, `turborepo` a
 - Write tool configs in TypeScript when the tool supports it.
 - Never weaken a type, skip a test or disable a lint rule to get a green run. A rule that is off in `oxlint.config.ts` needs a written reason.
 - Commit IDs are SHA-256, so 64 characters long. Never assume 40.
-- Work goes to the branch `beta`, then `main`, with merge commits. Both take changes only through a pull request. A push to one of them that brings a new changeset releases all packages to the channel `beta` or `latest`. The owner approves each release, first on npm and then on GitHub. Read `RELEASING.md` before you push there. `beta` gets to `main` with the workflow `promote`. Never publish to npm, set a version or edit a changelog by hand.
+- Work goes to the branch `beta`, then `main`, with merge commits. Both take changes only through a pull request. A push to one of them that brings a new changeset releases all packages to the channel `beta` or `latest`. The tag comes first, and the packages are made from it. The owner approves them on npm. Read `RELEASING.md` before you push there. `beta` gets to `main` with a pull request. Never publish to npm, set a version or edit a changelog by hand.
 - The owner makes the first release of a new package by hand, before it is merged into `beta`, because no workflow can do that.
 
 ## Not part of Lyen

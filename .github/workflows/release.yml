@@ -1,42 +1,70 @@
-# A push to `beta` or `main` that brings a new changeset releases all packages together, to the
-# channel `beta` or `latest`. RELEASING.md describes it.
-# 1. `version` looks for new changesets. On `main` it commits the version and the changelogs, and the
-#    `back` jobs merge that into `beta`. The version of a beta is only a tag, so the two branches never
-#    differ in versions. No check runs again: a branch takes only what was up to date and passed.
-# 2. `stage` sends the packages to the staging area of npm. The owner approves them there, and everybody
+# Releases all packages together. The tag comes first, and everything else is made from it.
+# RELEASING.md describes it.
+#
+# A push to `beta` or `main` that brings a new changeset makes a tag:
+# 1. `version` writes the version and the changelogs in a commit. That of a stable version goes to `main`.
+#    That of a beta is on no branch, so `beta` and `main` never differ in versions.
+# 2. `tag` makes the tag and the release on GitHub from that commit.
+# 3. The `back` jobs merge `main` into `beta`.
+# No check runs again: a branch takes only what was up to date and passed.
+#
+# The new tag starts this again, and makes what users get:
+# 4. `npm` sends the packages to the staging area of npm. The owner approves them there, and everybody
 #    gets them at once.
-# 3. `finish` begins when the owner says here that they are approved. It makes the tag and the release on
-#    GitHub. For a stable version, the `docs` jobs then publish the documentation.
+# 5. For a stable version, the `docs` jobs publish the documentation. They begin when the owner says here
+#    that the packages are approved, because the site describes what `npm install` gives.
+#
+# npm trusts only this file, so it must keep its name.
 name: Release
-run-name: Release ${{ github.ref_name == 'main' && 'latest' || 'beta' }}
+run-name: >-
+  ${{ (inputs.tag || github.ref_type == 'tag') && 'Release' || 'Tag' }}
+  ${{ inputs.tag || github.ref_name }}
 
 on:
   push:
     branches: [beta, main]
+    tags: ['v*']
+  # By hand, if something went wrong: with a tag to release it, or without one on `beta` or `main` to
+  # make the next tag.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag to release, such as v0.3.0. Empty makes the next tag
+        type: string
+      part:
+        description: What to release from the tag
+        type: choice
+        options: [everything, packages, documentation]
+        default: everything
 
 permissions:
   contents: read
 
-# One release of a channel at a time, also while it waits for an approval: what is new follows from the
-# last tag. Of several pushes that wait, only the newest runs, and it has what the others brought.
+# One run at a time for each branch and each tag. Of several pushes to a branch that wait, only the
+# newest runs, and it has what the others brought.
 concurrency:
-  group: release-${{ github.ref_name }}
+  group: release-${{ inputs.tag || github.ref_name }}
 
 env:
   CHANNEL: ${{ github.ref_name == 'main' && 'latest' || 'beta' }}
 
 jobs:
+  # From a push to a branch.
+
   version:
     name: Prepare the version
-    # The commit with a stable version is pushed by the GitHub App, and its release is on its way.
+    # The commit with a stable version is pushed by the GitHub App, and its tag is on its way.
     if: >-
+      !inputs.tag && (github.ref == 'refs/heads/beta' || github.ref == 'refs/heads/main') &&
       !(github.event.sender.type == 'Bot' &&
       startsWith(github.event.head_commit.message, 'chore: release '))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      # What to release, or nothing.
-      commit: ${{ steps.commit.outputs.commit || (steps.look.outputs.found == 'beta' && github.sha) || '' }}
+      # All are empty if there is nothing to release.
+      last: ${{ steps.look.outputs.last }}
+      version: ${{ steps.write.outputs.version }}
+      commit: ${{ steps.commit.outputs.commit }}
     steps:
       - name: Get a token of the GitHub App
         id: app
@@ -52,44 +80,65 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # A stable version takes all changesets, and its notes begin after the last stable one. A beta
+      # takes those that came after the last version of any kind.
       - name: Look for new changesets
         id: look
-        # For a beta those that no beta has had yet. A stable version takes, and deletes, all of them.
         run: |
+          tags=$(git -c versionsort.suffix=- tag --list 'v*' --sort=-version:refname)
           if [ "$CHANNEL" = beta ]; then
-            last=$(git tag --list 'v*-beta.*' --sort=-version:refname | head -n 1)
-            new=$(git diff --name-only --no-renames --diff-filter=A "$last" HEAD -- '.changeset/*.md')
+            last=$(echo "$tags" | head -n 1)
+            base=$(git merge-base "$last" HEAD)
+            new=$(git diff --name-only --no-renames --diff-filter=A "$base" HEAD -- '.changeset/*.md')
           else
+            last=$(echo "$tags" | grep -v -- - | head -n 1)
             new=$(git ls-files '.changeset/*.md' ':!.changeset/README.md')
           fi
+          echo "The last version is $last"
           if [ -n "$new" ]; then
             echo "New changesets for $CHANNEL:"
             echo "$new"
-            echo "found=$CHANNEL" >> "$GITHUB_OUTPUT"
+            echo "last=$last" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::Nothing to release. \`pnpm changeset\` describes what is new"
           fi
 
       - name: Install the tools
-        if: steps.look.outputs.found == 'latest'
+        if: steps.look.outputs.last != ''
         uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
           version: 2026.12.5
 
       - name: Install the packages
-        if: steps.look.outputs.found == 'latest'
+        if: steps.look.outputs.last != ''
         run: pnpm install --frozen-lockfile
 
       - name: Write the version and the changelogs
-        if: steps.look.outputs.found == 'latest'
+        if: steps.look.outputs.last != ''
         env:
           GITHUB_TOKEN: ${{ github.token }}
+        run: pnpm changeset version
+
+      # Its number is that of this run. No other run can have it, and a second try keeps it.
+      - name: Make it a beta
+        if: steps.look.outputs.last != '' && github.ref_name == 'beta'
         run: |
-          pnpm changeset version
+          stable=$(jq -r .version packages/core/package.json)
+          beta=$stable-beta.$GITHUB_RUN_NUMBER
+          sed -i "s/^  \"version\": \"$stable\"/  \"version\": \"$beta\"/" packages/*/package.json
+          sed -i "s/^## $stable\$/## $beta/" packages/*/CHANGELOG.md
+
+      - name: Format the files and read the version
+        if: steps.look.outputs.last != ''
+        id: write
+        run: |
           pnpm format
+          version=$(jq -r .version packages/core/package.json)
+          echo "The version is $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: List the changed files
-        if: steps.look.outputs.found == 'latest'
+        if: steps.look.outputs.last != ''
         run: |
           git add --all
           git diff --cached --name-only --diff-filter=d | while read -r file; do
@@ -97,27 +146,40 @@ jobs:
           done | jq -s . > "$RUNNER_TEMP/additions.json"
           git diff --cached --name-only --diff-filter=D | jq -R '{path: .}' | jq -s . > "$RUNNER_TEMP/deletions.json"
 
+      # Only for a moment, because GitHub makes commits only on a branch. The tag keeps the commit.
+      - name: Make a branch for the beta
+        if: steps.look.outputs.last != '' && github.ref_name == 'beta'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          refs=repos/$GITHUB_REPOSITORY/git/refs
+          # An earlier try may have left it.
+          gh api --method DELETE "$refs/heads/release-$GITHUB_RUN_ID" --silent 2> /dev/null || true
+          gh api "$refs" --silent -f ref="refs/heads/release-$GITHUB_RUN_ID" -f sha="$GITHUB_SHA"
+
       # GitHub makes the commit for the GitHub App and signs it, so no key is needed. It refuses if
       # somebody has pushed in the meantime.
-      - name: Commit them to main
-        if: steps.look.outputs.found == 'latest'
+      - name: Commit them
+        if: steps.look.outputs.last != ''
         id: commit
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           BOT: ${{ steps.app.outputs.app-slug }}[bot]
+          VERSION: ${{ steps.write.outputs.version }}
+          BRANCH: ${{ github.ref_name == 'main' && 'main' || format('release-{0}', github.run_id) }}
           QUERY: >-
             mutation($input: CreateCommitOnBranchInput!) {
             createCommitOnBranch(input: $input) { commit { oid } } }
         run: |
           jq -n \
-            --arg title "chore: release $(jq -r .version packages/core/package.json)" \
+            --arg title "chore: release $VERSION" \
             --arg body "Signed-off-by: $BOT <$BOT@users.noreply.github.com>" \
             --slurpfile additions "$RUNNER_TEMP/additions.json" \
             --slurpfile deletions "$RUNNER_TEMP/deletions.json" \
             '{
               query: env.QUERY,
               variables: { input: {
-                branch: { repositoryNameWithOwner: env.GITHUB_REPOSITORY, branchName: env.GITHUB_REF_NAME },
+                branch: { repositoryNameWithOwner: env.GITHUB_REPOSITORY, branchName: env.BRANCH },
                 expectedHeadOid: env.GITHUB_SHA,
                 message: { headline: $title, body: $body },
                 fileChanges: { additions: $additions[0], deletions: $deletions[0] }
@@ -127,165 +189,40 @@ jobs:
           echo "Committed as $commit"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
 
-  stage:
-    name: Stage the packages on npm
+  tag:
+    name: Make the tag and the release
     needs: version
     if: needs.version.outputs.commit != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    # On npm, this workflow may only stage. So nothing gets to users without an approval.
-    permissions:
-      contents: read
-      id-token: write
-    outputs:
-      version: ${{ steps.read.outputs.version }}
-    steps:
-      - name: Check out the code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # The changelogs link to the pull request of each change, which needs the history.
-          fetch-depth: 0
-          ref: ${{ needs.version.outputs.commit }}
-          persist-credentials: false
-
-      # What goes to users is made without anything from a cache.
-      - name: Install the tools
-        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
-        with:
-          version: 2026.12.5
-          cache: false
-
-      - name: Install the packages
-        run: pnpm install --frozen-lockfile
-
-      # The number of a beta is that of this run. No other run can have it, even if this one fails
-      # between npm and the tag, and a second try keeps it.
-      - name: Write the version of the beta
-        if: github.ref_name == 'beta'
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          pnpm changeset version
-          stable=$(jq -r .version packages/core/package.json)
-          beta=$stable-beta.$GITHUB_RUN_NUMBER
-          sed -i "s/^  \"version\": \"$stable\"/  \"version\": \"$beta\"/" packages/*/package.json
-          sed -i "s/^## $stable\$/## $beta/" packages/*/CHANGELOG.md
-
-      - name: Read the version
-        id: read
-        run: |
-          version=$(jq -r .version packages/core/package.json)
-          echo "The version is $version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Build the packages
-        run: pnpm turbo run build
-
-      - name: Send them to the staging area of npm
-        run: pnpm -r stage publish --tag "$CHANNEL" --access public --no-git-checks
-
-      - name: Say what to approve
-        env:
-          VERSION: ${{ steps.read.outputs.version }}
-        run: >-
-          echo "Approve **$VERSION** on [npm](https://www.npmjs.com/settings/ikrbasak/staged-packages),
-          and then \`Tag and release on GitHub\` here." >> "$GITHUB_STEP_SUMMARY"
-
-  finish:
-    name: Tag and release on GitHub
-    needs: [version, stage]
-    runs-on: ubuntu-latest
     timeout-minutes: 5
-    # Waits for the owner, without a runner.
-    environment: npm
-    permissions:
-      contents: write
-    env:
-      VERSION: ${{ needs.stage.outputs.version }}
     steps:
-      # GitHub lists the merged pull requests: for a beta since the last tag, and for a stable version
-      # since the last stable one.
-      - name: Find the last stable version
-        if: github.ref_name == 'main'
-        id: last
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          tag=$(gh release view --json tagName --jq .tagName)
-          echo "The notes begin after $tag"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Get a token of the GitHub App
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
 
-      - name: Make the tag and the release of a beta
+      # GitHub lists the merged pull requests, as `.github/release.yml` says. The tag starts this
+      # workflow again, because it comes from the GitHub App.
+      - name: Make the tag and the release
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+          COMMIT: ${{ needs.version.outputs.commit }}
+          LAST: ${{ needs.version.outputs.last }}
+          KIND: ${{ github.ref_name == 'main' && '--latest' || '--prerelease' }}
+        run: >-
+          gh release create "v$VERSION" --target "$COMMIT" --title "$VERSION" "$KIND"
+          --generate-notes --notes-start-tag "$LAST"
+
+      - name: Delete the branch of the beta
         if: github.ref_name == 'beta'
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          COMMIT: ${{ needs.version.outputs.commit }}
-        run: >-
-          gh release create "v$VERSION" --target "$COMMIT" --title "$VERSION" --generate-notes
-          --prerelease
-
-      - name: Make the tag and the release of a stable version
-        if: github.ref_name == 'main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          COMMIT: ${{ needs.version.outputs.commit }}
-          LAST: ${{ steps.last.outputs.tag }}
-        run: >-
-          gh release create "v$VERSION" --target "$COMMIT" --title "$VERSION" --generate-notes
-          --latest --notes-start-tag "$LAST"
-
-  # The site describes what `npm install` gives, so it only changes with a stable version.
-  docs-build:
-    name: Build the documentation
-    needs: [version, finish]
-    if: github.ref_name == 'main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Check out the code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.version.outputs.commit }}
-          persist-credentials: false
-
-      - name: Install the tools
-        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
-        with:
-          version: 2026.12.5
-
-      - name: Install the packages
-        run: pnpm install --frozen-lockfile
-
-      - name: Build the site
-        env:
-          DOCS_RELEASED: 'true'
-        run: pnpm turbo run build --filter=@lyen/site
-
-      - name: Upload the site
-        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          path: site/dist
-          # For `.well-known/security.txt`.
-          include-hidden-files: true
-
-  docs-publish:
-    name: Publish the documentation
-    needs: docs-build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - name: Publish it on GitHub Pages
-        id: deploy
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/release-$GITHUB_RUN_ID" --silent
 
   # `beta` gets the stable version, and what was fixed on `main`. The merge is made on a branch of its
   # own and checked there first.
@@ -313,7 +250,10 @@ jobs:
         run: |
           beta=$(gh api "repos/$GITHUB_REPOSITORY/commits/beta" --jq .sha)
           echo "beta is at $beta"
-          gh api "repos/$GITHUB_REPOSITORY/git/refs" --silent -f ref="refs/heads/merge-$GITHUB_RUN_ID" -f sha="$beta"
+          refs=repos/$GITHUB_REPOSITORY/git/refs
+          # An earlier try may have left it.
+          gh api --method DELETE "$refs/heads/merge-$GITHUB_RUN_ID" --silent 2> /dev/null || true
+          gh api "$refs" --silent -f ref="refs/heads/merge-$GITHUB_RUN_ID" -f sha="$beta"
 
       - name: Merge main into that branch
         id: merge
@@ -332,7 +272,7 @@ jobs:
     name: Check the merge
     needs: back
     if: needs.back.outputs.commit != ''
-    uses: ./.github/workflows/ci.yml
+    uses: ./.github/workflows/integration.yml
     with:
       ref: ${{ needs.back.outputs.commit }}
     secrets:
@@ -368,3 +308,104 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
         run: gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/merge-$GITHUB_RUN_ID" --silent
+
+  # From a tag.
+
+  npm:
+    name: Stage the packages on npm
+    if: (inputs.tag || github.ref_type == 'tag') && inputs.part != 'documentation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # On npm, this may only stage. So nothing gets to users without an approval.
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
+
+      # What goes to users is made without anything from a cache.
+      - name: Install the tools
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          version: 2026.12.5
+          cache: false
+
+      - name: Install the packages
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the packages
+        run: pnpm turbo run build
+
+      - name: Send them to the staging area of npm
+        env:
+          CHANNEL: ${{ contains(inputs.tag || github.ref_name, '-') && 'beta' || 'latest' }}
+        run: pnpm -r stage publish --tag "$CHANNEL" --access public --no-git-checks
+
+      - name: Say what to approve
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: >-
+          echo "Approve **$TAG** on [npm](https://www.npmjs.com/settings/ikrbasak/staged-packages)."
+          >> "$GITHUB_STEP_SUMMARY"
+
+  docs-build:
+    name: Build the documentation
+    needs: npm
+    if: >-
+      !cancelled() && (inputs.tag || github.ref_type == 'tag') && inputs.part != 'packages' &&
+      !contains(inputs.tag || github.ref_name, '-') &&
+      (needs.npm.result == 'success' || needs.npm.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Waits for the owner, without a runner.
+    environment: npm
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
+
+      - name: Install the tools
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          version: 2026.12.5
+
+      - name: Install the packages
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the site
+        env:
+          DOCS_RELEASED: 'true'
+        run: pnpm turbo run build --filter=@lyen/site
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site/dist
+          # For `.well-known/security.txt`.
+          include-hidden-files: true
+
+  docs-publish:
+    name: Publish the documentation
+    needs: docs-build
+    if: ${{ !cancelled() && needs.docs-build.result == 'success' }}
+    # Never two at once, also of different tags.
+    concurrency:
+      group: documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Publish it on GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

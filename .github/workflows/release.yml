@@ -40,7 +40,6 @@ jobs:
     outputs:
       version: ${{ steps.next.outputs.version }}
       commit: ${{ steps.next.outputs.commit }}
-      notes: ${{ steps.next.outputs.notes }}
     steps:
       - id: app
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
@@ -135,9 +134,15 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           COMMIT: ${{ needs.version.outputs.commit }}
-          NOTES: ${{ needs.version.outputs.notes }}
-          KIND: ${{ github.ref_name == 'beta' && '--prerelease' || '--latest' }}
-        run: gh release create "v$VERSION" --target "$COMMIT" --title "$VERSION" --notes "$NOTES" "$KIND"
+        # GitHub lists the merged pull requests: for a beta since the last tag, and for a stable version
+        # since the last stable one.
+        run: |
+          if [ "$CHANNEL" = beta ]; then
+            kind=(--prerelease)
+          else
+            kind=(--latest --notes-start-tag "$(gh release view --json tagName --jq .tagName)")
+          fi
+          gh release create "v$VERSION" --target "$COMMIT" --title "$VERSION" --generate-notes "${kind[@]}"
 
   # `beta` gets the stable version, and what was fixed on `main`. The merge is made on a branch of its
   # own and checked there first.

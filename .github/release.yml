@@ -1,0 +1,12 @@
+# How GitHub groups the merged pull requests in the notes of a release. The first label that fits
+# counts. What changed in each package is in its CHANGELOG.md.
+changelog:
+  categories:
+    - title: New
+      labels: [enhancement]
+    - title: Fixed
+      labels: [bug]
+    - title: Documentation
+      labels: [documentation]
+    - title: Other changes
+      labels: ['*']

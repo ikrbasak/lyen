@@ -6,7 +6,6 @@ import { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } 
 import path from 'node:path';
 import process from 'node:process';
 import { parseArgs } from 'node:util';
-import { notes } from '#scripts/notes';
 import { lines, packages, root, run } from '#scripts/workspace';
 
 const {
@@ -99,16 +98,12 @@ function main(): void {
   const stable = /"version": "(?<version>[^"]+)"/u.exec(text)?.groups?.version ?? '';
   const version = channel === 'beta' ? beta(stable) : stable;
   run('pnpm', 'format');
-  console.log(`${version}\n\n${notes(version)}`);
+  console.log(version);
   if (output === undefined || exact !== undefined) {
     return;
   }
   const sha = channel === 'beta' ? head : commit(version);
-  const end = crypto.randomUUID();
-  appendFileSync(
-    output,
-    `version=${version}\ncommit=${sha}\nnotes<<${end}\n${notes(version)}\n${end}\n`,
-  );
+  appendFileSync(output, `version=${version}\ncommit=${sha}\n`);
 }
 
 main();

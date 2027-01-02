@@ -30,7 +30,7 @@ A TypeScript-first AI orchestration framework. Tools declare the clients they ne
 - `.github/workflows`: `ci` checks a pull request and puts its packages on `pkg.pr.new`, `release` publishes, `promote` merges `beta` into `main`, and `docs` publishes the site. The job `preview` of `ci` is only a help, so never make it required.
 - `scripts/pack.ts`: checks the packed packages with `publint`, installs them outside the workspace and tests that.
 - `scripts/speed.ts`: runs the cases of `scripts/cases.ts` with the built packages and with `latest` from npm, and fails if one takes more than 1.5 times as long.
-- `scripts/release.ts`: writes the next version and its changelogs, for `release`. `scripts/notes.ts` makes the text of a release from them.
+- `scripts/release.ts`: writes the next version and its changelogs, for `release`. GitHub makes the text of a release from the titles of the merged pull requests, grouped by label as `.github/release.yml` says.
 - `.claude/skills/`: agent skills. `.agents/skills` is a symlink to it.
 - `docs/adr/`: why larger decisions were made. `docs/scope.md`: what Lyen does not do, and the rules behind its API. Read both before proposing a feature or changing something that looks odd.
 - `.claude/execution/PROGRESS.md` and `.local/`: local notes, ignored by Git. They hold what was done, how it was proven, and the decisions made, and `.local/mastra.md` has the order of work. They may be missing in a fresh clone. Everything in `docs/` is committed.

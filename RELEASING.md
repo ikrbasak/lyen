@@ -12,7 +12,7 @@ You never write a version, edit a changelog or delete a changeset.
 ## From a change to a beta
 
 1. Start a branch from `beta`. Describe what users will notice with `pnpm changeset`, and commit that file with the change.
-2. Open a pull request against `beta`. [`ci.yml`](.github/workflows/ci.yml) runs every check, and puts the packages on `pkg.pr.new` to try them.
+2. Open a pull request against `beta`. [`ci.yml`](.github/workflows/ci.yml) runs every check, and puts the packages on `pkg.pr.new` to try them. Its title goes into the notes of the release, grouped by its label: `enhancement`, `bug` or `documentation`.
 3. Merge it. [`release.yml`](.github/workflows/release.yml) checks it again, publishes the beta, and moves the tag `beta` about 20 minutes later.
 
 Documentation and tests need no changeset, and release nothing.
@@ -34,7 +34,7 @@ npm scans each new version before anybody can install it, which takes from a few
 
 - **`main`** has the version and the changelogs of the newest stable release.
 - **`beta`** has the same, and the changesets that are not in a stable release yet. The version of a beta is only a tag, such as `v0.3.0-beta.1`. So the two branches never differ in versions, and merges between them have no conflicts.
-- The notes of a beta list everything since the last stable version.
+- The notes of a release on GitHub are the titles of the merged pull requests. The `CHANGELOG.md` of each package has the details.
 
 ## When something goes wrong
 
